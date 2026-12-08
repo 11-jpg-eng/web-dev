@@ -1,0 +1,23 @@
+:root {
+  --color-ink: #1f2328;
+  --color-ink-light: #4a5058;
+  --color-muted: #8b9199;
+  --color-paper: #f7f4ee;
+  --color-card: #fffdf9;
+  --color-line: #e3ddd2;
+  --color-accent: #8c4b3e;
+  --color-danger: #b3261e;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+
+  --shadow-card: 0 2px 12px rgba(31, 35, 40, 0.06);
+  --shadow-modal: 0 12px 40px rgba(31, 35, 40, 0.25);
+
+  --page-max: 1200px;
+  --header-height: 60px;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  --font-serif: 'Songti SC', 'SimSun', 'Noto Serif CJK SC', serif;
+}
