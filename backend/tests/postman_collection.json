@@ -1,0 +1,95 @@
+{
+  "info": {
+    "name": "中国文人画数字赏析平台 - 后端接口",
+    "description": "6 个 GET 查询接口的 Postman 测试集合。导入后把 baseUrl 改为实际地址（默认 http://localhost:3001），逐个点 Send 即可查看返回。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 画家 - 列表",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/painter/list"
+      }
+    },
+    {
+      "name": "02 画家 - 详情(存在)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/painter/1"
+      }
+    },
+    {
+      "name": "03 画家 - 详情(不存在→404)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/painter/999"
+      }
+    },
+    {
+      "name": "04 画家 - 详情(非数字→400)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/painter/abc"
+      }
+    },
+    {
+      "name": "05 作品 - 列表",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/painting/list"
+      }
+    },
+    {
+      "name": "06 作品 - 详情(存在)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/painting/1"
+      }
+    },
+    {
+      "name": "07 作品 - 详情(不存在→404)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/painting/999"
+      }
+    },
+    {
+      "name": "08 笔墨图式 - 列表",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/brush/list"
+      }
+    },
+    {
+      "name": "09 笔墨图式 - 详情(存在)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/brush/1"
+      }
+    },
+    {
+      "name": "10 笔墨图式 - 详情(不存在→404)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/brush/999"
+      }
+    }
+  ]
+}

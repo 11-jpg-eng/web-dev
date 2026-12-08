@@ -6,7 +6,7 @@
 ## 1. 目录结构
 
 ```
-wenrenhua-backend/
+backend/
 ├── sql/
 │   └── init.sql              # MySQL 建表 + 初始化数据脚本（4画家/5作品/4图式）
 ├── src/
@@ -18,9 +18,10 @@ wenrenhua-backend/
 │   │   └── seed.js           # 种子数据（与 init.sql 一致，仅 memory 模式用）
 │   ├── routes/               # painter / painting / brush 三组路由
 │   └── middleware/           # 响应、参数校验、异步异常包装
-├── docs/
-│   └── 接口文档.md           # 接口地址、入参、返回示例、错误码
+├── doc/
+│   └── api.md                # 接口地址、入参、返回示例、错误码
 ├── tests/smoke.test.js       # 接口冒烟自测脚本
+├── tests/postman_collection.json  # Postman 接口测试集合（可一键导入）
 ├── .env.example              # 环境变量示例
 └── package.json
 ```
@@ -85,7 +86,7 @@ npm start
 | `GET /api/brush/{lid}` | 单条图式详情 |
 
 统一返回 `{ code, msg, data }`。编号不存在返回 `code:404`；非数字编号返回 `code:400`。
-详细入参、返回示例、错误码见 [`docs/接口文档.md`](docs/接口文档.md)。
+详细入参、返回示例、错误码见 [`doc/api.md`](doc/api.md)。
 
 ## 4. 自测
 
@@ -94,6 +95,14 @@ npm test
 ```
 
 脚本会依次检查 6 个接口的成功返回、404、400 与 CORS 响应头。默认连接 `http://localhost:3001`，可先启动服务再执行。
+
+### 用 Postman 手动测试
+
+1. 打开 Postman → Import → 选择 `tests/postman_collection.json`。
+2. 确认服务已启动，集合变量 `baseUrl` 默认 `http://localhost:3001`，如改过端口则修改该变量。
+3. 逐个点 Send：正常场景应返回 `code:200`；不存在编号返回 `code:404`；非数字编号返回 `code:400`。
+
+集合已覆盖 6 个接口的成功用例，以及 404 / 400 异常场景，共 10 个请求。
 
 ## 5. 与本组其他成员的约定
 
