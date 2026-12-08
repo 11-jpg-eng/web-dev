@@ -1,0 +1,24 @@
+{
+  "name": "wenrenhua-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "中国文人画数字赏析平台 - 后端查询服务（Node + Express + MySQL）",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "test": "node tests/smoke.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "mysql2": "^3.11.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
