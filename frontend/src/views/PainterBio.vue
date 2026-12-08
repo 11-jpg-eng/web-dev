@@ -77,8 +77,8 @@ watch(
 
         <section class="block">
           <h2>生平与绘画思想</h2>
-          <p v-for="(para, i) in paragraphs(painter.bio || painter.thought || painter.introduction)" :key="i">{{ para }}</p>
-          <p v-if="!paragraphs(painter.bio || painter.thought || painter.introduction).length" class="muted">暂无相关内容</p>
+          <p v-for="(para, i) in paragraphs(painter.biography || painter.bio || painter.thought || painter.introduction)" :key="i">{{ para }}</p>
+          <p v-if="!paragraphs(painter.biography || painter.bio || painter.thought || painter.introduction).length" class="muted">暂无相关内容</p>
         </section>
 
         <section class="block">

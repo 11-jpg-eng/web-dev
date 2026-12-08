@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import LoadingMask from '@/components/LoadingMask.vue'
 import EmptyTip from '@/components/EmptyTip.vue'
 import PaintingInfo from '@/components/PaintingInfo.vue'
-import { getPaintingList } from '@/api/business'
+import { getPaintingList, getPainterList } from '@/api/business'
 import { withCache } from '@/utils/cache'
 import { useRequestState } from '@/composables/useRequestState'
 
@@ -12,6 +12,12 @@ const { data, showLoading, empty, error, run } = useRequestState(() =>
 )
 
 const activePid = ref('')
+const painters = ref([])
+
+withCache('painter:list', () => getPainterList())
+  .then((res) => { painters.value = Array.isArray(res) ? res : res?.list || res?.items || [] })
+  .catch(() => { painters.value = [] })
+
 const list = computed(() => {
   const d = data.value
   if (Array.isArray(d)) return d
@@ -19,6 +25,12 @@ const list = computed(() => {
   if (Array.isArray(d?.items)) return d.items
   return []
 })
+
+function authorOf(w) {
+  if (w.author) return w.author
+  const p = painters.value.find((item) => String(item.hid) === String(w.painter_hid))
+  return p?.name || '作者未详'
+}
 </script>
 
 <template>
@@ -37,7 +49,7 @@ const list = computed(() => {
           </div>
           <div class="card-body">
             <h2>{{ w.name || '未命名作品' }}</h2>
-            <p>{{ w.author || '作者未详' }}　{{ w.theme || '' }}</p>
+            <p>{{ authorOf(w) }}　{{ w.theme || '' }}</p>
           </div>
         </article>
       </div>

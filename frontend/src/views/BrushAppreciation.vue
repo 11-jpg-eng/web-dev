@@ -134,14 +134,14 @@ loadList()
 
                 <div class="block">
                   <h3>形式分析</h3>
-                  <p v-for="(para, i) in paragraphs(detail.form_analysis || detail.analysis)" :key="'f' + i">{{ para }}</p>
-                  <p v-if="!paragraphs(detail.form_analysis || detail.analysis).length" class="muted">暂无形式分析</p>
+                  <p v-for="(para, i) in paragraphs(detail.form_analyse || detail.form_analysis || detail.analysis)" :key="'f' + i">{{ para }}</p>
+                  <p v-if="!paragraphs(detail.form_analyse || detail.form_analysis || detail.analysis).length" class="muted">暂无形式分析</p>
                 </div>
 
                 <div class="block">
                   <h3>意境解读</h3>
-                  <p v-for="(para, i) in paragraphs(detail.mood || detail.meaning)" :key="'m' + i">{{ para }}</p>
-                  <p v-if="!paragraphs(detail.mood || detail.meaning).length" class="muted">暂无意境解读</p>
+                  <p v-for="(para, i) in paragraphs(detail.art_conception || detail.mood || detail.meaning)" :key="'m' + i">{{ para }}</p>
+                  <p v-if="!paragraphs(detail.art_conception || detail.mood || detail.meaning).length" class="muted">暂无意境解读</p>
                 </div>
 
                 <button
