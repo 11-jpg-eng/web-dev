@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import LoadingMask from '@/components/LoadingMask.vue'
 import EmptyTip from '@/components/EmptyTip.vue'
@@ -11,6 +11,8 @@ const router = useRouter()
 const { data, showLoading, empty, error, run } = useRequestState(() =>
   withCache('painter:list', () => getPainterList())
 )
+
+onMounted(run)
 
 const list = computed(() => {
   const d = data.value

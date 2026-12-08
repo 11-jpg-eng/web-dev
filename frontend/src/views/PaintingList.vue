@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import LoadingMask from '@/components/LoadingMask.vue'
 import EmptyTip from '@/components/EmptyTip.vue'
 import PaintingInfo from '@/components/PaintingInfo.vue'
@@ -10,6 +10,8 @@ import { useRequestState } from '@/composables/useRequestState'
 const { data, showLoading, empty, error, run } = useRequestState(() =>
   withCache('painting:list', () => getPaintingList())
 )
+
+onMounted(run)
 
 const activePid = ref('')
 const painters = ref([])
