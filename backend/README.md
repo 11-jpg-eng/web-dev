@@ -8,7 +8,13 @@
 ```
 backend/
 ├── sql/
-│   └── init.sql              # MySQL 建表 + 初始化数据脚本（4画家/5作品/4图式）
+│   ├── init.sql              # MySQL 建表 + 基础测试数据（4画家/5作品/4图式）
+│   └── append_data.sql       # 补充数据：第3组数据表 60画家/60作品/60图式（含关联转换）
+├── scripts/
+│   ├── source_data.json      # 第3组数据表原始数据（转换脚本的输入）
+│   ├── generate_append_sql.js # 生成 append_data.sql
+│   └── export_seed.js        # 从 MySQL 导出数据生成 seed.js
+
 ├── src/
 │   ├── app.js                # Express 应用：CORS、路由、404、异常处理
 │   ├── server.js             # 启动入口
@@ -47,6 +53,14 @@ npm start
 ```bash
 mysql -u root -p < sql/init.sql
 ```
+
+如需加载第3组的完整数据（60 画家 / 60 作品 / 60 图式），再执行补充脚本：
+
+```bash
+mysql -u root -p < sql/append_data.sql
+```
+
+> 补充脚本会跳过与基础数据重名的记录，并把作品「对应作者」姓名转成 `painter_hid`、图式「关联代表作品」书名转成 `relate_pid`。全部加载后数量为：画家 64 / 作品 60 / 图式 60。数据来源见 `scripts/source_data.json`，可用 `node scripts/generate_append_sql.js` 重新生成。
 
 3. 复制配置并填写数据库账号密码：
 

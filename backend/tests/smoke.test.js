@@ -34,10 +34,10 @@ function check(name, cond, detail) {
       ['/api/painting/list', '作品列表', 5],
       ['/api/brush/list', '图式列表', 4]
     ];
-    for (const [path, label, expected] of cases) {
+    for (const [path, label, minExpected] of cases) {
       const r = await request(path);
       check(label + ' code=200', r.body.code === 200, JSON.stringify(r.body));
-      check(label + ' 数据量=' + expected, Array.isArray(r.body.data) && r.body.data.length === expected, '实际 ' + (r.body.data || []).length);
+      check(label + ' 数据量>=' + minExpected, Array.isArray(r.body.data) && r.body.data.length >= minExpected, '实际 ' + (r.body.data || []).length);
       check(label + ' CORS 头', r.headers['access-control-allow-origin'] === '*', String(r.headers['access-control-allow-origin']));
     }
 
