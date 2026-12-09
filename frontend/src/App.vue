@@ -11,6 +11,7 @@ import CopyFooter from '@/components/CopyFooter.vue'
         <router-link to="/painters">画家</router-link>
         <router-link to="/paintings">作品</router-link>
         <router-link to="/brush">图式</router-link>
+        <router-link to="/learn">学作画</router-link>
       </nav>
     </header>
 

@@ -32,6 +32,12 @@ const routes = [
     meta: { title: '笔墨图式赏析' }
   },
   {
+    path: '/learn',
+    name: 'LearnPainting',
+    component: () => import('@/views/LearnPainting.vue'),
+    meta: { title: '学作画' }
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'NotFound',
     component: () => import('@/views/NotFound.vue'),

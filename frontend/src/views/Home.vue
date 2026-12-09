@@ -34,6 +34,13 @@ const modules = [
     title: '笔墨图式',
     desc: '析线条疏密、点簇聚散与留白之境。',
     mark: '墨'
+  },
+  {
+    to: '/learn',
+    no: '肆',
+    title: '跟着学画',
+    desc: '选一幅名迹，分步看它画成，再亲手试笔。',
+    mark: '学'
   }
 ]
 </script>
