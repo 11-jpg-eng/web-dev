@@ -11,7 +11,7 @@ const mysql = require('mysql2/promise');
   const conn = await mysql.createConnection({
     host: '127.0.0.1', port: 3306, user: 'root', password: '123456', database: 'wenrenhua', charset: 'utf8mb4'
   });
-  const [painters] = await conn.execute('SELECT hid,name,dynasty,category,keywords,intro,biography,reference FROM painter ORDER BY hid');
+  const [painters] = await conn.execute('SELECT hid,name,dynasty,category,keywords,intro,biography,reference,img_url FROM painter ORDER BY hid');
   const [paintings] = await conn.execute('SELECT pid,painter_hid,name,theme,keywords,intro,composition,inscription,art_comment,collect_info,img_url,reference FROM painting ORDER BY pid');
   const [brushes] = await conn.execute('SELECT lid,name,category,keywords,intro,form_analyse,art_conception,relate_pid,reference FROM brush_pattern ORDER BY lid');
   await conn.end();

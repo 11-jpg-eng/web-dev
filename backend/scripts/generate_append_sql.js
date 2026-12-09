@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 
 const data = JSON.parse(fs.readFileSync(path.join(__dirname, 'source_data.json'), 'utf8'));
+const portraitUrls = JSON.parse(fs.readFileSync(path.join(__dirname, 'portrait_urls.json'), 'utf8'));
 const START = { painter: 5, painting: 6, brush: 5 };
 
 function esc(s) {
@@ -73,18 +74,18 @@ data.painters.forEach((p, i) => {
   // 只插入新分配编号 >= START 的
   if (hid < START.painter) return;
   painterRows.push(
-    `(${hid}, '${esc(p.name)}', '${esc(p.dynasty)}', '${esc(p.category)}', '${esc(tags(p.keywords))}', '${esc(p.intro)}', NULL, '')`
+    `(${hid}, '${esc(p.name)}', '${esc(p.dynasty)}', '${esc(p.category)}', '${esc(tags(p.keywords))}', '${esc(p.intro)}', NULL, '', '${esc(portraitUrls[p.name] || '')}')`
   );
 });
 // 补建 4 位只在作品表出现的作者
 EXTRA_PAINTERS.forEach(p => {
   const hid = painterHid[p.name];
   painterRows.push(
-    `(${hid}, '${esc(p.name)}', '${esc(p.dynasty)}', '${esc(p.category)}', '${esc(p.keywords)}', '${esc(p.intro)}', NULL, '第3组数据表-作品表作者补充')`
+    `(${hid}, '${esc(p.name)}', '${esc(p.dynasty)}', '${esc(p.category)}', '${esc(p.keywords)}', '${esc(p.intro)}', NULL, '第3组数据表-作品表作者补充', '${esc(portraitUrls[p.name] || '')}')`
   );
 });
 if (painterRows.length) {
-  lines.push('INSERT INTO painter (hid, name, dynasty, category, keywords, intro, biography, reference) VALUES');
+  lines.push('INSERT INTO painter (hid, name, dynasty, category, keywords, intro, biography, reference, img_url) VALUES');
   lines.push(painterRows.join(',\n') + ';');
 }
 lines.push('');

@@ -25,6 +25,7 @@ CREATE TABLE painter (
   intro      VARCHAR(200)  DEFAULT '' COMMENT '一句话简介',
   biography  TEXT          COMMENT '生平与绘画思想',
   reference  VARCHAR(200)  DEFAULT '' COMMENT '参考来源',
+  img_url    VARCHAR(1024) DEFAULT '' COMMENT '画家肖像图片地址（Wikimedia Commons 公开资源）',
   PRIMARY KEY (hid)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='画家表';
 
@@ -70,23 +71,23 @@ CREATE TABLE brush_pattern (
 -- ============================================================
 -- 初始化数据 1：画家（4 位）
 -- ============================================================
-INSERT INTO painter (hid, name, dynasty, category, keywords, intro, biography, reference) VALUES
+INSERT INTO painter (hid, name, dynasty, category, keywords, intro, biography, reference, img_url) VALUES
 (1, '王维', '唐', '文人画之祖', '山水,诗画合一,水墨',
  '诗中有画，画中有诗，被后世尊为文人画之祖。',
  '王维（701—761），字摩诘，唐代诗人、画家。以水墨山水著称，破色而以墨分五色，将诗情注入画境。其《辋川图》等作品奠定了文人画"诗画合一"的基调，苏轼评其"诗中有画，画中有诗"。',
- '《历代名画记》；故宫博物院公开资料'),
+ '《历代名画记》；故宫博物院公开资料', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Wang_Wei.jpg/960px-Wang_Wei.jpg'),
 (2, '苏轼', '北宋', '文人画理论奠基者', '枯木怪石,写意,士人画',
  '以书法入画，主张"论画以形似，见与儿童邻"。',
  '苏轼（1037—1101），字子瞻，号东坡居士，北宋文学家、书画家。提倡"士人画"，强调画作应寄托胸襟而非拘泥形似。《枯木怪石图》以书法笔意写木石，开写意文人画先河。',
- '《东坡题跋》；《画继》；上海博物馆公开资料'),
+ '《东坡题跋》；《画继》；上海博物馆公开资料', 'https://upload.wikimedia.org/wikipedia/commons/9/98/Su_shi.jpg'),
 (3, '黄公望', '元', '元四家之首', '披麻皴,浅绛山水,富春山居',
  '元四家之首，以《富春山居图》写尽江南山水气韵。',
  '黄公望（1269—1354），字子久，号大痴道人，元代画家。晚年隐居富春江畔，以长卷《富春山居图》被誉为"画中之兰亭"。其披麻皴柔韧松秀，浅绛设色淡雅，是文人山水画的典范。',
- '《图绘宝鉴》；台北故宫博物院、浙江省博物馆公开资料'),
+ '《图绘宝鉴》；台北故宫博物院、浙江省博物馆公开资料', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/%E9%BB%84%E5%85%AC%E6%9C%9B%E4%B8%B9%E5%B4%96%E7%8E%89%E6%A0%91%E5%9B%BE%E8%BD%B4.png/960px-%E9%BB%84%E5%85%AC%E6%9C%9B%E4%B8%B9%E5%B4%96%E7%8E%89%E6%A0%91%E5%9B%BE%E8%BD%B4.png'),
 (4, '倪瓒', '元', '元四家之一', '疏淡,留白,一河两岸',
  '画风疏简淡远，以"一河两岸"构图与留白著称。',
  '倪瓒（1301—1374），字元镇，号云林，元代画家。出身江南富室，晚年散尽家财漫游太湖。作品多取平远之景，笔墨极简，大量留白，追求"逸笔草草，不求形似"的境界，《渔庄秋霁图》为其代表。',
- '《清閟阁集》；《明画录》；上海博物馆公开资料');
+ '《清閟阁集》；《明画录》；上海博物馆公开资料', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/%E5%80%AA%E7%93%92_%E6%B8%94%E5%BA%84%E7%A7%8B%E9%9C%81%E5%9B%BE%E8%BD%B4.jpg/960px-%E5%80%AA%E7%93%92_%E6%B8%94%E5%BA%84%E7%A7%8B%E9%9C%81%E5%9B%BE%E8%BD%B4.jpg');
 
 -- ============================================================
 -- 初始化数据 2：作品（5 幅）

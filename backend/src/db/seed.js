@@ -13,7 +13,8 @@ const painters = [
     "keywords": "山水,诗画合一,水墨",
     "intro": "诗中有画，画中有诗，被后世尊为文人画之祖。",
     "biography": "王维（701—761），字摩诘，唐代诗人、画家。以水墨山水著称，破色而以墨分五色，将诗情注入画境。其《辋川图》等作品奠定了文人画\"诗画合一\"的基调，苏轼评其\"诗中有画，画中有诗\"。",
-    "reference": "《历代名画记》；故宫博物院公开资料"
+    "reference": "《历代名画记》；故宫博物院公开资料",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Wang_Wei.jpg/960px-Wang_Wei.jpg"
   },
   {
     "hid": 2,
@@ -23,7 +24,8 @@ const painters = [
     "keywords": "枯木怪石,写意,士人画",
     "intro": "以书法入画，主张\"论画以形似，见与儿童邻\"。",
     "biography": "苏轼（1037—1101），字子瞻，号东坡居士，北宋文学家、书画家。提倡\"士人画\"，强调画作应寄托胸襟而非拘泥形似。《枯木怪石图》以书法笔意写木石，开写意文人画先河。",
-    "reference": "《东坡题跋》；《画继》；上海博物馆公开资料"
+    "reference": "《东坡题跋》；《画继》；上海博物馆公开资料",
+    "img_url": "https://upload.wikimedia.org/wikipedia/commons/9/98/Su_shi.jpg"
   },
   {
     "hid": 3,
@@ -33,7 +35,8 @@ const painters = [
     "keywords": "披麻皴,浅绛山水,富春山居",
     "intro": "元四家之首，以《富春山居图》写尽江南山水气韵。",
     "biography": "黄公望（1269—1354），字子久，号大痴道人，元代画家。晚年隐居富春江畔，以长卷《富春山居图》被誉为\"画中之兰亭\"。其披麻皴柔韧松秀，浅绛设色淡雅，是文人山水画的典范。",
-    "reference": "《图绘宝鉴》；台北故宫博物院、浙江省博物馆公开资料"
+    "reference": "《图绘宝鉴》；台北故宫博物院、浙江省博物馆公开资料",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/%E9%BB%84%E5%85%AC%E6%9C%9B%E4%B8%B9%E5%B4%96%E7%8E%89%E6%A0%91%E5%9B%BE%E8%BD%B4.png/960px-%E9%BB%84%E5%85%AC%E6%9C%9B%E4%B8%B9%E5%B4%96%E7%8E%89%E6%A0%91%E5%9B%BE%E8%BD%B4.png"
   },
   {
     "hid": 4,
@@ -43,7 +46,8 @@ const painters = [
     "keywords": "疏淡,留白,一河两岸",
     "intro": "画风疏简淡远，以\"一河两岸\"构图与留白著称。",
     "biography": "倪瓒（1301—1374），字元镇，号云林，元代画家。出身江南富室，晚年散尽家财漫游太湖。作品多取平远之景，笔墨极简，大量留白，追求\"逸笔草草，不求形似\"的境界，《渔庄秋霁图》为其代表。",
-    "reference": "《清閟阁集》；《明画录》；上海博物馆公开资料"
+    "reference": "《清閟阁集》；《明画录》；上海博物馆公开资料",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/%E5%80%AA%E7%93%92_%E6%B8%94%E5%BA%84%E7%A7%8B%E9%9C%81%E5%9B%BE%E8%BD%B4.jpg/960px-%E5%80%AA%E7%93%92_%E6%B8%94%E5%BA%84%E7%A7%8B%E9%9C%81%E5%9B%BE%E8%BD%B4.jpg"
   },
   {
     "hid": 6,
@@ -53,7 +57,8 @@ const painters = [
     "keywords": "三绝,水墨山水",
     "intro": "与王维同时，工诗善画山水，时人并称其诗、书、画为“郑虔三绝”。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": ""
   },
   {
     "hid": 7,
@@ -63,7 +68,8 @@ const painters = [
     "keywords": "外师造化,中得心源",
     "intro": "唐代水墨山水代表，提出“外师造化，中得心源”创作理念，影响后世文人画。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": ""
   },
   {
     "hid": 8,
@@ -73,7 +79,8 @@ const painters = [
     "keywords": "泼墨成画,纵逸不拘",
     "intro": "首创泼墨山水技法，乘醉以墨泼洒随形造景，开写意山水表现之先声。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": ""
   },
   {
     "hid": 9,
@@ -83,7 +90,8 @@ const painters = [
     "keywords": "笔墨俱盛,全景山水",
     "intro": "北方山水派宗师，著《笔法记》，山水皴染兼备，代表作《匡庐图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/%E5%8C%A1%E5%BA%90%E5%9B%BE%E8%BD%B4.%E4%BA%94%E4%BB%A3%E6%A2%81.%E8%8D%86%E6%B5%A9%E7%BB%98.%E7%BA%B8%E6%9C%AC%E6%B0%B4%E5%A2%A8.%E5%8F%B0%E5%8C%97%E6%95%85%E5%AE%AB%E5%8D%9A%E7%89%A9%E9%99%A2%E8%97%8F.jpg/960px-%E5%8C%A1%E5%BA%90%E5%9B%BE%E8%BD%B4.%E4%BA%94%E4%BB%A3%E6%A2%81.%E8%8D%86%E6%B5%A9%E7%BB%98.%E7%BA%B8%E6%9C%AC%E6%B0%B4%E5%A2%A8.%E5%8F%B0%E5%8C%97%E6%95%85%E5%AE%AB%E5%8D%9A%E7%89%A9%E9%99%A2%E8%97%8F.jpg"
   },
   {
     "hid": 10,
@@ -93,7 +101,8 @@ const painters = [
     "keywords": "石体坚凝,秋山寒林",
     "intro": "荆浩传人，与荆浩并称“荆关”，山水峻拔苍劲，代表作《关山行旅图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/%E5%85%B3%E5%B1%B1%E8%A1%8C%E6%97%85%E5%9B%BE%E8%BD%B4.%E4%BA%94%E4%BB%A3%E6%A2%81%E5%85%B3%E4%BB%9D%E7%94%BB.%E7%BB%A2%E6%9C%AC%E8%AE%BE%E8%89%B2.%E5%8F%B0%E5%8C%97%E6%95%85%E5%AE%AB%E5%8D%9A%E7%89%A9%E9%99%A2%E8%97%8F.jpg/960px-%E5%85%B3%E5%B1%B1%E8%A1%8C%E6%97%85%E5%9B%BE%E8%BD%B4.%E4%BA%94%E4%BB%A3%E6%A2%81%E5%85%B3%E4%BB%9D%E7%94%BB.%E7%BB%A2%E6%9C%AC%E8%AE%BE%E8%89%B2.%E5%8F%B0%E5%8C%97%E6%95%85%E5%AE%AB%E5%8D%9A%E7%89%A9%E9%99%A2%E8%97%8F.jpg"
   },
   {
     "hid": 11,
@@ -103,7 +112,8 @@ const painters = [
     "keywords": "披麻皴,点苔",
     "intro": "江南山水派开山，水墨平淡幽深，代表作《潇湘图》《夏山图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/%E8%91%A3%E6%BA%90_%E5%A4%8F%E5%B1%B1%E5%9B%BE%E5%8D%B7.jpg/960px-%E8%91%A3%E6%BA%90_%E5%A4%8F%E5%B1%B1%E5%9B%BE%E5%8D%B7.jpg"
   },
   {
     "hid": 12,
@@ -113,7 +123,8 @@ const painters = [
     "keywords": "披麻皴,烟云",
     "intro": "董源传人，绘江南山峦苍郁润秀，与董源并称“董巨”。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/%E9%9B%AA%E5%9B%BE%E8%BD%B4.%E4%BA%94%E4%BB%A3%E5%8D%97%E5%94%90.%E5%B7%A8%E7%84%B6.%E7%BB%98.%E7%BB%A2%E6%9C%AC%E6%B0%B4%E5%A2%A8.%E5%8F%B0%E5%8C%97%E6%95%85%E5%AE%AB%E5%8D%9A%E7%89%A9%E9%99%A2%E8%97%8F.jpg/960px-%E9%9B%AA%E5%9B%BE%E8%BD%B4.%E4%BA%94%E4%BB%A3%E5%8D%97%E5%94%90.%E5%B7%A8%E7%84%B6.%E7%BB%98.%E7%BB%A2%E6%9C%AC%E6%B0%B4%E5%A2%A8.%E5%8F%B0%E5%8C%97%E6%95%85%E5%AE%AB%E5%8D%9A%E7%89%A9%E9%99%A2%E8%97%8F.jpg"
   },
   {
     "hid": 13,
@@ -123,7 +134,8 @@ const painters = [
     "keywords": "平远江景,烟波渔事",
     "intro": "南唐画院画家，善绘江南水岸风光，代表作《江行初雪图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/%E8%B5%B5%E5%B9%B2%E6%B1%9F%E8%A1%8C%E5%88%9D%E9%9B%AA%E5%9B%BE%E9%A6%96%E9%A2%98.jpg/960px-%E8%B5%B5%E5%B9%B2%E6%B1%9F%E8%A1%8C%E5%88%9D%E9%9B%AA%E5%9B%BE%E9%A6%96%E9%A2%98.jpg"
   },
   {
     "hid": 14,
@@ -133,7 +145,8 @@ const painters = [
     "keywords": "精工界画,楼观殿宇",
     "intro": "擅长界画与人物山水，笔法坚凝，代表作《闸口盘车图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Water_Mill_%28%E9%97%B8%E5%8F%A3%E7%9B%98%E8%BD%A6%E5%9B%BE%29_by_Wei_Xian_%E5%8D%AB%E8%B4%A4_%28Five_Dynaties%29.png/960px-Water_Mill_%28%E9%97%B8%E5%8F%A3%E7%9B%98%E8%BD%A6%E5%9B%BE%29_by_Wei_Xian_%E5%8D%AB%E8%B4%A4_%28Five_Dynaties%29.png"
   },
   {
     "hid": 16,
@@ -143,7 +156,8 @@ const painters = [
     "keywords": "墨竹,枝叶法度",
     "intro": "以浓淡墨色写竹枝叶，形神兼备，创“湖州竹派”，开启文人墨竹一脉。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/%E5%AE%8B%E6%96%87%E5%90%8C%E5%A2%A8%E7%AB%B9_%E8%BB%B8.jpg/960px-%E5%AE%8B%E6%96%87%E5%90%8C%E5%A2%A8%E7%AB%B9_%E8%BB%B8.jpg"
   },
   {
     "hid": 17,
@@ -153,7 +167,8 @@ const painters = [
     "keywords": "米点山水,云烟",
     "intro": "创“米点山水”，以横点积染云山，笔墨写意洒脱。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://upload.wikimedia.org/wikipedia/commons/c/ce/%E7%B1%B3%E8%8A%BE.jpg"
   },
   {
     "hid": 18,
@@ -163,7 +178,8 @@ const painters = [
     "keywords": "白描线条,洗去色彩",
     "intro": "以白描见长，线描精工，人物鞍马兼擅，代表作《五马图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/Li_Gonglin_%E6%9D%8E%E5%85%AC%E9%BA%9F_-_Guanyin_Pouring_Water_-_y1946-129_-_Princeton_University_Art_Museum.jpg/960px-Li_Gonglin_%E6%9D%8E%E5%85%AC%E9%BA%9F_-_Guanyin_Pouring_Water_-_y1946-129_-_Princeton_University_Art_Museum.jpg"
   },
   {
     "hid": 19,
@@ -173,7 +189,8 @@ const painters = [
     "keywords": "卷云皴,三远法",
     "intro": "北方山水大家，著《林泉高致》，提出“三远”构图法，代表作《早春图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://upload.wikimedia.org/wikipedia/commons/b/b1/Guo_Xi_-_Early_Spring-800x1159.jpg"
   },
   {
     "hid": 20,
@@ -183,7 +200,8 @@ const painters = [
     "keywords": "小米山水,点滴烟云",
     "intro": "米芾之子，继承发展米点山水，善绘朦胧云山，世称“小米”。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/%E7%B1%B3%E5%8F%8B%E4%BB%81%E6%BD%87%E6%B9%98%E5%A5%87%E8%A7%82%E5%9B%BE%E5%8D%B7.png/960px-%E7%B1%B3%E5%8F%8B%E4%BB%81%E6%BD%87%E6%B9%98%E5%A5%87%E8%A7%82%E5%9B%BE%E5%8D%B7.png"
   },
   {
     "hid": 21,
@@ -193,7 +211,8 @@ const painters = [
     "keywords": "青绿水墨兼善,清雅秀润",
     "intro": "北宋贵族文人画家，山水兼融青绿与水墨，代表作《渔村小雪图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/%E7%8E%8B%E8%AF%9C%E6%B8%94%E6%9D%91%E5%B0%8F%E9%9B%AA%E5%9B%BE%E5%8D%B7.png/960px-%E7%8E%8B%E8%AF%9C%E6%B8%94%E6%9D%91%E5%B0%8F%E9%9B%AA%E5%9B%BE%E5%8D%B7.png"
   },
   {
     "hid": 22,
@@ -203,7 +222,8 @@ const painters = [
     "keywords": "文人意趣,诗意山水",
     "intro": "“苏门四学士”之一，善画山水墨竹，笔墨气韵闲逸。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/%E6%99%81%E8%A3%9C%E4%B9%8B.jpg/960px-%E6%99%81%E8%A3%9C%E4%B9%8B.jpg"
   },
   {
     "hid": 23,
@@ -213,7 +233,8 @@ const painters = [
     "keywords": "墨梅,疏枝冷蕊",
     "intro": "创文人墨梅新风，以淡墨写梅枝，清劲雅致，影响后世墨梅流派。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://upload.wikimedia.org/wikipedia/commons/a/a8/%E6%9D%A8%E6%97%A0%E5%92%8E_%28%E6%B8%85%E6%9C%9D%29.jpg"
   },
   {
     "hid": 24,
@@ -223,7 +244,8 @@ const painters = [
     "keywords": "湖塘小景,清润明丽",
     "intro": "北宋宗室画家，多绘郊野湖塘平远小景，笔墨清丽富有诗意。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/%E5%8C%97%E5%AE%8B_%E5%82%B3%E8%B6%99%E4%BB%A4%E7%A9%B0_%E6%B1%9F%E6%9D%91%E7%A7%8B%E6%9B%89%E5%9C%96_%E5%8D%B7-River_Village_in_Autumn_Dawn_MET_DP165233.jpg/960px-%E5%8C%97%E5%AE%8B_%E5%82%B3%E8%B6%99%E4%BB%A4%E7%A9%B0_%E6%B1%9F%E6%9D%91%E7%A7%8B%E6%9B%89%E5%9C%96_%E5%8D%B7-River_Village_in_Autumn_Dawn_MET_DP165233.jpg"
   },
   {
     "hid": 25,
@@ -233,7 +255,8 @@ const painters = [
     "keywords": "斧劈皴,简括",
     "intro": "南宋四家之首，由北宋全景转向南宋简括山水，代表作《万壑松风图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/%E6%9D%8E%E5%94%90%E9%87%87%E8%96%87%E5%9B%BE%E5%8D%B7.png/960px-%E6%9D%8E%E5%94%90%E9%87%87%E8%96%87%E5%9B%BE%E5%8D%B7.png"
   },
   {
     "hid": 26,
@@ -243,7 +266,8 @@ const painters = [
     "keywords": "一角构图,斧劈皴",
     "intro": "人称“马一角”，构图偏侧一角，山水清润，代表作《踏歌图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/%E9%A9%AC%E8%BF%9C%E8%B8%8F%E6%AD%8C%E5%9B%BE%E8%BD%B4.png/960px-%E9%A9%AC%E8%BF%9C%E8%B8%8F%E6%AD%8C%E5%9B%BE%E8%BD%B4.png"
   },
   {
     "hid": 27,
@@ -253,7 +277,8 @@ const painters = [
     "keywords": "半边水墨,拖泥带水皴",
     "intro": "人称“夏半边”，水墨苍劲，与马远并称“马夏”，代表作《溪山清远图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/%E5%A4%8F%E5%9C%AD_%E6%BA%AA%E5%B1%B1%E6%B8%85%E8%BF%9C%E5%9B%BE.jpg/960px-%E5%A4%8F%E5%9C%AD_%E6%BA%AA%E5%B1%B1%E6%B8%85%E8%BF%9C%E5%9B%BE.jpg"
   },
   {
     "hid": 28,
@@ -263,7 +288,8 @@ const painters = [
     "keywords": "减笔,泼墨",
     "intro": "减笔人物画代表，笔墨简括传神，代表作《泼墨仙人图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/%E6%A2%81%E6%A5%B7_%E5%85%AB%E9%AB%98%E5%83%A7%E6%95%85%E4%BA%8B%E5%9B%BE%E5%8D%B7_6.jpg/960px-%E6%A2%81%E6%A5%B7_%E5%85%AB%E9%AB%98%E5%83%A7%E6%95%85%E4%BA%8B%E5%9B%BE%E5%8D%B7_6.jpg"
   },
   {
     "hid": 29,
@@ -273,7 +299,8 @@ const painters = [
     "keywords": "青绿山水,院体文人化",
     "intro": "南宋四家之一，山水精工典雅，兼擅人物，世称“暗门刘”。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/%E5%88%98%E6%9D%BE%E5%B9%B4%E5%9B%9B%E6%99%AF%E5%B1%B1%E6%B0%B4%E5%9B%BE%E5%8D%B7.png/960px-%E5%88%98%E6%9D%BE%E5%B9%B4%E5%9B%9B%E6%99%AF%E5%B1%B1%E6%B0%B4%E5%9B%BE%E5%8D%B7.png"
   },
   {
     "hid": 30,
@@ -283,7 +310,8 @@ const painters = [
     "keywords": "减笔禅画,淡墨空灵",
     "intro": "南宋禅僧画家，笔墨简淡纵逸，开禅意画先河，对日本画影响深远。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Muqi_-_Dragon_-_12.123.2_-_Metropolitan_Museum_of_Art.jpg/960px-Muqi_-_Dragon_-_12.123.2_-_Metropolitan_Museum_of_Art.jpg"
   },
   {
     "hid": 31,
@@ -293,7 +321,8 @@ const painters = [
     "keywords": "青绿精工,文人气韵",
     "intro": "南宋宗室画家，青绿山水兼具精工与士气，代表作《万松金阙图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/%E8%B5%B5%E4%BC%AF%E9%AA%95%E4%B8%87%E6%9D%BE%E9%87%91%E9%98%99%E5%9B%BE%E5%8D%B7.png/960px-%E8%B5%B5%E4%BC%AF%E9%AA%95%E4%B8%87%E6%9D%BE%E9%87%91%E9%98%99%E5%9B%BE%E5%8D%B7.png"
   },
   {
     "hid": 32,
@@ -303,7 +332,8 @@ const painters = [
     "keywords": "古意,书画同源",
     "intro": "倡“古意”与“书画同源”，扭转南宋院体习气，为元代文人画奠基人。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://upload.wikimedia.org/wikipedia/commons/7/7f/Copy_of_a_Portrait_of_Zhao_Mengfu.png"
   },
   {
     "hid": 33,
@@ -313,7 +343,8 @@ const painters = [
     "keywords": "士气,淡设色",
     "intro": "由宋入元，主张求“士气”，花鸟山水清润雅逸，代表作《浮玉山居图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/%E7%A7%8B%E7%93%9C%E5%9B%BE%E8%BD%B4.%E5%AE%8B.%E9%92%B1%E9%80%89.%E7%BB%98.%E7%BA%B8%E6%9C%AC%E8%AE%BE%E8%89%B2.%E5%8F%B0%E5%8C%97%E6%95%85%E5%AE%AB%E5%8D%9A%E7%89%A9%E9%99%A2%E8%97%8F.jpg/960px-%E7%A7%8B%E7%93%9C%E5%9B%BE%E8%BD%B4.%E5%AE%8B.%E9%92%B1%E9%80%89.%E7%BB%98.%E7%BA%B8%E6%9C%AC%E8%AE%BE%E8%89%B2.%E5%8F%B0%E5%8C%97%E6%95%85%E5%AE%AB%E5%8D%9A%E7%89%A9%E9%99%A2%E8%97%8F.jpg"
   },
   {
     "hid": 34,
@@ -323,7 +354,8 @@ const painters = [
     "keywords": "米氏云山,苍润浑厚",
     "intro": "元代色目文人画家，融合米氏云山与董巨笔法，笔墨苍润华滋。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/NAJDA-290-0047_%E5%8F%A4%E8%81%96%E8%B3%A2%E5%83%8F%E4%BC%9D%E7%95%A512_%28page_14_%E9%AB%98%E5%85%8B%E6%81%AD_crop%29.jpg/960px-NAJDA-290-0047_%E5%8F%A4%E8%81%96%E8%B3%A2%E5%83%8F%E4%BC%9D%E7%95%A512_%28page_14_%E9%AB%98%E5%85%8B%E6%81%AD_crop%29.jpg"
   },
   {
     "hid": 36,
@@ -333,7 +365,8 @@ const painters = [
     "keywords": "湿笔披麻,渔隐",
     "intro": "山水墨竹兼善，笔墨苍润，多写渔父隐逸之意，代表作《渔父图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/%E5%90%B4%E9%95%87%E6%B8%94%E7%88%B6%E5%9B%BE%E8%BD%B4.png/960px-%E5%90%B4%E9%95%87%E6%B8%94%E7%88%B6%E5%9B%BE%E8%BD%B4.png"
   },
   {
     "hid": 38,
@@ -343,7 +376,8 @@ const painters = [
     "keywords": "牛毛皴,繁密",
     "intro": "山水构图繁密、皴法苍郁，代表作《青卞隐居图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/%E7%8E%8B%E8%92%99%E8%91%9B%E6%B4%AA%E7%A7%BB%E5%B1%85%E5%9B%BE%E8%BD%B4.png/960px-%E7%8E%8B%E8%92%99%E8%91%9B%E6%B4%AA%E7%A7%BB%E5%B1%85%E5%9B%BE%E8%BD%B4.png"
   },
   {
     "hid": 39,
@@ -353,7 +387,8 @@ const painters = [
     "keywords": "墨梅,花密枝繁",
     "intro": "元代墨梅大家，以胭脂作没骨梅，兼善竹石，诗书画兼具。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/%E5%85%83_%E7%8E%8B%E5%86%95_%E5%A2%A8%E6%A2%85%E5%9C%96_%E8%BB%B8-Fragrant_Snow_at_Broken_Bridge_MET_DP258037.jpg/960px-%E5%85%83_%E7%8E%8B%E5%86%95_%E5%A2%A8%E6%A2%85%E5%9C%96_%E8%BB%B8-Fragrant_Snow_at_Broken_Bridge_MET_DP258037.jpg"
   },
   {
     "hid": 40,
@@ -363,7 +398,8 @@ const painters = [
     "keywords": "书法写竹,浓淡疏密",
     "intro": "精于书画鉴定，以书法笔意写竹，主张“写干用篆法，枝用草书法”。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/%E6%9F%AF%E4%B9%9D%E6%80%9D%E6%B8%85%E9%96%9F%E9%98%81%E5%A2%A8%E7%AB%B9%E5%9B%BE%E8%BD%B4.png/960px-%E6%9F%AF%E4%B9%9D%E6%80%9D%E6%B8%85%E9%96%9F%E9%98%81%E5%A2%A8%E7%AB%B9%E5%9B%BE%E8%BD%B4.png"
   },
   {
     "hid": 41,
@@ -373,7 +409,8 @@ const painters = [
     "keywords": "平远山水,清疏简淡",
     "intro": "元代江南文人画家，山水师法郭熙与董巨，笔墨清疏寒寂。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/%E6%9B%B9%E7%9F%A5%E7%99%BD%E5%AF%92%E6%9E%97%E5%9B%BE%E9%A1%B5.png/960px-%E6%9B%B9%E7%9F%A5%E7%99%BD%E5%AF%92%E6%9E%97%E5%9B%BE%E9%A1%B5.png"
   },
   {
     "hid": 42,
@@ -383,7 +420,8 @@ const painters = [
     "keywords": "放逸写意,云山墨戏",
     "intro": "元代道士画家，山水纵逸不拘形似，笔墨淋漓富有禅道意趣。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/%E6%96%B9%E4%BB%8E%E4%B9%89%E6%AD%A6%E5%A4%B7%E6%94%BE%E6%A3%B9%E5%9B%BE%E8%BD%B4.png/960px-%E6%96%B9%E4%BB%8E%E4%B9%89%E6%AD%A6%E5%A4%B7%E6%94%BE%E6%A3%B9%E5%9B%BE%E8%BD%B4.png"
   },
   {
     "hid": 43,
@@ -393,7 +431,8 @@ const painters = [
     "keywords": "工致苍润,雅俗共赏",
     "intro": "元代职业文人画家，山水人物兼工，笔墨精整，深受时人喜爱。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/%E7%9B%9B%E6%87%8B%E7%A7%8B%E6%B1%9F%E5%BE%85%E6%B8%A1%E5%9B%BE%E8%BD%B4.png/960px-%E7%9B%9B%E6%87%8B%E7%A7%8B%E6%B1%9F%E5%BE%85%E6%B8%A1%E5%9B%BE%E8%BD%B4.png"
   },
   {
     "hid": 44,
@@ -403,7 +442,8 @@ const painters = [
     "keywords": "粗笔山水,墨竹",
     "intro": "吴门画派领袖，山水苍润浑厚，为明四家之一，代表作《庐山高图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Shen_Zhou_%E6%B2%88%E5%91%A8_-_Home_by_the_Stream_%28Shui_ci_ren_jia_%E6%B0%B4%2A%E4%BA%BA%E5%AE%B6%29_-_y1984-51_a_-_Princeton_University_Art_Museum.jpg/960px-Shen_Zhou_%E6%B2%88%E5%91%A8_-_Home_by_the_Stream_%28Shui_ci_ren_jia_%E6%B0%B4%2A%E4%BA%BA%E5%AE%B6%29_-_y1984-51_a_-_Princeton_University_Art_Museum.jpg"
   },
   {
     "hid": 45,
@@ -413,7 +453,8 @@ const painters = [
     "keywords": "细笔青绿,兰竹",
     "intro": "沈周传人，山水精工细秀，兼善兰竹，为明四家之一。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/%E6%96%87%E5%BE%B5%E6%98%8E%E6%9C%89%E7%AB%B9%E5%9B%BE.jpg/960px-%E6%96%87%E5%BE%B5%E6%98%8E%E6%9C%89%E7%AB%B9%E5%9B%BE.jpg"
   },
   {
     "hid": 46,
@@ -423,7 +464,8 @@ const painters = [
     "keywords": "俊逸秀雅,诗书画",
     "intro": "明四家之一，山水人物兼擅，笔墨灵秀俊逸，代表作《落霞孤鹜图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Tang_Yin_%E5%94%90%E5%AF%85_-_Landscape_-_y1942-6_-_Princeton_University_Art_Museum.jpg/960px-Tang_Yin_%E5%94%90%E5%AF%85_-_Landscape_-_y1942-6_-_Princeton_University_Art_Museum.jpg"
   },
   {
     "hid": 47,
@@ -433,7 +475,8 @@ const painters = [
     "keywords": "泼墨写意,狂放",
     "intro": "大写意花鸟宗师，笔墨纵逸，代表作《墨葡萄图》《杂花图卷》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/%E4%BD%9A%E5%90%8D_%E6%98%8E%E4%BA%BA%E7%94%BB%E5%BE%90%E6%B8%AD%E5%B0%8F%E5%83%8F_%28cropped%29.jpg/960px-%E4%BD%9A%E5%90%8D_%E6%98%8E%E4%BA%BA%E7%94%BB%E5%BE%90%E6%B8%AD%E5%B0%8F%E5%83%8F_%28cropped%29.jpg"
   },
   {
     "hid": 48,
@@ -443,7 +486,8 @@ const painters = [
     "keywords": "南北宗论,笔墨",
     "intro": "倡“南北宗”说，讲求笔墨士气，对后世文人画影响深远。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/%E8%91%A3%E5%85%B6%E6%98%8C_%E7%A7%8B%E5%85%B4%E5%85%AB%E6%99%AF%E5%9B%BE%E5%86%8C_7.jpg/960px-%E8%91%A3%E5%85%B6%E6%98%8C_%E7%A7%8B%E5%85%B4%E5%85%AB%E6%99%AF%E5%9B%BE%E5%86%8C_7.jpg"
   },
   {
     "hid": 49,
@@ -453,7 +497,8 @@ const painters = [
     "keywords": "白阳山人,淡墨写意",
     "intro": "与徐渭并称“青藤白阳”，花鸟写意疏爽闲逸，开明代写意花鸟新风。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/%E9%99%88%E6%B7%B3_%E5%A2%A8%E8%8A%B1%E5%9B%BE%E5%86%8C_13.jpg/960px-%E9%99%88%E6%B7%B3_%E5%A2%A8%E8%8A%B1%E5%9B%BE%E5%86%8C_13.jpg"
   },
   {
     "hid": 50,
@@ -463,7 +508,8 @@ const painters = [
     "keywords": "青绿精工,雅俗共赏",
     "intro": "明四家之一，工笔青绿山水与人物皆精，笔墨妍丽而有士气。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Qiu_Ying_-_%E4%BB%87%E8%8B%B1%EF%BC%881494-1552%29.jpg/960px-Qiu_Ying_-_%E4%BB%87%E8%8B%B1%EF%BC%881494-1552%29.jpg"
   },
   {
     "hid": 51,
@@ -473,7 +519,8 @@ const painters = [
     "keywords": "高古奇骇,变形人物",
     "intro": "晚明人物画大家，造型古拙奇崛，线条遒劲，代表作《屈子行吟图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/%E9%99%88%E6%B4%AA%E7%BB%B6_%E8%8A%B1%E9%B8%9F%E8%8D%89%E8%99%AB%E5%86%8C_3.jpg/960px-%E9%99%88%E6%B4%AA%E7%BB%B6_%E8%8A%B1%E9%B8%9F%E8%8D%89%E8%99%AB%E5%86%8C_3.jpg"
   },
   {
     "hid": 52,
@@ -483,7 +530,8 @@ const painters = [
     "keywords": "篆刻写竹,金石气",
     "intro": "文徵明长子，精篆刻书法，写兰竹兼具金石笔意，开文人篆刻新风。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://upload.wikimedia.org/wikipedia/commons/0/0a/Wen_Peng.jpg"
   },
   {
     "hid": 53,
@@ -493,7 +541,8 @@ const painters = [
     "keywords": "吴门后劲,清新简远",
     "intro": "晚明文人画家，山水师法元人，笔墨简逸，兼工诗书篆刻。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://upload.wikimedia.org/wikipedia/commons/c/c7/%E6%9D%8E%E6%B5%81%E8%8A%B3%E5%83%8F%E8%BB%B8.jpg"
   },
   {
     "hid": 54,
@@ -503,7 +552,8 @@ const painters = [
     "keywords": "武林画派,苍劲古拙",
     "intro": "浙派后期大家，创武林画派，山水融合南北宗，笔墨苍劲雄浑。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/%E8%93%9D%E7%91%9B%E5%B1%B1%E6%B0%B4%E6%89%87.png/960px-%E8%93%9D%E7%91%9B%E5%B1%B1%E6%B0%B4%E6%89%87.png"
   },
   {
     "hid": 55,
@@ -513,7 +563,8 @@ const painters = [
     "keywords": "简笔,冷逸奇崛",
     "intro": "明宗室遗民，笔墨凝练冷逸，花鸟造型奇崛，寓意深远。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Zhu_Da_%E6%9C%B1%E8%80%B7_-_Two_Grape_Leaves_-_y1963-39_h_-_Princeton_University_Art_Museum.jpg/960px-Zhu_Da_%E6%9C%B1%E8%80%B7_-_Two_Grape_Leaves_-_y1963-39_h_-_Princeton_University_Art_Museum.jpg"
   },
   {
     "hid": 56,
@@ -523,7 +574,8 @@ const painters = [
     "keywords": "搜尽奇峰,笔墨奔放",
     "intro": "主张“笔墨当随时代”，山水纵横恣肆，著《苦瓜和尚画语录》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/%E7%9F%B3%E6%B6%9B_%E5%B1%B1%E6%B0%B4%E8%8A%B1%E5%8D%89%E5%86%8C_2.jpg/960px-%E7%9F%B3%E6%B6%9B_%E5%B1%B1%E6%B0%B4%E8%8A%B1%E5%8D%89%E5%86%8C_2.jpg"
   },
   {
     "hid": 57,
@@ -533,7 +585,8 @@ const painters = [
     "keywords": "冷峭,几何松石",
     "intro": "新安画派代表，山水冷寂清瘦，善写黄山松石。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://upload.wikimedia.org/wikipedia/commons/4/49/Hongren_1656._Weeping_willows_landscape._Shanghai_Museum.jpg"
   },
   {
     "hid": 58,
@@ -543,7 +596,8 @@ const painters = [
     "keywords": "六分半书,竹石",
     "intro": "以诗书画三绝写兰竹石，笔致瘦劲挺拔，代表作《竹石图》。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/%E9%83%91%E7%87%AE%E5%A2%A8%E7%AC%94%E7%AB%B9%E7%9F%B3%E5%9B%BE%E8%BD%B41.jpg/960px-%E9%83%91%E7%87%AE%E5%A2%A8%E7%AC%94%E7%AB%B9%E7%9F%B3%E5%9B%BE%E8%BD%B41.jpg"
   },
   {
     "hid": 59,
@@ -553,7 +607,8 @@ const painters = [
     "keywords": "粗笔山水,苍莽幽邃",
     "intro": "清初四僧之一，山水构图繁密，笔墨苍莽荒率，意境幽深。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/%E9%AB%A1%E6%AE%8B%E5%B1%B1%E6%B0%B4%E5%9B%BE%E8%BD%B41.png/960px-%E9%AB%A1%E6%AE%8B%E5%B1%B1%E6%B0%B4%E5%9B%BE%E8%BD%B41.png"
   },
   {
     "hid": 60,
@@ -563,7 +618,8 @@ const painters = [
     "keywords": "娄东派,摹古守正",
     "intro": "清初四王之首，娄东画派开创者，师法元人，笔墨苍润醇正。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/%E7%8E%8B%E6%97%B6%E6%95%8F_%E4%BB%BF%E5%8F%A4%E5%B1%B1%E6%B0%B4%E5%9B%BE%E5%86%8C_4.jpg/960px-%E7%8E%8B%E6%97%B6%E6%95%8F_%E4%BB%BF%E5%8F%A4%E5%B1%B1%E6%B0%B4%E5%9B%BE%E5%86%8C_4.jpg"
   },
   {
     "hid": 61,
@@ -573,7 +629,8 @@ const painters = [
     "keywords": "娄东派,笔墨金刚杵",
     "intro": "王时敏之孙，娄东画派核心，重笔墨结构，以“笔底金刚杵”著称。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/%E7%8E%8B%E5%8E%9F%E7%A5%81_%E4%BB%BF%E5%8F%A4%E5%B1%B1%E6%B0%B4%E5%9B%BE%E5%86%8C.jpg/960px-%E7%8E%8B%E5%8E%9F%E7%A5%81_%E4%BB%BF%E5%8F%A4%E5%B1%B1%E6%B0%B4%E5%9B%BE%E5%86%8C.jpg"
   },
   {
     "hid": 62,
@@ -583,7 +640,8 @@ const painters = [
     "keywords": "常州派,没骨写生",
     "intro": "常州画派开创者，没骨花鸟明艳清雅，山水亦超逸，与四王并称“四王吴恽”。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/%E6%81%BD%E5%AF%BF%E5%B9%B3_%E8%AF%97%E6%96%87%E5%86%8C_15.jpg/960px-%E6%81%BD%E5%AF%BF%E5%B9%B3_%E8%AF%97%E6%96%87%E5%86%8C_15.jpg"
   },
   {
     "hid": 63,
@@ -593,7 +651,8 @@ const painters = [
     "keywords": "金陵八家,积墨山水",
     "intro": "金陵八家之首，善用积墨法写山水，层次深厚，意境沉郁静谧。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/%E6%B8%85_%E9%BE%9A%E8%B4%A4_%E5%B1%B1%E6%B0%B4%E5%85%AB%E6%AE%B5%E5%9B%BE%E5%8D%B7_4.jpg/960px-%E6%B8%85_%E9%BE%9A%E8%B4%A4_%E5%B1%B1%E6%B0%B4%E5%85%AB%E6%AE%B5%E5%9B%BE%E5%8D%B7_4.jpg"
   },
   {
     "hid": 64,
@@ -603,7 +662,8 @@ const painters = [
     "keywords": "扬州八怪,漆书金石",
     "intro": "扬州八怪之首，书画皆富金石气，尤擅墨梅，风格古拙奇奥。",
     "biography": null,
-    "reference": ""
+    "reference": "",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/%E9%87%91%E5%86%9C_%E5%B1%B1%E6%B0%B4%E4%BA%BA%E7%89%A9%E5%9B%BE%E5%86%8C_2.jpg/960px-%E9%87%91%E5%86%9C_%E5%B1%B1%E6%B0%B4%E4%BA%BA%E7%89%A9%E5%9B%BE%E5%86%8C_2.jpg"
   },
   {
     "hid": 65,
@@ -613,7 +673,8 @@ const painters = [
     "keywords": "黄山图,写意山水",
     "intro": "黄山画派代表画家，擅绘黄山奇松怪石云海，笔墨纵逸清脱。",
     "biography": null,
-    "reference": "第3组数据表-作品表作者补充"
+    "reference": "第3组数据表-作品表作者补充",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/%E6%A2%85%E6%B8%85_%E9%BB%84%E5%B1%B1%E5%8D%81%E4%B9%9D%E6%99%AF%E5%9B%BE%E5%86%8C_18.jpg/960px-%E6%A2%85%E6%B8%85_%E9%BB%84%E5%B1%B1%E5%8D%81%E4%B9%9D%E6%99%AF%E5%9B%BE%E5%86%8C_18.jpg"
   },
   {
     "hid": 66,
@@ -623,7 +684,8 @@ const painters = [
     "keywords": "冷峭,侧锋写意",
     "intro": "晚清海上画派名家，笔墨苍劲冷峭，造型别致富有生趣。",
     "biography": null,
-    "reference": "第3组数据表-作品表作者补充"
+    "reference": "第3组数据表-作品表作者补充",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/%E8%99%9A%E8%B0%B7_%E5%B1%B1%E6%B0%B4%E5%86%8C_7.jpg/960px-%E8%99%9A%E8%B0%B7_%E5%B1%B1%E6%B0%B4%E5%86%8C_7.jpg"
   },
   {
     "hid": 67,
@@ -633,7 +695,8 @@ const painters = [
     "keywords": "泼墨写意,花鸟",
     "intro": "扬州八怪之一，花鸟纵逸洒脱，水墨淋漓，富有天趣。",
     "biography": null,
-    "reference": "第3组数据表-作品表作者补充"
+    "reference": "第3组数据表-作品表作者补充",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Li_Shan_-_New_Year_Offerings_%281736%29.jpg/960px-Li_Shan_-_New_Year_Offerings_%281736%29.jpg"
   },
   {
     "hid": 68,
@@ -643,7 +706,8 @@ const painters = [
     "keywords": "写意人物,鬼趣图",
     "intro": "扬州八怪之一，擅画人物花鸟，造型奇崛，意趣横生。",
     "biography": null,
-    "reference": "第3组数据表-作品表作者补充"
+    "reference": "第3组数据表-作品表作者补充",
+    "img_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/%E7%BD%97%E8%81%98_%E5%B1%B1%E6%B0%B4%E8%8A%B1%E5%8D%89%E5%86%8C_3.jpg/960px-%E7%BD%97%E8%81%98_%E5%B1%B1%E6%B0%B4%E8%8A%B1%E5%8D%89%E5%86%8C_3.jpg"
   }
 ];
 
