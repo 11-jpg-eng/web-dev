@@ -94,8 +94,8 @@ onUnmounted(() => {
             <EmptyTip v-else-if="empty" message="暂无该作品信息" />
             <div v-else-if="data" class="content">
               <div class="frame">
-                <img v-lazy="data.img_url" :alt="data.name" class="hero" />
-                <span v-if="data.img_url === undefined" class="no-image">图片暂缺</span>
+                <img v-if="data.img_url" v-lazy="data.img_url" :alt="data.name" class="hero" />
+                <span v-else class="no-image">图片暂缺</span>
               </div>
 
               <div class="info">

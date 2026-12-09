@@ -2,10 +2,9 @@
 import { computed } from 'vue'
 
 /**
- * 笔墨示意图：纯 CSS 绘制，不依赖外部图片。
- * 按图式类型（皴法 / 点苔 / 留白 / 综合）匹配不同笔触形态，
- * 表现线条疏密、点簇分布、留白比例与墨色浓淡、飞白。
- * 所有位置由编号确定，切换图式时不闪烁。
+ * 笔墨示意图：纯 SVG 绘制的一幅水墨山水小品，不依赖外部图片。
+ * 由「远山 / 中山 / 皴纹 / 苔点 / 流云 / 近坡 / 树木 / 飞鸟 / 题款印章」分层构成，
+ * 参数（疏密、点簇、留白）与图式类型驱动画面，位置按 seed 确定性生成，切换不闪烁。
  */
 const props = defineProps({
   seed: { type: [String, Number], default: 1 },
@@ -15,13 +14,18 @@ const props = defineProps({
   kind: { type: String, default: 'auto' }
 })
 
-function clamp(v, min, max) {
+// 组件实例唯一 id，避免全屏时两个实例的 SVG defs 冲突
+let _seq = 0
+const uid = `bs${Date.now().toString(36)}${++_seq}`
+
+function clamp(v, lo, hi) {
   const n = Number(v)
-  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo
 }
 
-function pseudo(seed, i, salt) {
-  const s = String(seed) + '|' + i + '|' + salt
+/** 确定性伪随机：同一 seed 每次渲染位置一致 */
+function pseudo(i, salt) {
+  const s = String(props.seed) + '|' + i + '|' + salt
   let h = 2166136261
   for (let k = 0; k < s.length; k++) {
     h ^= s.charCodeAt(k)
@@ -30,118 +34,157 @@ function pseudo(seed, i, salt) {
   return ((h >>> 0) % 10000) / 10000
 }
 
-/** 图式类型：由外部按名称推断后传入；auto 时按参数大致判断 */
 const styleKind = computed(() => {
   if (props.kind && props.kind !== 'auto') return props.kind
-  const d = clamp(props.density, 0, 100)
-  const t = clamp(props.dots, 0, 100)
   const w = clamp(props.whitespace, 0, 100)
-  if (w > 65) return 'blank'
-  if (t > d) return 'dot'
+  const d = clamp(props.dots, 0, 100)
+  if (w > 68) return 'blank'
+  if (d > 52) return 'dot'
   return 'cun'
 })
 
-// 不同图式下线条与点簇的数量权重
-const lineWeight = computed(() => {
-  if (styleKind.value === 'dot') return 0.25
-  if (styleKind.value === 'blank') return 0.4
-  return 1
-})
-const dotWeight = computed(() => {
-  if (styleKind.value === 'dot') return 1.6
-  if (styleKind.value === 'cun') return 0.5
-  return 1
-})
-
-const lineCount = computed(() => Math.round(clamp(props.density, 0, 100) / 100 * 24 * lineWeight.value) + 2)
-const dotCount = computed(() => Math.round(clamp(props.dots, 0, 100) / 100 * 70 * dotWeight.value) + 4)
-
-/** 皴法线条：分组批扫，同组倾斜一致，墨色由浓到淡，部分带飞白 */
-const lines = computed(() => {
-  const groups = Math.max(2, Math.round(lineCount.value / 5))
-  return Array.from({ length: lineCount.value }, (_, i) => {
-    const g = i % groups
-    const baseLean = (pseudo(props.seed, g, 'group') - 0.5) * 30
-    const lean = baseLean + (pseudo(props.seed, i, 'line') - 0.5) * 8
-    const tone = pseudo(props.seed, i, 'tone') // 墨色浓淡
-    const opacity = 0.2 + tone * 0.6
-    const thickness = 1 + tone * 3
-    const top = 5 + pseudo(props.seed, i, 'top') * 10
-    const height = 64 + pseudo(props.seed, i, 'h') * 28
-    const left = 10 + (i / Math.max(lineCount.value - 1, 1)) * 80
-    const flyWhite = pseudo(props.seed, i, 'fly') > 0.62 // 飞白笔
+/** 皴纹：疏密由 density 决定；米点型为横向点笔，留白型更疏淡 */
+const strokes = computed(() => {
+  const k = styleKind.value
+  const n = k === 'blank'
+    ? Math.round(clamp(props.density, 0, 100) / 100 * 18) + 6
+    : Math.round(clamp(props.density, 0, 100) / 100 * 42) + 12
+  return Array.from({ length: n }, (_, i) => {
+    const x = 20 + pseudo(i, 'x') * 280
+    const y = 205 + pseudo(i, 'y') * 110
+    const len = (k === 'dot' ? 5 : 18) + pseudo(i, 'len') * (k === 'dot' ? 9 : 46)
+    const lean = k === 'dot' ? 0 : (k === 'blank' ? -8 : -20) + pseudo(i, 'lean') * (k === 'blank' ? 16 : 40)
     return {
-      left: left + '%',
-      top: top + '%',
-      height: height + '%',
-      transform: `rotate(${lean}deg)`,
-      opacity,
-      width: thickness + 'px',
-      flyWhite
+      x1: x, y1: y,
+      x2: x + lean,
+      y2: Math.min(y + len, 356),
+      w: 0.5 + pseudo(i, 'w') * 1.7,
+      o: 0.14 + pseudo(i, 'o') * 0.48
     }
   })
 })
 
-/** 点簇（苔点）：大小、浓淡、聚散均不同 */
-const dotClusters = computed(() => {
-  const cx = 0.35 + pseudo(props.seed, 0, 'cx') * 0.3
-  const cy = 0.4 + pseudo(props.seed, 0, 'cy') * 0.3
-  return Array.from({ length: dotCount.value }, (_, i) => {
-    const clustered = pseudo(props.seed, i, 'cluster') > 0.45
-    const rx = clustered ? cx + (pseudo(props.seed, i, 'x') - 0.5) * 0.34 : pseudo(props.seed, i, 'x')
-    const ry = clustered ? cy + (pseudo(props.seed, i, 'y') - 0.5) * 0.34 : pseudo(props.seed, i, 'y')
-    const size = 1.5 + pseudo(props.seed, i, 's') * 5
-    const opacity = 0.28 + pseudo(props.seed, i, 'o') * 0.6
+/** 苔点：聚散、大小、浓淡各异 */
+const dots = computed(() => {
+  const k = styleKind.value
+  const base = k === 'dot' ? 90 : k === 'blank' ? 20 : 45
+  const n = Math.round(clamp(props.dots, 0, 100) / 100 * base) + 6
+  const cx = 0.35 + pseudo(0, 'cx') * 0.3
+  return Array.from({ length: n }, (_, i) => {
+    const clustered = pseudo(i, 'cluster') > 0.45
+    const rx = clustered ? cx + (pseudo(i, 'dx') - 0.5) * 0.5 : 0.08 + pseudo(i, 'dx') * 0.84
     return {
-      left: clamp(rx * 100, 6, 94) + '%',
-      top: clamp(ry * 100, 6, 94) + '%',
-      width: size + 'px',
-      height: size + 'px',
-      opacity
+      cx: clamp(rx * 320, 16, 304),
+      cy: 244 + clamp(pseudo(i, 'dy'), 0, 1) * 104,
+      r: 0.9 + pseudo(i, 'dr') * 2.3,
+      o: 0.22 + pseudo(i, 'do') * 0.5
     }
   })
 })
 
-/** 留白区域：比例越高，空白越大、墨色越淡 */
-const blankStyle = computed(() => {
-  const ratio = clamp(props.whitespace, 0, 100) / 100
-  const w = 22 + ratio * 58
-  const h = 18 + ratio * 52
-  return {
-    left: (8 + (1 - ratio) * 20) + '%',
-    top: (10 + (1 - ratio) * 24) + '%',
-    width: w + '%',
-    height: h + '%'
-  }
-})
+/** 树木：近坡上的几株小写意树 */
+const trees = computed(() => Array.from({ length: 3 }, (_, i) => ({
+  x: 58 + pseudo(i, 'tx') * 204,
+  y: 352 + pseudo(i, 'ty') * 14,
+  h: 26 + pseudo(i, 'th') * 26
+})))
 
-const sealText = computed(() => (styleKind.value === 'dot' ? '苔' : styleKind.value === 'blank' ? '白' : '墨'))
+/** 飞鸟：远景一二点，增加生机 */
+const birds = computed(() => Array.from({ length: 3 }, (_, i) => ({
+  x: 176 + pseudo(i, 'bx') * 92,
+  y: 92 + pseudo(i, 'by') * 46,
+  s: 0.65 + pseudo(i, 'bs') * 0.6
+})))
+
+const sealText = computed(() => (styleKind.value === 'blank' ? '禅' : styleKind.value === 'dot' ? '点' : '墨'))
+const inscript = computed(() => (styleKind.value === 'blank' ? '留白' : styleKind.value === 'dot' ? '点苔' : '山水'))
+
+const skyFill = computed(() => `url(#${uid}-sky)`)
+const mtnFill = computed(() => `url(#${uid}-mtn)`)
+const clipUrl = computed(() => `url(#${uid}-clip)`)
+
+const farOpacity = computed(() => (styleKind.value === 'blank' ? 0.07 : 0.16))
+const midOpacity = computed(() => (styleKind.value === 'blank' ? 0.2 : 0.42))
+const mistWidth = computed(() => 28 + (clamp(props.whitespace, 0, 100) / 100) * 118)
 </script>
 
 <template>
-  <div class="sketch" :class="'kind-' + styleKind" role="img" aria-label="笔墨示意图形：线条疏密、点簇分布、留白比例与墨色浓淡">
-    <div class="paper-grain"></div>
-    <div class="wash wash-a"></div>
-    <div class="wash wash-b"></div>
+  <div class="sketch" :class="'kind-' + styleKind" role="img" :aria-label="`水墨山水示意图：${inscript}`">
+    <svg class="scene" viewBox="0 0 320 420" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient :id="uid + '-sky'" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f8f3e9" />
+          <stop offset="100%" stop-color="#eee5d5" />
+        </linearGradient>
+        <linearGradient :id="uid + '-mtn'" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#545a5e" stop-opacity="0.8" />
+          <stop offset="100%" stop-color="#9c968b" stop-opacity="0.12" />
+        </linearGradient>
+        <clipPath :id="uid + '-clip'">
+          <path d="M0,300 C40,250 70,235 105,255 C135,210 165,200 195,245 C225,225 255,240 285,270 C300,285 310,295 320,300 L320,420 L0,420 Z" />
+        </clipPath>
+      </defs>
 
-    <span
-      v-for="(l, i) in lines"
-      :key="'l' + i"
-      class="ink-line"
-      :class="{ 'fly-white': l.flyWhite }"
-      :style="{ left: l.left, top: l.top, height: l.height, transform: l.transform, opacity: l.opacity, width: l.width }"
-    ></span>
+      <!-- 宣纸底色 -->
+      <rect x="0" y="0" width="320" height="420" :fill="skyFill" />
 
-    <span
-      v-for="(d, i) in dotClusters"
-      :key="'d' + i"
-      class="ink-dot"
-      :style="{ left: d.left, top: d.top, width: d.width, height: d.height, opacity: d.opacity }"
-    ></span>
+      <!-- 远山：淡墨 -->
+      <path
+        d="M0,190 C30,160 55,150 80,165 C110,130 140,120 170,155 C200,135 235,145 260,170 C285,155 305,165 320,175 L320,300 L0,300 Z"
+        :fill="mtnFill" :opacity="farOpacity"
+      />
 
-    <div class="blank-area" :style="blankStyle"></div>
-    <div class="seal">{{ sealText }}</div>
-    <div class="inscription" aria-hidden="true">笔墨</div>
+      <!-- 中山：主体，带皴纹 -->
+      <path
+        d="M0,300 C40,250 70,235 105,255 C135,210 165,200 195,245 C225,225 255,240 285,270 C300,285 310,295 320,300 L320,420 L0,420 Z"
+        fill="#6b6f72" :opacity="midOpacity"
+      />
+      <g :clip-path="clipUrl">
+        <line
+          v-for="(s, i) in strokes" :key="'s' + i"
+          :x1="s.x1" :y1="s.y1" :x2="s.x2" :y2="s.y2"
+          stroke="#26292c" :stroke-width="s.w" :opacity="s.o" stroke-linecap="round"
+        />
+      </g>
+
+      <!-- 苔点 -->
+      <circle
+        v-for="(d, i) in dots" :key="'d' + i"
+        :cx="d.cx" :cy="d.cy" :r="d.r" fill="#26292c" :opacity="d.o"
+      />
+
+      <!-- 流云留白 -->
+      <ellipse cx="160" cy="300" :rx="mistWidth" ry="15" fill="#f8f3e9" opacity="0.72" />
+      <ellipse cx="240" cy="208" :rx="mistWidth * 0.55" ry="9" fill="#f8f3e9" opacity="0.5" />
+
+      <!-- 近坡 -->
+      <path
+        d="M0,356 C60,326 110,331 160,351 C210,331 260,341 320,366 L320,420 L0,420 Z"
+        fill="#474b4e" opacity="0.52"
+      />
+
+      <!-- 树木 -->
+      <g v-for="(t, i) in trees" :key="'t' + i">
+        <line :x1="t.x" :y1="t.y" :x2="t.x" :y2="t.y - t.h" stroke="#2a2c2e" stroke-width="1.7" />
+        <line :x1="t.x" :y1="t.y - t.h * 0.55" :x2="t.x - 9" :y2="t.y - t.h * 0.8" stroke="#2a2c2e" stroke-width="1" />
+        <line :x1="t.x" :y1="t.y - t.h * 0.6" :x2="t.x + 9" :y2="t.y - t.h * 0.86" stroke="#2a2c2e" stroke-width="1" />
+        <circle :cx="t.x - 9" :cy="t.y - t.h * 0.84" r="4" fill="#3a3d40" opacity="0.72" />
+        <circle :cx="t.x + 9" :cy="t.y - t.h * 0.9" r="4.6" fill="#3a3d40" opacity="0.72" />
+        <circle :cx="t.x" :cy="t.y - t.h" r="5.2" fill="#33373a" opacity="0.78" />
+      </g>
+
+      <!-- 飞鸟 -->
+      <g
+        v-for="(b, i) in birds" :key="'b' + i"
+        :transform="`translate(${b.x},${b.y}) scale(${b.s})`"
+        fill="none" stroke="#4a4d50" stroke-width="1" opacity="0.48"
+      >
+        <path d="M0,0 q4,-3 8,0 q4,-3 8,0" />
+      </g>
+    </svg>
+
+    <div class="inscription" aria-hidden="true">{{ inscript }}</div>
+    <div class="seal" aria-hidden="true">{{ sealText }}</div>
   </div>
 </template>
 
@@ -157,66 +200,23 @@ const sealText = computed(() => (styleKind.value === 'dot' ? '苔' : styleKind.v
   box-shadow: var(--shadow-card);
 }
 
-.paper-grain {
+.scene {
   position: absolute;
   inset: 0;
-  background-image: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(140, 120, 90, 0.03) 3px, rgba(140, 120, 90, 0.03) 4px);
-  pointer-events: none;
-}
-
-/* 淡墨晕染，营造墨色层次 */
-.wash {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(18px);
-  pointer-events: none;
-}
-.wash-a {
-  width: 60%;
-  height: 45%;
-  left: 8%;
-  top: 14%;
-  background: rgba(60, 66, 72, 0.06);
-}
-.wash-b {
-  width: 50%;
-  height: 40%;
-  right: 6%;
-  bottom: 12%;
-  background: rgba(90, 74, 55, 0.05);
-}
-
-.ink-line {
-  position: absolute;
+  width: 100%;
+  height: 100%;
   display: block;
-  background: linear-gradient(to bottom, rgba(28, 32, 37, 0.9), rgba(28, 32, 37, 0.08));
-  border-radius: 46%;
-  transform-origin: top center;
 }
 
-/* 飞白：笔锋断续，中段留丝 */
-.ink-line.fly-white {
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(28, 32, 37, 0.85) 0,
-    rgba(28, 32, 37, 0.85) 3px,
-    rgba(28, 32, 37, 0.06) 3px,
-    rgba(28, 32, 37, 0.06) 6px
-  );
-}
-
-.ink-dot {
+.inscription {
   position: absolute;
-  display: block;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #4a4f55, #20242a 70%);
-}
-
-.blank-area {
-  position: absolute;
-  background: rgba(245, 240, 230, 0.94);
-  border-radius: 42%;
-  pointer-events: none;
+  left: 5%;
+  top: 6%;
+  writing-mode: vertical-rl;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  letter-spacing: 4px;
+  color: rgba(31, 35, 40, 0.5);
 }
 
 .seal {
@@ -235,21 +235,6 @@ const sealText = computed(() => (styleKind.value === 'dot' ? '苔' : styleKind.v
   opacity: 0.88;
 }
 
-.inscription {
-  position: absolute;
-  left: 5%;
-  top: 6%;
-  writing-mode: vertical-rl;
-  font-family: var(--font-serif);
-  font-size: 12px;
-  letter-spacing: 3px;
-  color: rgba(31, 35, 40, 0.45);
-}
-
-/* 点苔型：弱化长线，突出苔点聚簇 */
-.kind-dot .ink-line { opacity: 0.5; }
-
-/* 留白型：整体墨色更淡，强化留白意境 */
-.kind-blank .ink-line { opacity: 0.55; }
-.kind-blank .ink-dot { opacity: 0.5; }
+/* 留白型：整体更淡，更显空灵 */
+.kind-blank .scene { filter: saturate(0.75); }
 </style>
