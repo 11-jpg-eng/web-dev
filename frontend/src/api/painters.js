@@ -1,5 +1,5 @@
 import request from './request'
 
 export function getPainters() {
-  return request.get('/painters')
+  return request.get('/api/painter/list')
 }
