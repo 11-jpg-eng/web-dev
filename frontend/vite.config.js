@@ -16,6 +16,8 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       host: true,
+      // 允许内网穿透的公网域名访问（cpolar 等），本地 localhost 不受影响
+      allowedHosts: true,
       proxy: {
         '/api': {
           target,
