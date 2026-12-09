@@ -10,6 +10,7 @@
  */
 const LOCAL_IMAGES = {
   1: '/paintings/1.jpg',      // 富春山居图 · 黄公望
+  2: '/paintings/2.jpg',      // 渔庄秋霁图 · 倪瓒
   6: '/paintings/6.jpg',      // 匡庐图 · 荆浩
   7: '/paintings/7.jpg',      // 关山行旅图 · 关仝
   8: '/paintings/8.png',      // 潇湘图 · 董源
@@ -20,11 +21,14 @@ const LOCAL_IMAGES = {
   20: '/paintings/20.png',    // 万壑松风图 · 李唐
   21: '/paintings/21.jpg',    // 踏歌图 · 马远
   22: '/paintings/22.jpg',    // 溪山清远图 · 夏圭
+  23: '/paintings/23.jpg',    // 泼墨仙人图 · 梁楷
   27: '/paintings/27.jpg',    // 鹊华秋色图 · 赵孟頫
   33: '/paintings/33.jpg',    // 青卞隐居图 · 王蒙
   42: '/paintings/42.jpg',    // 墨葡萄图 · 徐渭
+  46: '/paintings/46.jpg',    // 屈子行吟图 · 陈洪绶
   54: '/paintings/54.png',    // 层岩叠壑图 · 髡残
   58: '/paintings/58.jpg',    // 千岩万壑图 · 龚贤
+  60: '/paintings/60.jpg',    // 黄山图 · 梅清（黄山十九景图册其一）
   61: '/paintings/61.jpg'     // 山水清音图 · 石涛
 }
 
