@@ -35,7 +35,7 @@ const goPaintings = () => {
 }
 
 const goBrushLab = () => {
-  router.push('/brush-lab')
+  router.push('/brush')
 }
 </script>
 
