@@ -1,0 +1,49 @@
+import { createRouter, createWebHistory } from 'vue-router'
+
+const routes = [
+  { path: '/', redirect: '/painters' },
+  {
+    path: '/painters',
+    name: 'PainterList',
+    component: () => import('@/views/PainterList.vue'),
+    meta: { title: '画家列表' }
+  },
+  {
+    path: '/painters/:hid',
+    name: 'PainterBio',
+    component: () => import('@/views/PainterBio.vue'),
+    meta: { title: '画家详情' }
+  },
+  {
+    path: '/paintings',
+    name: 'PaintingList',
+    component: () => import('@/views/PaintingList.vue'),
+    meta: { title: '传世作品' }
+  },
+  {
+    path: '/brush',
+    name: 'BrushAppreciation',
+    component: () => import('@/views/BrushAppreciation.vue'),
+    meta: { title: '笔墨图式赏析' }
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'NotFound',
+    component: () => import('@/views/NotFound.vue'),
+    meta: { title: '页面不存在' }
+  }
+]
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes,
+  scrollBehavior(to, from, savedPosition) {
+    return savedPosition || { top: 0 }
+  }
+})
+
+router.afterEach((to) => {
+  document.title = `${to.meta.title || '赏析'} - 中国文人画数字赏析平台`
+})
+
+export default router
