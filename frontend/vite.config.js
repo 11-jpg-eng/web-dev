@@ -20,7 +20,7 @@ export default defineConfig(({ mode }) => {
       allowedHosts: true,
       proxy: {
         '/api': {
-          target,
+          target：'http://localhost:3001',
           changeOrigin: true
         }
       }
