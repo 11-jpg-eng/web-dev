@@ -41,6 +41,13 @@ const modules = [
     title: '跟着学画',
     desc: '选一幅名迹，分步看它画成，再亲手试笔。',
     mark: '学'
+  },
+  {
+    to: '/pixel-lab',
+    no: '伍',
+    title: '拼豆工坊',
+    desc: '以墨为珠、以皴点染为笔，拼临一幅名画。',
+    mark: '拼'
   }
 ]
 </script>
@@ -65,8 +72,8 @@ const modules = [
 
     <section class="section">
       <header class="section-head">
-        <h2>三条赏析路径</h2>
-        <span class="section-note">由人及画，由画及墨</span>
+        <h2>三条赏析路径 · 两条动手之路</h2>
+        <span class="section-note">由人及画，由画及墨，由墨及手</span>
       </header>
       <div class="module-grid">
         <router-link v-for="m in modules" :key="m.to" :to="m.to" class="module-card">
@@ -252,8 +259,8 @@ const modules = [
 
 .module-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
 }
 
 .module-card {
@@ -372,6 +379,12 @@ const modules = [
   margin: 0;
   color: var(--color-muted);
   font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+  .module-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 
 @media (max-width: 900px) {

@@ -38,6 +38,22 @@ const routes = [
     meta: { title: '学作画' }
   },
   {
+    path: '/pixel-lab',
+    name: 'PixelLab',
+    component: () => import('@/views/PixelLab.vue'),
+    meta: { title: '像素拼豆工坊' }
+  },
+  {
+    path: '/pixel-gallery',
+    name: 'PixelGallery',
+    component: () => import('@/views/PixelGallery.vue'),
+    meta: { title: '代表画作图鉴' }
+  },
+  {
+    path: '/brush-lab',
+    redirect: '/pixel-lab'
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'NotFound',
     component: () => import('@/views/NotFound.vue'),
