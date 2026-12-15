@@ -1,16 +1,31 @@
 <script setup>
+import { computed } from 'vue'
+import { analyzeMastery } from '@/composables/usePaintingGame'
+
 /**
- * 拼豆式作画教学 · 判分结果组件
- * 展示匹配度、星级、错题格子数，给出针对性提示，提供重玩/下一关/返回列表/看图式。
+ * 图式进阶闯关 · 判分结果组件
+ * 不止给分，还按"笔墨图式"做掌握度诊断：找出薄弱笔法并可一键回图式页复习，
+ * 形成"练习 → 诊断 → 回炉 → 再闯关"的学习闭环（区别于单纯的像素拼豆评分）。
  */
 const props = defineProps({
   result: { type: Object, required: true },
-  lesson: { type: Object, default: null }
+  lesson: { type: Object, default: null },
+  playerGrid: { type: Object, default: () => ({}) },
+  cells: { type: Array, default: () => [] },
+  palette: { type: Array, default: () => [] }
 })
-const emit = defineEmits(['retry', 'list', 'brush'])
+const emit = defineEmits(['retry', 'list', 'brush', 'review'])
 
 const passed = () => props.result.stars > 0
 const starList = [1, 2, 3]
+
+const mastery = computed(() => analyzeMastery(props.playerGrid, props.cells))
+const weakPatterns = computed(() => mastery.value.filter((m) => m.weak))
+const tipByCode = computed(() => {
+  const map = {}
+  for (const p of props.palette) map[p.code] = p.tip
+  return map
+})
 
 function comment() {
   const a = props.result.accuracy
@@ -60,6 +75,24 @@ function comment() {
         <li v-if="result.wrongCells.length > 1">另有 {{ result.wrongCells.length - 1 }} 处可对照目标图修正</li>
       </ul>
 
+      <!-- 差异化：笔墨图式掌握度诊断 -->
+      <div v-if="mastery.length" class="mastery">
+        <h4 class="mastery-title">笔墨图式掌握度</h4>
+        <div class="mastery-row">
+          <span>图式</span><span>掌握</span><span></span>
+        </div>
+        <div v-for="m in mastery" :key="m.code" class="mastery-item" :class="{ weak: m.weak }">
+          <b class="m-name">{{ m.name }}</b>
+          <span class="m-bar"><i :style="{ width: m.rate + '%' }"></i></span>
+          <em class="m-rate">{{ m.rate }}%</em>
+        </div>
+        <p v-if="weakPatterns.length" class="mastery-tip">
+          建议回看「{{ weakPatterns[0].name }}」的用笔要领{{ tipByCode[weakPatterns[0].code] ? '：' + tipByCode[weakPatterns[0].code] : '' }}
+          <button type="button" class="review-link" @click="emit('review', weakPatterns[0].code)">去图式页复习 →</button>
+        </p>
+        <p v-else class="mastery-tip ok">本关涉及的笔墨图式都已掌握，进入下一关巩固吧。</p>
+      </div>
+
       <div class="actions">
         <button type="button" class="btn ghost" @click="emit('retry')">再练一次</button>
         <button type="button" class="btn ghost" @click="emit('brush')">看图式</button>
@@ -86,6 +119,21 @@ function comment() {
 .stat b { display: block; font-size: 20px; font-family: var(--font-serif); color: var(--color-ink); }
 .stat span { font-size: 12px; color: var(--color-muted); }
 .wrong-list { text-align: left; font-size: 12px; color: var(--color-ink-light); margin: 14px 0 0; padding-left: 20px; line-height: 1.7; }
+
+.mastery { margin-top: 18px; text-align: left; border-top: 1px dashed var(--color-line); padding-top: 14px; }
+.mastery-title { margin: 0 0 10px; font-size: 14px; font-family: var(--font-serif); color: var(--color-ink); }
+.mastery-row { display: grid; grid-template-columns: 64px 1fr 40px; gap: 8px; font-size: 11px; color: var(--color-muted); margin-bottom: 4px; }
+.mastery-item { display: grid; grid-template-columns: 64px 1fr 40px; gap: 8px; align-items: center; margin-bottom: 6px; }
+.m-name { font-size: 12px; color: var(--color-ink-light); font-weight: 500; }
+.m-bar { height: 6px; background: #ece7db; border-radius: 999px; overflow: hidden; }
+.m-bar i { display: block; height: 100%; background: var(--color-accent); border-radius: 999px; }
+.mastery-item.weak .m-bar i { background: var(--color-danger); }
+.mastery-item.weak .m-name { color: var(--color-danger); }
+.m-rate { font-size: 11px; color: var(--color-muted); text-align: right; font-style: normal; }
+.mastery-tip { font-size: 12px; line-height: 1.6; color: var(--color-ink-light); background: #faf3e2; border-radius: var(--radius-sm); padding: 9px 11px; margin: 10px 0 0; }
+.mastery-tip.ok { background: #eef5ee; color: #4a7a4a; }
+.review-link { display: inline-block; margin-top: 4px; border: 0; background: transparent; color: var(--color-accent); font-size: 12px; cursor: pointer; padding: 2px 0; text-decoration: underline; }
+
 .actions { display: flex; gap: 10px; justify-content: center; margin-top: 22px; }
 .btn { border-radius: var(--radius-sm); padding: 9px 18px; font-size: 14px; cursor: pointer; border: 1px solid var(--color-line); }
 .btn.ghost { background: var(--color-card); color: var(--color-ink-light); }

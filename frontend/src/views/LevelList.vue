@@ -36,10 +36,10 @@ function starsOf(lid) {
     <header class="intro">
       <div class="intro-top">
         <button type="button" class="back-link" @click="goBrush">← 返回图式赏析</button>
-        <span class="tag">拼豆式笔墨练习</span>
+        <span class="tag">图式进阶 · 后端联调</span>
       </div>
-      <h1 class="page-title">跟着图式闯关</h1>
-      <p class="page-subtitle">把代表作拆成格子，选对笔墨图式，一格一格拼出名画</p>
+      <h1 class="page-title">笔墨图式闯关</h1>
+      <p class="page-subtitle">以代表作为范本逐关进阶，认准每种皴点染笔法——判分会诊断你的图式掌握度，薄弱笔法可回图式页重学</p>
     </header>
 
     <!-- 进度概览 -->
@@ -53,7 +53,7 @@ function starsOf(lid) {
         <span class="ov-label">累计星级</span>
       </div>
       <div class="ov-item ov-tip">
-        <span class="ov-note">每关按格子匹配度判分，60% 即通关解锁下一关</span>
+        <span class="ov-note">练习 → 判分诊断 → 回图式页复习薄弱笔法 → 再闯关，60% 匹配度解锁下一关</span>
       </div>
     </section>
 

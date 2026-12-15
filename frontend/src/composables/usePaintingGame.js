@@ -2,8 +2,12 @@ import { ref, computed } from 'vue'
 import request from '@/api/request'
 
 /**
- * 拼豆式作画教学 · 核心逻辑 composable
+ * 图式进阶闯关 · 核心逻辑 composable
  * ------------------------------------------------------------------
+ * 定位：区别于通用像素拼豆，这里以"掌握笔墨图式"为目标——
+ *   接后端 lesson 接口，逐关进阶解锁，判分后给出图式掌握度，
+ *   并可跳回图式页深入学习某个具体笔法，形成"练习→诊断→回炉"闭环。
+ *
  * 与后端 lesson 接口对接：
  *   GET /api/lesson/list  关卡列表 + 图式调色板
  *   GET /api/lesson/:lid  单关详情 + 108 个目标格子(target_map)
@@ -79,6 +83,32 @@ export function judgeGrid(playerGrid, cells) {
     score: accuracy,
     wrongCells
   }
+}
+
+/**
+ * 图式掌握度诊断：按本关涉及的图式统计对错，找出薄弱笔法。
+ * 返回 [{ code, name, total, correct, rate, weak }]，weak=掌握不足(<60%)。
+ * 这是"闯关"区别于纯拼豆的核心：判分不止给分，还诊断到具体笔法。
+ */
+export function analyzeMastery(playerGrid, cells) {
+  const stat = {}
+  for (const cell of cells) {
+    const code = cell.pattern_code
+    if (!stat[code]) stat[code] = { code, name: cell.pattern_name, total: 0, correct: 0 }
+    const key = `${cell.row_idx}-${cell.col_idx}`
+    const picked = playerGrid[key]
+    const ok = code === 'L' ? !picked || picked === 'L' : picked === code
+    stat[code].total += 1
+    if (ok) stat[code].correct += 1
+  }
+  return Object.values(stat)
+    .filter((s) => s.code !== 'L') // 留白不算笔法掌握项
+    .map((s) => ({
+      ...s,
+      rate: s.total ? Math.round((s.correct / s.total) * 100) : 0,
+      weak: s.total ? (s.correct / s.total) < 0.6 : false
+    }))
+    .sort((a, b) => a.rate - b.rate)
 }
 
 export function usePaintingGame() {
@@ -160,6 +190,37 @@ export function usePaintingGame() {
 
   const filledCount = computed(() => Object.keys(playerGrid.value).length)
 
+  // ---------- 教学提示：找出一格最该修正的，供"提示一格"按钮使用 ----------
+  /**
+   * 优先返回"填错的非留白格"，其次"未填的非留白格"。
+   * 返回 { row, col, code, name, tip, reason }，供关卡页高亮并讲解用笔要点。
+   */
+  function hintNext() {
+    const infoByCode = {}
+    // palette 在调用方已有，但这里从 cells 里也能拿到 name
+    const candidates = []
+    for (const cell of cells.value) {
+      if (cell.pattern_code === 'L') continue
+      const key = cellKey(cell.row_idx, cell.col_idx)
+      const picked = playerGrid.value[key]
+      const ok = picked === cell.pattern_code
+      if (!ok) {
+        candidates.push({
+          row: cell.row_idx,
+          col: cell.col_idx,
+          code: cell.pattern_code,
+          name: cell.pattern_name,
+          color: cell.color,
+          reason: picked ? 'picked' : 'empty'
+        })
+      }
+    }
+    if (!candidates.length) return null
+    // 优先提示"填错"的格子，其次"未填"的
+    candidates.sort((a, b) => (a.reason === 'picked' ? -1 : 1) - (b.reason === 'picked' ? -1 : 1))
+    return candidates[0]
+  }
+
   // ---------- 判分 ----------
   const lastResult = ref(null)
 
@@ -223,7 +284,7 @@ export function usePaintingGame() {
     // 单关详情
     lesson, cells, gridRows, gridCols, detailLoading, detailError, loadLesson,
     // 网格交互
-    playerGrid, selectedCode, cellKey, paint, clearCell, pickedAt, resetGrid, filledCount,
+    playerGrid, selectedCode, cellKey, paint, clearCell, pickedAt, resetGrid, filledCount, hintNext,
     // 判分
     lastResult, submit,
     // 进度

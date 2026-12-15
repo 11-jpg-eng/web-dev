@@ -16,13 +16,35 @@ const lid = computed(() => route.params.lid)
 const {
   lesson, cells, gridRows, gridCols, detailLoading, detailError, loadLesson,
   palette, selectedCode, paint, clearCell, pickedAt, resetGrid, filledCount,
-  lastResult, submit, getProgress, brushLidFor
+  lastResult, submit, getProgress, brushLidFor, hintNext, playerGrid
 } = usePaintingGame()
 
 const showResult = ref(false)
 const result = ref(null)
+const hint = ref(null) // 当前提示的格子 { row, col, code, name, color, tip, reason }
 
 onMounted(() => loadLesson(lid.value))
+
+// 教学提示：找一格最该修正的，高亮并讲用笔要点；点提示格可直接落笔纠正
+function showHint() {
+  const h = hintNext()
+  if (!h) {
+    hint.value = null
+    return
+  }
+  const tip = codeInfo.value[h.code]?.tip || ''
+  hint.value = { ...h, tip }
+}
+
+function applyHint() {
+  if (!hint.value) return
+  paint(hint.value.row, hint.value.col, hint.value.code)
+  hint.value = null
+}
+
+function isHintCell(r, c) {
+  return hint.value && hint.value.row === r && hint.value.col === c
+}
 
 // 目标格子按 row-col 建索引，渲染网格时直接取
 const targetMap = computed(() => {
@@ -71,6 +93,11 @@ function goBrush(code) {
   router.push({ name: 'BrushAppreciation', query: blid ? { focus: blid } : {} })
 }
 
+function reviewPattern(code) {
+  // 从判分结果里的薄弱图式一键回图式页，带 focus 定位到对应笔法
+  goBrush(code)
+}
+
 function goList() {
   router.push({ name: 'LevelList' })
 }
@@ -98,6 +125,16 @@ function goList() {
         </div>
         <p class="intro-text">{{ lesson.intro }}</p>
 
+        <!-- 差异化：本关核心图式教学卡，突出"学图式"而非单纯填色 -->
+        <div class="teach-card">
+          <h3>本关核心笔法</h3>
+          <div v-for="p in currentPalette.filter(p => p.code !== 'L').slice(0, 3)" :key="p.code" class="teach-item">
+            <i class="teach-chip" :style="{ background: p.color }"></i>
+            <span><b>{{ p.name }}</b><em>{{ p.tip }}</em></span>
+            <button type="button" class="teach-go" :title="`在图式页学习${p.name}`" @click="goBrush(p.code)">学</button>
+          </div>
+        </div>
+
         <div class="target-card">
           <h3>目标图（{{ gridRows }}×{{ gridCols }}）</h3>
           <div class="target-grid" :style="{ gridTemplateColumns: `repeat(${gridCols}, 1fr)` }">
@@ -123,7 +160,7 @@ function goList() {
               v-for="cell in flatCells" :key="`${cell.r}-${cell.c}`"
               type="button"
               class="cell"
-              :class="{ filled: !!pickedAt(cell.r, cell.c) }"
+              :class="{ filled: !!pickedAt(cell.r, cell.c), 'is-hint': isHintCell(cell.r, cell.c) }"
               :style="{ background: codeInfo[pickedAt(cell.r, cell.c)]?.color || 'var(--color-paper)' }"
               :title="codeInfo[pickedAt(cell.r, cell.c)]?.name || '空格'"
               @click="onCellClick(cell.r, cell.c)"
@@ -132,7 +169,19 @@ function goList() {
             </button>
           </div>
         </div>
+        <!-- 提示条：定位一个待修正格并讲用笔要点 -->
+        <div v-if="hint" class="hint-box">
+          <span class="hint-dot" :style="{ background: hint.color }"></span>
+          <span class="hint-text">
+            <b>第 {{ hint.row + 1 }} 行 · 第 {{ hint.col + 1 }} 列</b> 宜用「{{ hint.name }}」
+            <em v-if="hint.tip">{{ hint.tip }}</em>
+          </span>
+          <button type="button" class="hint-apply" @click="applyHint">按提示落笔</button>
+          <button type="button" class="hint-close" @click="hint = null" aria-label="关闭提示">✕</button>
+        </div>
+
         <div class="board-actions">
+          <button type="button" class="btn ghost" @click="showHint">提示一格</button>
           <button type="button" class="btn ghost" @click="resetGrid">清空画板</button>
           <button type="button" class="btn primary" :disabled="!filledCount" @click="onSubmit">提交判分</button>
         </div>
@@ -173,9 +222,13 @@ function goList() {
       v-if="showResult"
       :result="result"
       :lesson="lesson"
+      :player-grid="playerGrid"
+      :cells="cells"
+      :palette="currentPalette"
       @retry="retry"
       @list="goList"
-      @brush="goBrush(palette[0]?.code)"
+      @brush="goBrush(currentPalette[0]?.code)"
+      @review="reviewPattern"
     />
   </div>
 </template>
@@ -194,6 +247,17 @@ function goList() {
 .lesson-head h1 { font-family: var(--font-serif); font-size: 22px; margin: 4px 0; }
 .master { margin: 0 0 12px; font-size: 12px; color: var(--color-muted); }
 .intro-text { font-size: 13px; line-height: 1.7; color: var(--color-ink-light); margin: 0 0 16px; }
+
+.teach-card { background: #faf6ee; border: 1px solid #e7dcc4; border-radius: var(--radius-sm); padding: 12px; margin-bottom: 16px; }
+.teach-card h3 { margin: 0 0 10px; font-size: 13px; font-family: var(--font-serif); color: var(--color-ink); }
+.teach-item { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+.teach-chip { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.15); flex: 0 0 auto; margin-top: 2px; }
+.teach-item span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.teach-item b { font-size: 12px; }
+.teach-item em { font-size: 11px; color: var(--color-ink-light); font-style: normal; line-height: 1.45; }
+.teach-go { margin-left: auto; flex: 0 0 auto; border: 1px solid var(--color-accent); background: var(--color-card); color: var(--color-accent); border-radius: var(--radius-sm); font-size: 11px; padding: 2px 8px; cursor: pointer; }
+.teach-go:hover { background: var(--color-accent); color: #fff; }
+
 .target-card { border-top: 1px dashed var(--color-line); padding-top: 14px; }
 .target-card h3 { font-size: 13px; margin: 0 0 8px; color: var(--color-ink-light); }
 .target-grid { display: grid; gap: 1px; background: #ddd; padding: 1px; border-radius: 3px; overflow: hidden; }
@@ -208,6 +272,8 @@ function goList() {
 .board { display: grid; gap: 2px; max-width: 520px; margin: 0 auto; }
 .cell { aspect-ratio: 1; border: 1px solid rgba(0,0,0,.1); border-radius: 2px; cursor: pointer; position: relative; transition: transform .08s; }
 .cell:hover { transform: scale(1.12); z-index: 2; box-shadow: 0 0 0 2px var(--color-accent); }
+.cell.is-hint { z-index: 3; box-shadow: 0 0 0 2px var(--color-danger); animation: hintPulse 1.1s ease-in-out infinite; }
+@keyframes hintPulse { 0%,100% { box-shadow: 0 0 0 2px var(--color-danger); } 50% { box-shadow: 0 0 0 4px rgba(190,60,60,.35); } }
 .cell-code { font-size: 10px; color: rgba(0,0,0,.35); font-weight: 700; }
 .cell.filled .cell-code { color: rgba(255,255,255,.85); text-shadow: 0 1px 2px rgba(0,0,0,.4); }
 .board-actions { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
@@ -215,6 +281,14 @@ function goList() {
 .btn.ghost { background: var(--color-card); color: var(--color-ink-light); }
 .btn.primary { background: var(--color-accent); color: #fff; border-color: var(--color-accent); }
 .btn.primary:disabled { opacity: .5; cursor: not-allowed; }
+
+.hint-box { display: flex; align-items: center; gap: 10px; background: #faf3e2; border: 1px solid #e7dcc4; border-radius: var(--radius-sm); padding: 10px 12px; margin-top: 14px; }
+.hint-dot { width: 16px; height: 16px; border-radius: 3px; border: 1px solid rgba(0,0,0,.15); flex: 0 0 auto; }
+.hint-text { flex: 1; font-size: 12px; color: var(--color-ink-light); line-height: 1.5; }
+.hint-text b { color: var(--color-ink); }
+.hint-text em { display: block; font-style: normal; font-size: 11px; color: var(--color-muted); margin-top: 2px; }
+.hint-apply { border: 0; background: var(--color-accent); color: #fff; border-radius: var(--radius-sm); font-size: 11px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
+.hint-close { border: 0; background: transparent; color: var(--color-muted); cursor: pointer; font-size: 13px; }
 
 .palette-hint { font-size: 12px; color: var(--color-muted); margin: -6px 0 12px; }
 .swatch-list { display: flex; flex-direction: column; gap: 8px; }
