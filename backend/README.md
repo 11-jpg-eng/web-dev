@@ -11,6 +11,7 @@ backend/
 │   ├── init.sql              # MySQL 建表 + 基础测试数据（4画家/5作品/4图式）
 │   ├── append_data.sql       # 补充数据：第3组数据表 60画家/60作品/60图式（含关联转换）
 │   ├── update_images.sql     # 补全 60 幅作品图片地址
+│   ├── fix_painter_images.sql # 补画家 img_url 字段 + 用本地作品图填充（幂等）
 │   └── lesson.sql            # 交互式作画教学：lesson 关卡 + target_map 目标格子（5关/540格）
 ├── scripts/
 │   ├── source_data.json      # 第3组数据表原始数据（转换脚本的输入）
@@ -66,6 +67,15 @@ mysql -u root -p < sql/append_data.sql
 ```
 
 > 补充脚本会跳过与基础数据重名的记录，并把作品「对应作者」姓名转成 `painter_hid`、图式「关联代表作品」书名转成 `relate_pid`。全部加载后数量为：画家 64 / 作品 60 / 图式 60。数据来源见 `scripts/source_data.json`，可用 `node scripts/generate_append_sql.js` 重新生成。
+
+补全作品图与画家肖像（用本地 `/images/p*.png`，无外链，可重复执行）：
+
+```bash
+mysql -u root -p < sql/update_images.sql
+mysql -u root -p < sql/fix_painter_images.sql
+```
+
+> `fix_painter_images.sql` 给 painter 表补 `img_url` 字段，并用画家代表作图片填充；没有作品的画家统一用墨竹图占位。这样画家列表页的肖像就能正常显示。
 
 如需加载交互式作画教学数据（5 关卡 / 540 目标格子），再执行：
 
