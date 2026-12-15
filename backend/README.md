@@ -9,10 +9,13 @@
 backend/
 ├── sql/
 │   ├── init.sql              # MySQL 建表 + 基础测试数据（4画家/5作品/4图式）
-│   └── append_data.sql       # 补充数据：第3组数据表 60画家/60作品/60图式（含关联转换）
+│   ├── append_data.sql       # 补充数据：第3组数据表 60画家/60作品/60图式（含关联转换）
+│   ├── update_images.sql     # 补全 60 幅作品图片地址
+│   └── lesson.sql            # 交互式作画教学：lesson 关卡 + target_map 目标格子（5关/540格）
 ├── scripts/
 │   ├── source_data.json      # 第3组数据表原始数据（转换脚本的输入）
 │   ├── generate_append_sql.js # 生成 append_data.sql
+│   ├── generate_lesson_sql.js # 生成 lesson.sql
 │   └── export_seed.js        # 从 MySQL 导出数据生成 seed.js
 
 ├── src/
@@ -22,7 +25,9 @@ backend/
 │   ├── db/
 │   │   ├── index.js          # 数据访问层（mysql / memory 双模式）
 │   │   └── seed.js           # 种子数据（与 init.sql 一致，仅 memory 模式用）
-│   ├── routes/               # painter / painting / brush 三组路由
+│   ├── data/
+│   │   └── lessonData.js     # 教学关卡+图式调色板+目标图（JS/SQL 单一数据源）
+│   ├── routes/               # painter / painting / brush / lesson 四组路由
 │   └── middleware/           # 响应、参数校验、异步异常包装
 ├── doc/
 │   └── api.md                # 接口地址、入参、返回示例、错误码
@@ -62,13 +67,21 @@ mysql -u root -p < sql/append_data.sql
 
 > 补充脚本会跳过与基础数据重名的记录，并把作品「对应作者」姓名转成 `painter_hid`、图式「关联代表作品」书名转成 `relate_pid`。全部加载后数量为：画家 64 / 作品 60 / 图式 60。数据来源见 `scripts/source_data.json`，可用 `node scripts/generate_append_sql.js` 重新生成。
 
+如需加载交互式作画教学数据（5 关卡 / 540 目标格子），再执行：
+
+```bash
+mysql -u root -p < sql/lesson.sql
+```
+
+该脚本由 `node scripts/generate_lesson_sql.js` 从 `src/data/lessonData.js` 生成，建 `lesson` 与 `target_map` 两张表。
+
 3. 复制配置并填写数据库账号密码：
 
 ```bash
 copy .env.example .env
 ```
 
-编辑 `.env`：
+编辑 `.env`（把 `DATA_SOURCE=mysql`，填好 DB_PASSWORD）：
 
 ```ini
 PORT=3001
@@ -98,6 +111,8 @@ npm start
 | `GET /api/painting/{pid}` | 单幅作品详情 |
 | `GET /api/brush/list` | 全部笔墨图式 |
 | `GET /api/brush/{lid}` | 单条图式详情 |
+| `GET /api/lesson/list` | 全部教学关卡 + 图式调色板 |
+| `GET /api/lesson/{lid}` | 关卡详情 + 目标图格子 |
 
 统一返回 `{ code, msg, data }`。编号不存在返回 `code:404`；非数字编号返回 `code:400`。
 详细入参、返回示例、错误码见 [`doc/api.md`](doc/api.md)。

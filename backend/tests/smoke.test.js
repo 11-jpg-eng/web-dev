@@ -60,6 +60,23 @@ function check(name, cond, detail) {
       check(path + ' 400', r.body.code === 400, JSON.stringify(r.body));
     }
 
+    // ---- 交互式作画教学模块 ----
+    const lessonList = await request('/api/lesson/list');
+    check('教学关卡列表 code=200', lessonList.body.code === 200, JSON.stringify(lessonList.body).slice(0, 120));
+    check('教学关卡列表=5', Array.isArray(lessonList.body.data.lessons) && lessonList.body.data.lessons.length === 5, '实际 ' + (lessonList.body.data.lessons || []).length);
+    check('图式调色板=8', Array.isArray(lessonList.body.data.palette) && lessonList.body.data.palette.length === 8);
+
+    const lesson1 = await request('/api/lesson/1');
+    check('关卡详情 code=200', lesson1.body.code === 200);
+    check('关卡1目标格子=108', Array.isArray(lesson1.body.data.cells) && lesson1.body.data.cells.length === 108, '实际 ' + (lesson1.body.data.cells || []).length);
+    const filled = (lesson1.body.data.cells || []).filter(c => c.pattern_code !== 'L');
+    check('关卡1需填格=18', filled.length === 18, '实际 ' + filled.length);
+
+    const lesson404 = await request('/api/lesson/999');
+    check('关卡999 404', lesson404.body.code === 404);
+    const lesson400 = await request('/api/lesson/abc');
+    check('关卡abc 400', lesson400.body.code === 400);
+
     const health = await request('/api/health');
     check('健康检查', health.body.code === 200 && health.body.data.status === 'ok', JSON.stringify(health.body));
   } catch (e) {

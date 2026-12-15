@@ -22,7 +22,8 @@ app.get('/', (req, res) => {
     endpoints: [
       '/api/painter/list', '/api/painter/:hid',
       '/api/painting/list', '/api/painting/:pid',
-      '/api/brush/list', '/api/brush/:lid'
+      '/api/brush/list', '/api/brush/:lid',
+      '/api/lesson/list', '/api/lesson/:lid'
     ]
   });
 });
@@ -34,6 +35,7 @@ app.get('/api/health', (req, res) => ok(res, { status: 'ok', dataSource: db.mode
 app.use('/api/painter', require('./routes/painter'));
 app.use('/api/painting', require('./routes/painting'));
 app.use('/api/brush', require('./routes/brush'));
+app.use('/api/lesson', require('./routes/lesson'));
 
 // 未匹配路由 → 统一 404
 app.use((req, res) => {

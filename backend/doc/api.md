@@ -135,16 +135,72 @@
 - **成功示例**：`GET /api/brush/3` → 同 3.5 的单条对象结构
 - **不存在**：`GET /api/brush/999` → `{ "code": 404, "msg": "数据不存在", "data": null }`
 
+### 3.7 获取全部教学关卡（拼豆式作画教学）
+
+- **地址**：`GET /api/lesson/list`
+- **入参**：无
+- **返回**：`data` 为对象，含 `lessons`（5 个关卡）与 `palette`（8 种图式调色板）
+
+```json
+{
+  "code": 200,
+  "msg": "success",
+  "data": {
+    "palette": [
+      { "code": "L", "name": "留白", "color": "#ffffff", "tip": "计白当黑……" },
+      { "code": "Z", "name": "中锋", "color": "#2b2b2b", "tip": "中锋行笔……" }
+    ],
+    "lessons": [
+      { "lid": 1, "title": "墨竹·文同", "painter": "文同", "dynasty": "北宋",
+        "intro": "从一根中锋竹竿入手……", "relate_pid": 15, "img_url": "/images/p15.png",
+        "grid_rows": 9, "grid_cols": 12, "difficulty": 1, "fillable_count": 18 }
+    ]
+  }
+}
+```
+
+### 3.8 获取单个教学关卡详情（含目标图 target_map）
+
+- **地址**：`GET /api/lesson/{lid}`
+- **入参**：路径参数 `lid`（正整数）
+- **返回**：关卡字段 + `palette` + `cells`（108 个目标格子，按行列排序）
+
+```json
+{
+  "code": 200,
+  "msg": "success",
+  "data": {
+    "lid": 1,
+    "title": "墨竹·文同",
+    "grid_rows": 9,
+    "grid_cols": 12,
+    "palette": [ "……" ],
+    "cells": [
+      { "id": 1, "lesson_lid": 1, "row_idx": 0, "col_idx": 0,
+        "pattern_code": "L", "pattern_name": "留白", "color": "#ffffff" },
+      { "id": 6, "lesson_lid": 1, "row_idx": 0, "col_idx": 5,
+        "pattern_code": "Z", "pattern_name": "中锋", "color": "#2b2b2b" }
+    ]
+  }
+}
+```
+
+- **拼豆规则**：`cells` 按 `row_idx`、`col_idx` 排成 9×12 网格；`pattern_code` 为 `L/Z/C/N/D/R/M/G`，前端按 `color` 上色、按 `name` 显示图式名。`L`（留白）为无需落笔的空格。
+- **不存在**：`GET /api/lesson/999` → `{ "code": 404, "msg": "数据不存在", "data": null }`
+- **参数错误**：`GET /api/lesson/abc` → `{ "code": 400, "msg": "参数错误：lid 必须为正整数", "data": null }`
+
 ## 4. 编号关联约定
 
 | 编号 | 含义 | 关联方式 |
 | --- | --- | --- |
 | `hid` | 画家编号 | `painting.painter_hid` 指向画家 |
-| `pid` | 作品编号 | `brush_pattern.relate_pid` 指向关联作品 |
-| `lid` | 笔墨图式编号 | 前端据此请求图式详情 |
+| `pid` | 作品编号 | `brush_pattern.relate_pid`、`lesson.relate_pid` 指向关联作品 |
+| `lid` | 笔墨图式 / 教学关卡编号 | `/api/brush/{lid}` 为图式详情，`/api/lesson/{lid}` 为关卡详情 |
+| `target_map.id` | 目标格子主键 | `target_map.lesson_lid` 指向教学关卡 |
 
 - 前端从图式详情的 `relate_pid` 读取作品编号，调用 `/api/painting/{pid}` 展示"查看关联作品"。
 - `relate_pid` 为 `null` 时前端应隐藏跳转入口。
+- 教学模块两张新表：`lesson`（关卡，5 条）、`target_map`（目标格子，540 条，按 `lesson_lid` 关联）。建表脚本见 `sql/lesson.sql`，由 `scripts/generate_lesson_sql.js` 从 `src/data/lessonData.js` 生成。
 
 ## 5. 辅助接口
 
@@ -176,4 +232,6 @@ export const getPaintings = () => request.get('/api/painting/list')
 export const getPainting = pid => request.get(`/api/painting/${pid}`)
 export const getBrushes = () => request.get('/api/brush/list')
 export const getBrush = lid => request.get(`/api/brush/${lid}`)
+export const getLessons = () => request.get('/api/lesson/list')        // { palette, lessons }
+export const getLesson = lid => request.get(`/api/lesson/${lid}`)      // 关卡详情 + cells
 ```
