@@ -1,15 +1,17 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onUnmounted } from 'vue'
 import PaintingStepDemo from '@/components/PaintingStepDemo.vue'
 import PracticeCanvas from '@/components/PracticeCanvas.vue'
-import { COURSES, STAGE_LABELS } from '@/data/paintingCourse'
+import { COURSES, PHASE_DESC } from '@/data/paintingCourse'
 
 /**
- * 交互式作画教学：选一幅典型作品 → 分步看演示、读讲解 → 自己在画板上练。
+ * 交互式作画教学：选一幅典型作品 → 10 步手把手看演示、读讲解 → 自己在画板上练。
  * 全部数据前端内置，打开即用，不依赖后端接口。
  */
 const activePid = ref(COURSES[0].pid)
 const step = ref(0)
+const playing = ref(false)
+let timer = null
 
 const course = computed(() => COURSES.find((c) => c.pid === activePid.value) || COURSES[0])
 const currentStep = computed(() => course.value.steps[step.value] || course.value.steps[0])
@@ -20,32 +22,54 @@ const kindOf = computed(() => {
   return 'bamboo'
 })
 
+function stopPlay() {
+  if (timer) clearInterval(timer)
+  timer = null
+  playing.value = false
+}
+
 function selectCourse(pid) {
   if (pid === activePid.value) return
+  stopPlay()
   activePid.value = pid
   step.value = 0
 }
 
 function next() {
+  stopPlay()
   if (step.value < course.value.steps.length - 1) step.value += 1
 }
 
 function prev() {
+  stopPlay()
   if (step.value > 0) step.value -= 1
 }
 
 function goStep(i) {
+  stopPlay()
   step.value = i
 }
 
+/** 自动连笔播放：每隔 1.8 秒演示下一步，走完自动停 */
+function togglePlay() {
+  if (playing.value) { stopPlay(); return }
+  if (step.value >= course.value.steps.length - 1) step.value = 0
+  playing.value = true
+  timer = setInterval(() => {
+    if (step.value >= course.value.steps.length - 1) { stopPlay(); return }
+    step.value += 1
+  }, 1800)
+}
+
 watch(activePid, () => { step.value = 0 })
+onUnmounted(stopPlay)
 </script>
 
 <template>
   <div class="page learn-page">
     <header class="intro">
       <h1 class="page-title">跟着大师学作画</h1>
-      <p class="page-subtitle">选一幅典型作品，一步一步看它如何画成，再亲手试一试</p>
+      <p class="page-subtitle">选一幅典型作品，10 步手把手看它如何画成，再亲手试一试</p>
     </header>
 
     <!-- 作品选择 -->
@@ -74,26 +98,35 @@ watch(activePid, () => { step.value = 0 })
     <!-- 主体：演示 + 讲解 -->
     <section class="workspace">
       <div class="demo-col">
-        <PaintingStepDemo :kind="kindOf" :step="step" :seed="activePid" />
+        <PaintingStepDemo
+          :kind="kindOf" :step="step" :seed="activePid" :caption="course.name"
+        />
 
-        <!-- 步骤进度 -->
+        <!-- 10 步进度点阵 -->
+        <div class="stepper-head">
+          <span class="phase-tag">{{ currentStep.phase }}</span>
+          <span class="phase-desc">{{ PHASE_DESC[currentStep.phase] }}</span>
+          <span class="step-count">第 {{ step + 1 }} / {{ course.steps.length }} 步</span>
+        </div>
         <ol class="stepper" aria-label="作画步骤">
           <li
             v-for="(s, i) in course.steps" :key="i"
             :class="{ current: i === step, done: i < step }"
           >
-            <button type="button" @click="goStep(i)">
+            <button type="button" :title="s.title" @click="goStep(i)">
               <span class="dot">{{ i < step ? '✓' : i + 1 }}</span>
-              <span class="label">{{ STAGE_LABELS[s.demo] }}</span>
+              <span class="label">{{ s.label }}</span>
             </button>
           </li>
         </ol>
 
         <div class="step-nav">
-          <button type="button" :disabled="step === 0" @click="prev">上一步</button>
-          <span class="step-count">第 {{ step + 1 }} / {{ course.steps.length }} 步</span>
+          <button type="button" :disabled="step === 0" @click="prev">← 上一步</button>
+          <button type="button" class="play" @click="togglePlay">
+            {{ playing ? '⏸ 暂停演示' : '▶ 连笔演示' }}
+          </button>
           <button type="button" class="primary" :disabled="step === course.steps.length - 1" @click="next">
-            下一步
+            下一步 →
           </button>
         </div>
       </div>
@@ -109,8 +142,13 @@ watch(activePid, () => { step.value = 0 })
           <div :key="step" class="step-explain">
             <h3>{{ currentStep.title }}</h3>
             <p class="instruction">{{ currentStep.instruction }}</p>
+            <div class="tech-row">
+              <span class="tech"><em>用笔</em>{{ currentStep.brush }}</span>
+              <span class="tech"><em>用墨</em>{{ currentStep.ink }}</span>
+              <span class="tech"><em>阶段</em>{{ currentStep.phase }}</span>
+            </div>
             <div class="tip">
-              <span class="tip-label">技法要点</span>
+              <span class="tip-label">技法口诀</span>
               <p>{{ currentStep.tip }}</p>
             </div>
           </div>
@@ -208,14 +246,14 @@ watch(activePid, () => { step.value = 0 })
 .c-tags em {
   font-style: normal;
   font-size: 10px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--color-paper);
   color: var(--color-ink-light);
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--color-paper);
 }
 .c-tags em.lv {
-  background: rgba(140, 75, 62, 0.12);
   color: var(--color-accent);
+  background: rgba(140, 75, 62, 0.09);
 }
 
 /* 工作区 */
@@ -226,38 +264,51 @@ watch(activePid, () => { step.value = 0 })
   align-items: start;
 }
 .demo-col {
-  position: sticky;
-  top: calc(var(--header-height) + 20px);
+  min-width: 0;
+}
+
+/* 10 步进度点阵 */
+.stepper-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 10px;
+  flex-wrap: wrap;
+}
+.phase-tag {
+  font-size: 11px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--color-accent);
+}
+.phase-desc {
+  font-size: 12px;
+  color: var(--color-muted);
+  flex: 1;
+}
+.step-count {
+  font-size: 12px;
+  color: var(--color-ink-light);
+  white-space: nowrap;
 }
 .stepper {
   list-style: none;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px 4px;
   padding: 0;
-  margin: 20px 0 14px;
-  position: relative;
-}
-.stepper::before {
-  content: '';
-  position: absolute;
-  left: 12%;
-  right: 12%;
-  top: 13px;
-  height: 2px;
-  background: var(--color-line);
-  z-index: 0;
+  margin: 0 0 16px;
 }
 .stepper li {
-  position: relative;
-  z-index: 1;
-  flex: 1;
-  text-align: center;
+  min-width: 0;
 }
 .stepper button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
+  width: 100%;
   background: none;
   border: none;
   cursor: pointer;
@@ -273,19 +324,25 @@ watch(activePid, () => { step.value = 0 })
   color: var(--color-muted);
   background: var(--color-card);
   border: 2px solid var(--color-line);
+  transition: all 0.2s;
 }
 .stepper li.current .dot {
   color: #fff;
   background: var(--color-accent);
   border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(140, 75, 62, 0.15);
 }
 .stepper li.done .dot {
   color: var(--color-accent);
   border-color: var(--color-accent);
 }
 .stepper .label {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--color-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 .stepper li.current .label {
   color: var(--color-accent);
@@ -295,16 +352,17 @@ watch(activePid, () => { step.value = 0 })
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 .step-nav button {
-  padding: 8px 18px;
-  font-size: 13px;
+  padding: 8px 12px;
+  font-size: 12px;
   color: var(--color-ink-light);
   background: var(--color-card);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
   cursor: pointer;
+  white-space: nowrap;
 }
 .step-nav button:hover:not(:disabled) {
   border-color: var(--color-accent);
@@ -319,10 +377,10 @@ watch(activePid, () => { step.value = 0 })
   background: var(--color-accent);
   border-color: var(--color-accent);
 }
-.step-count {
-  font-size: 12px;
-  color: var(--color-muted);
-  white-space: nowrap;
+.step-nav button.play {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+  background: rgba(140, 75, 62, 0.06);
 }
 
 /* 讲解 */
@@ -349,7 +407,7 @@ watch(activePid, () => { step.value = 0 })
   border-bottom: 1px solid var(--color-line);
 }
 .step-explain {
-  min-height: 170px;
+  min-height: 220px;
 }
 .step-explain h3 {
   font-family: var(--font-serif);
@@ -362,6 +420,26 @@ watch(activePid, () => { step.value = 0 })
   line-height: 2;
   color: var(--color-ink-light);
   margin: 0 0 16px;
+}
+.tech-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.tech {
+  font-size: 12px;
+  color: var(--color-ink-light);
+  padding: 5px 10px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-card);
+}
+.tech em {
+  font-style: normal;
+  color: var(--color-accent);
+  margin-right: 6px;
+  font-weight: 600;
 }
 .tip {
   border-left: 3px solid var(--color-accent);
@@ -412,18 +490,13 @@ watch(activePid, () => { step.value = 0 })
     gap: 24px;
   }
   .demo-col {
-    position: static;
     max-width: 380px;
     margin: 0 auto;
     width: 100%;
   }
 }
 @media (max-width: 600px) {
-  .page-title {
-    font-size: 24px;
-  }
-  .course-picker {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  .page-title { font-size: 24px; }
+  .course-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>
