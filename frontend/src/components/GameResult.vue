@@ -69,28 +69,44 @@ function comment() {
         <span>课前小测 {{ result.quiz.correct }}/{{ result.quiz.total }} 正确{{ result.quiz.allRight ? ' · 满卷聪慧' : '' }}</span>
       </div>
 
-      <!-- 学作画式：学习完成度明细 -->
+      <!-- 学作画式：学习完成度明细（核心 70 + 创新 30） -->
       <div v-if="isStudy" class="study-breakdown">
-        <div class="study-line">
+        <div class="study-line core">
           <span>分步演示</span>
-          <span class="study-bar"><i :style="{ width: (result.study.demoScore / 50 * 100) + '%' }"></i></span>
+          <span class="study-bar"><i :style="{ width: (result.study.demoScore / 40 * 100) + '%' }"></i></span>
           <em>+{{ result.study.demoScore }}</em>
         </div>
-        <div class="study-line">
-          <span>宣纸练习</span>
+        <div class="study-line core">
+          <span>动手练习</span>
           <span class="study-bar"><i :style="{ width: (result.study.practiceScore / 20 * 100) + '%' }"></i></span>
           <em>+{{ result.study.practiceScore }}</em>
         </div>
-        <div class="study-line" v-if="result.study.followScore !== undefined">
-          <span>笔法跟练</span>
-          <span class="study-bar"><i :style="{ width: (result.study.followScore / 15 * 100) + '%' }"></i></span>
-          <em>+{{ result.study.followScore }}</em>
-        </div>
-        <div class="study-line">
-          <span>课前小测</span>
-          <span class="study-bar"><i :style="{ width: (result.study.quizScore / 15 * 100) + '%' }"></i></span>
+        <div class="study-line core">
+          <span>课前问答</span>
+          <span class="study-bar"><i :style="{ width: (result.study.quizScore / 10 * 100) + '%' }"></i></span>
           <em>+{{ result.study.quizScore }}</em>
         </div>
+        <div class="study-line extra">
+          <span>理解小测</span>
+          <span class="study-bar"><i :style="{ width: ((result.study.miniScore || 0) / 10 * 100) + '%' }"></i></span>
+          <em>+{{ result.study.miniScore || 0 }}</em>
+        </div>
+        <div class="study-line extra">
+          <span>流程排序</span>
+          <span class="study-bar"><i :style="{ width: ((result.study.orderScore || 0) / 10 * 100) + '%' }"></i></span>
+          <em>+{{ result.study.orderScore || 0 }}</em>
+        </div>
+        <div class="study-line extra">
+          <span>笔法跟练</span>
+          <span class="study-bar"><i :style="{ width: (result.study.followScore / 6 * 100) + '%' }"></i></span>
+          <em>+{{ result.study.followScore }}</em>
+        </div>
+        <div class="study-line extra" v-if="result.study.composeScore">
+          <span>图式拼画</span>
+          <span class="study-bar"><i :style="{ width: '100%' }"></i></span>
+          <em>+{{ result.study.composeScore }}</em>
+        </div>
+        <p class="study-legend"><span class="lg core"></span>核心学习 70 <span class="lg extra"></span>创新加分 30</p>
       </div>
 
       <!-- 旧拼豆式：格子统计 -->
@@ -163,11 +179,16 @@ function comment() {
 
 .study-breakdown { border-top: 1px solid var(--color-line); border-bottom: 1px solid var(--color-line); padding: 14px 0; margin-top: 4px; }
 .study-line { display: grid; grid-template-columns: 72px 1fr 40px; gap: 8px; align-items: center; margin-bottom: 8px; }
-.study-line:last-child { margin-bottom: 0; }
 .study-line > span:first-child { font-size: 12px; color: var(--color-ink-light); text-align: left; }
 .study-bar { height: 6px; background: #ece7db; border-radius: 999px; overflow: hidden; }
 .study-bar i { display: block; height: 100%; background: var(--color-accent); border-radius: 999px; transition: width .4s ease; }
+.study-line.extra .study-bar i { background: #c8912a; }
 .study-line em { font-style: normal; font-size: 12px; color: var(--color-accent); text-align: right; font-weight: 600; }
+.study-line.extra em { color: #c8912a; }
+.study-legend { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 10px; color: var(--color-muted); margin: 10px 0 0; }
+.study-legend .lg { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-left: 8px; }
+.study-legend .lg.core { background: var(--color-accent); margin-left: 0; }
+.study-legend .lg.extra { background: #c8912a; }
 
 .mastery { margin-top: 18px; text-align: left; border-top: 1px dashed var(--color-line); padding-top: 14px; }
 .mastery-title { margin: 0 0 10px; font-size: 14px; font-family: var(--font-serif); color: var(--color-ink); }

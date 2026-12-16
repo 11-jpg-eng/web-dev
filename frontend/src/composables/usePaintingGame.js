@@ -87,22 +87,26 @@ export function judgeGrid(playerGrid, cells) {
 }
 
 /**
- * 学习完成度判分（学作画式关卡专用）：
- * 不看拼豆格子，按“看演示 + 落笔练习 + 笔法跟练 + 课前问答”四维打分，满分 100。
- *  - 演示观看 50 分：看完 10 步满 50，未看完按已看步数折算
- *  - 画板练习 20 分：在宣纸画板落过笔即满分
- *  - 笔法跟练 15 分：按本步跟练要点勾选比例折算
- *  - 课前问答 15 分：按答对比例折算，跳过问答按 0 计
+ * 学习完成度判分（学作画式关卡专用），满分 100：
+ *  核心学习 70 分（走完流程即可过关）：演示 40 + 画板练习 20 + 课前问答 10
+ *  创新加分 30 分（锦上添花）：理解小测 10 + 流程排序 10 + 笔法跟练 6 + 图式拼画 4
+ * 这样"看完演示 + 落笔 + 答题"至少 70 分过关，新增玩法鼓励但不强制，
+ * 避免只看演示不答小测就卡在及格线下，保护学习积极性。
  * 返回结构与 judgeGrid 对齐（score/accuracy/stars），复用现有进度与结果展示。
  */
-export function judgeStudy({ stepsViewed = 0, totalSteps = 10, reachedLast = false, practiced = false, strokesChecked = 0, strokeTotal = 3, quiz = null }) {
+export function judgeStudy({ stepsViewed = 0, totalSteps = 10, reachedLast = false, practiced = false, strokesChecked = 0, strokeTotal = 3, quiz = null, miniQuizCorrect = 0, orderCorrect = 0, orderTotal = 0, composed = 0 }) {
   const total = totalSteps || 10
   const viewRatio = reachedLast ? 1 : Math.min(1, stepsViewed / total)
-  const demoScore = Math.round(50 * viewRatio)
-  const practiceScore = practiced ? 20 : 0
-  const followScore = Math.round(15 * (strokeTotal ? Math.min(1, strokesChecked / strokeTotal) : 0))
-  const quizScore = quiz?.total ? Math.round(15 * (quiz.correct / quiz.total)) : 0
-  const score = demoScore + practiceScore + followScore + quizScore
+  // 核心学习（保底能过关）
+  const demoScore = Math.round(40 * viewRatio)                 // 演示 40
+  const practiceScore = practiced ? 20 : 0                     // 画板练习 20
+  const quizScore = quiz?.total ? Math.round(10 * (quiz.correct / quiz.total)) : 0 // 课前问答 10
+  // 创新加分（走完就有，鼓励深入）
+  const miniScore = Math.round(10 * (total ? Math.min(1, miniQuizCorrect / total) : 0)) // 理解小测 10
+  const orderScore = Math.round(10 * (orderTotal ? Math.min(1, orderCorrect / orderTotal) : 0)) // 流程排序 10
+  const followScore = Math.round(6 * (strokeTotal ? Math.min(1, strokesChecked / strokeTotal) : 0)) // 笔法跟练 6
+  const composeScore = composed > 0 ? 4 : 0                    // 图式拼画 4
+  const score = Math.min(100, demoScore + practiceScore + quizScore + miniScore + orderScore + followScore + composeScore)
   return {
     accuracy: score,
     score,
@@ -110,7 +114,7 @@ export function judgeStudy({ stepsViewed = 0, totalSteps = 10, reachedLast = fal
     correct: stepsViewed,
     total,
     wrongCells: [],
-    study: { demoScore, practiceScore, followScore, quizScore, stepsViewed, totalSteps: total, reachedLast, practiced, strokesChecked, strokeTotal }
+    study: { demoScore, practiceScore, followScore, quizScore, miniScore, orderScore, composeScore, stepsViewed, totalSteps: total, reachedLast, practiced, strokesChecked, strokeTotal, miniQuizCorrect, orderCorrect, orderTotal, composed }
   }
 }
 
