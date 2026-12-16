@@ -55,6 +55,11 @@ function comment() {
 
       <p class="comment">{{ comment() }}</p>
 
+      <div v-if="result.quiz" class="quiz-bonus">
+        <span class="quiz-bonus-icon">{{ result.quiz.allRight ? '★' : '◆' }}</span>
+        <span>课前小测 {{ result.quiz.correct }}/{{ result.quiz.total }} 正确{{ result.quiz.allRight ? ' · 满卷聪慧' : '' }}</span>
+      </div>
+
       <div class="stat-row">
         <div class="stat">
           <b>{{ result.correct }}</b>
@@ -114,7 +119,9 @@ function comment() {
 .result-sub { font-size: 13px; color: var(--color-muted); margin: 0 0 10px; }
 .stars i { font-style: normal; font-size: 28px; color: #ddd6c8; margin: 0 3px; }
 .stars i.on { color: #c8912a; }
-.comment { font-size: 14px; color: var(--color-ink-light); line-height: 1.7; margin: 14px 0 18px; }
+.comment { font-size: 14px; color: var(--color-ink-light); line-height: 1.7; margin: 14px 0 12px; }
+.quiz-bonus { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-accent); background: #faf3e2; border-radius: 999px; padding: 5px 12px; margin-bottom: 14px; }
+.quiz-bonus-icon { color: #c8912a; }
 .stat-row { display: flex; justify-content: center; gap: 28px; border-top: 1px solid var(--color-line); border-bottom: 1px solid var(--color-line); padding: 14px 0; }
 .stat b { display: block; font-size: 20px; font-family: var(--font-serif); color: var(--color-ink); }
 .stat span { font-size: 12px; color: var(--color-muted); }

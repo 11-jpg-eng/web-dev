@@ -39,7 +39,7 @@ function starsOf(lid) {
         <span class="tag">图式进阶 · 后端联调</span>
       </div>
       <h1 class="page-title">笔墨图式闯关</h1>
-      <p class="page-subtitle">以代表作为范本逐关进阶，认准每种皴点染笔法——判分会诊断你的图式掌握度，薄弱笔法可回图式页重学</p>
+      <p class="page-subtitle">每关分两步：先答画家与作品的趣味小测，再学三步运笔、拼豆临摹名作——判分诊断图式掌握度，薄弱笔法可回图式页重学</p>
     </header>
 
     <!-- 进度概览 -->

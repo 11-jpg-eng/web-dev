@@ -1,12 +1,15 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { usePaintingGame } from '@/composables/usePaintingGame'
 import GameResult from '@/components/GameResult.vue'
+import GameQuiz from '@/components/GameQuiz.vue'
+import { quizFor, BRUSH_LESSON } from '@/data/levelQuiz'
 
 /**
- * 拼豆式作画教学 · 关卡页
- * 目标：按 target_map 在 9×12 网格上逐格选图式，拼出代表作。
+ * 两段式作画教学 · 关卡页
+ * 第一段：趣味知识问答（画家与作品的典故），先懂画再动笔；
+ * 第二段：按 target_map 在 9×12 网格上逐格选图式，拼出代表作。
  * 判分与进度由 composable 统一处理，结果交给 GameResult 组件展示。
  */
 const route = useRoute()
@@ -23,7 +26,48 @@ const showResult = ref(false)
 const result = ref(null)
 const hint = ref(null) // 当前提示的格子 { row, col, code, name, color, tip, reason }
 
+// 两段式：先问答(quiz)，再临摹(paint)。答完小测才进入临摹，可跳过。
+const phase = ref('quiz') // 'quiz' | 'paint'
+const quiz = computed(() => quizFor(lid.value))
+const quizResult = ref(null)
+const quizSkipped = ref(false)
+
 onMounted(() => loadLesson(lid.value))
+
+// 切换关卡时回到问答段、清空作答与提示
+watch(lid, () => {
+  phase.value = 'quiz'
+  quizResult.value = null
+  quizSkipped.value = false
+  showResult.value = false
+  result.value = null
+  hint.value = null
+})
+
+function onQuizFinish(payload) {
+  // 只记录成绩，停留在成绩页让用户看到反馈，再由按钮进入临摹
+  quizResult.value = payload
+}
+
+function skipQuiz() {
+  quizSkipped.value = true
+  phase.value = 'paint'
+}
+
+function goQuiz() {
+  phase.value = 'quiz'
+}
+
+// 图式绘画学习：取本关调色板对应图式的三步运笔法
+const brushLessonList = computed(() => {
+  const list = []
+  for (const p of currentPalette.value) {
+    if (p.code === 'L') continue
+    const lesson = BRUSH_LESSON[p.code]
+    if (lesson) list.push({ ...p, ...lesson })
+  }
+  return list.slice(0, 4)
+})
 
 // 教学提示：找一格最该修正的，高亮并讲用笔要点；点提示格可直接落笔纠正
 function showHint() {
@@ -79,6 +123,7 @@ function onCellClick(r, c) {
 
 function onSubmit() {
   result.value = submit()
+  result.value.quiz = quizResult.value
   showResult.value = true
 }
 
@@ -115,7 +160,36 @@ function goList() {
     <div v-if="detailLoading" class="hint" role="status">正在加载关卡…</div>
     <div v-else-if="detailError" class="hint error" role="alert">{{ detailError }}</div>
 
-    <div v-else-if="lesson" class="workspace">
+    <div v-else-if="lesson">
+      <!-- 阶段切换 -->
+      <div class="steps" role="tablist" aria-label="学习步骤">
+        <button
+          type="button" class="step" :class="{ active: phase === 'quiz' }"
+          @click="goQuiz"
+        ><span class="step-no">01</span> 趣味问答 · 懂画</button>
+        <button
+          type="button" class="step" :class="{ active: phase === 'paint', done: quizResult?.allRight || quizSkipped }"
+          :disabled="!quizResult && !quizSkipped" @click="phase = 'paint'"
+        ><span class="step-no">02</span> 图式临摹 · 动笔</button>
+      </div>
+
+      <!-- 第一段：趣味知识问答 -->
+      <section v-if="phase === 'quiz'" class="phase-quiz">
+        <GameQuiz :quiz="quiz" :lid="lid" @finish="onQuizFinish">
+          <template #after>
+            <div class="quiz-actions">
+              <button type="button" class="btn primary" @click="phase = 'paint'">带着理解去临摹 →</button>
+              <button type="button" class="btn ghost" @click="goQuiz">再做一次</button>
+            </div>
+          </template>
+        </GameQuiz>
+        <div class="skip-line">
+          <button type="button" class="skip-btn" @click="skipQuiz">已了解典故，直接开始临摹 →</button>
+        </div>
+      </section>
+
+      <!-- 第二段：图式临摹 -->
+      <div v-else class="workspace">
       <!-- 左：关卡信息 + 目标图 -->
       <aside class="info-col">
         <div class="lesson-head">
@@ -125,13 +199,19 @@ function goList() {
         </div>
         <p class="intro-text">{{ lesson.intro }}</p>
 
-        <!-- 差异化：本关核心图式教学卡，突出"学图式"而非单纯填色 -->
+        <!-- 差异化：本关核心图式"绘画学习"卡：三步运笔法，突出学会怎么画 -->
         <div class="teach-card">
-          <h3>本关核心笔法</h3>
-          <div v-for="p in currentPalette.filter(p => p.code !== 'L').slice(0, 3)" :key="p.code" class="teach-item">
+          <h3>本关图式绘画学习 <small>三步运笔</small></h3>
+          <div v-for="p in brushLessonList" :key="p.code" class="teach-item">
             <i class="teach-chip" :style="{ background: p.color }"></i>
-            <span><b>{{ p.name }}</b><em>{{ p.tip }}</em></span>
-            <button type="button" class="teach-go" :title="`在图式页学习${p.name}`" @click="goBrush(p.code)">学</button>
+            <span class="teach-body">
+              <b>{{ p.code }} · {{ p.name }}</b>
+              <em class="teach-note">{{ p.note }}</em>
+              <em class="teach-steps">
+                <i v-for="(s, si) in p.steps" :key="s"><span>{{ si + 1 }}</span>{{ s }}</i>
+              </em>
+            </span>
+            <button type="button" class="teach-go" :title="`在图式页深入学习${p.name}`" @click="goBrush(p.code)">学</button>
           </div>
         </div>
 
@@ -215,6 +295,7 @@ function goList() {
           在当前图式页深入学习 →
         </button>
       </aside>
+      </div>
     </div>
 
     <!-- 判分结果 -->
@@ -250,13 +331,34 @@ function goList() {
 
 .teach-card { background: #faf6ee; border: 1px solid #e7dcc4; border-radius: var(--radius-sm); padding: 12px; margin-bottom: 16px; }
 .teach-card h3 { margin: 0 0 10px; font-size: 13px; font-family: var(--font-serif); color: var(--color-ink); }
-.teach-item { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+.teach-card h3 small { font-weight: 400; font-size: 11px; color: var(--color-muted); margin-left: 4px; }
+.teach-item { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
+.teach-item:last-child { margin-bottom: 0; }
 .teach-chip { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.15); flex: 0 0 auto; margin-top: 2px; }
-.teach-item span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.teach-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .teach-item b { font-size: 12px; }
-.teach-item em { font-size: 11px; color: var(--color-ink-light); font-style: normal; line-height: 1.45; }
+.teach-note { font-size: 11px; color: var(--color-ink-light); font-style: normal; line-height: 1.45; }
+.teach-steps { display: flex; flex-wrap: wrap; gap: 4px; font-style: normal; }
+.teach-steps i { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; color: var(--color-ink-light); background: #fff; border: 1px solid #e7dcc4; border-radius: 999px; padding: 2px 6px 2px 2px; }
+.teach-steps i span { display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; border-radius: 50%; background: var(--color-accent); color: #fff; font-size: 9px; }
 .teach-go { margin-left: auto; flex: 0 0 auto; border: 1px solid var(--color-accent); background: var(--color-card); color: var(--color-accent); border-radius: var(--radius-sm); font-size: 11px; padding: 2px 8px; cursor: pointer; }
 .teach-go:hover { background: var(--color-accent); color: #fff; }
+
+/* 两段式：步骤条 + 问答阶段 */
+.steps { display: flex; gap: 10px; justify-content: center; margin: 4px 0 20px; }
+.step { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--color-line); background: var(--color-card); color: var(--color-muted); border-radius: 999px; padding: 8px 18px; font-size: 13px; font-family: var(--font-serif); cursor: pointer; }
+.step:disabled { opacity: .5; cursor: not-allowed; }
+.step.active { border-color: var(--color-accent); color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent) inset; }
+.step.done { color: #4a7a4a; border-color: #9dbb9d; }
+.step-no { font-size: 11px; opacity: .7; }
+.phase-quiz { max-width: 720px; margin: 0 auto; }
+.quiz-actions { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
+.quiz-actions .btn { border-radius: var(--radius-sm); padding: 9px 22px; font-size: 14px; cursor: pointer; }
+.quiz-actions .btn.primary { border: 0; background: var(--color-accent); color: #fff; }
+.quiz-actions .btn.ghost { border: 1px solid var(--color-line); background: var(--color-card); color: var(--color-ink-light); }
+.skip-line { text-align: center; margin-top: 14px; }
+.skip-btn { border: 0; background: transparent; color: var(--color-muted); font-size: 12px; cursor: pointer; text-decoration: underline; }
+.skip-btn:hover { color: var(--color-accent); }
 
 .target-card { border-top: 1px dashed var(--color-line); padding-top: 14px; }
 .target-card h3 { font-size: 13px; margin: 0 0 8px; color: var(--color-ink-light); }
