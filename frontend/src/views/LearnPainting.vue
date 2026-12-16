@@ -2,25 +2,81 @@
 import { computed, ref, watch, onUnmounted } from 'vue'
 import PaintingStepDemo from '@/components/PaintingStepDemo.vue'
 import PracticeCanvas from '@/components/PracticeCanvas.vue'
-import { COURSES, PHASE_DESC } from '@/data/paintingCourse'
+import { getPaintingList, getPainterList } from '@/api/business'
+import { withCache } from '@/utils/cache'
+import {
+  COURSES, PHASE_DESC, buildCourseForPainting, kindOfSubject
+} from '@/data/paintingCourse'
 
 /**
- * 交互式作画教学：选一幅典型作品 → 10 步手把手看演示、读讲解 → 自己在画板上练。
- * 全部数据前端内置，打开即用，不依赖后端接口。
+ * 交互式作画教学：3 幅典型作品快捷选 / 搜索框搜全部作品 →
+ * 10 步手把手看演示、读讲解 → 自己在画板上练。
+ * 现成 6 幅用原教学，其余作品按画科生成对应教学。
  */
+const FEATURED_PIDS = [15, 18, 23] // 墨竹 / 墨梅 / 泼墨仙人，覆盖花鸟·山水由搜索补充
+const featured = computed(() =>
+  FEATURED_PIDS.map((pid) => COURSES.find((c) => c.pid === pid)).filter(Boolean)
+)
+
+const allPaintings = ref([])
+const painterMap = ref({})
+const keyword = ref('')
+const showDropdown = ref(false)
 const activePid = ref(COURSES[0].pid)
+const activePainting = ref(null) // 搜索选中的后端作品
 const step = ref(0)
 const playing = ref(false)
 let timer = null
 
-const course = computed(() => COURSES.find((c) => c.pid === activePid.value) || COURSES[0])
-const currentStep = computed(() => course.value.steps[step.value] || course.value.steps[0])
-const kindOf = computed(() => {
-  if (course.value.category === '人物') return 'figure'
-  if (course.value.category === '山水') return 'landscape'
-  if (course.value.name.includes('梅')) return 'plum'
-  return 'bamboo'
+/** 加载作品与画家，用于搜索；失败时搜索退化为内置的 6 幅 */
+async function loadCatalog() {
+  try {
+    const [paintings, painters] = await Promise.all([
+      withCache('painting:list', () => getPaintingList()),
+      withCache('painter:list', () => getPainterList())
+    ])
+    allPaintings.value = Array.isArray(paintings) ? paintings : []
+    const map = {}
+    ;(Array.isArray(painters) ? painters : []).forEach((p) => { map[p.hid] = p })
+    painterMap.value = map
+  } catch (e) {
+    allPaintings.value = []
+  }
+}
+loadCatalog()
+
+/** 搜索池：优先后端全部作品，没连上则用内置课程兜底 */
+const searchPool = computed(() => {
+  if (allPaintings.value.length) return allPaintings.value
+  return COURSES.map((c) => ({
+    pid: c.pid, name: c.name, theme: c.category, keywords: '', img_url: c.cover
+  }))
 })
+
+/** 按关键词过滤：作品名 / 画家 / 题材 / 关键词 */
+const results = computed(() => {
+  const kw = keyword.value.trim().toLowerCase()
+  if (!kw) return []
+  return searchPool.value.filter((p) => {
+    const painter = painterMap.value[p.painter_hid]
+    const hay = [p.name, p.theme, p.keywords, painter?.name].filter(Boolean).join(' ').toLowerCase()
+    return hay.includes(kw)
+  }).slice(0, 30)
+})
+
+function masterName(p) {
+  return painterMap.value[p.painter_hid]?.name || p.master || ''
+}
+
+const course = computed(() => {
+  if (activePainting.value) {
+    const painter = painterMap.value[activePainting.value.painter_hid]
+    return buildCourseForPainting(activePainting.value, painter ? `${painter.name}（${painter.dynasty}）` : '')
+  }
+  return COURSES.find((c) => c.pid === activePid.value) || COURSES[0]
+})
+const currentStep = computed(() => course.value.steps[step.value] || course.value.steps[0])
+const kindOf = computed(() => course.value.kind || kindOfSubject(course.value))
 
 function stopPlay() {
   if (timer) clearInterval(timer)
@@ -29,10 +85,27 @@ function stopPlay() {
 }
 
 function selectCourse(pid) {
-  if (pid === activePid.value) return
   stopPlay()
   activePid.value = pid
+  activePainting.value = null
+  keyword.value = ''
+  showDropdown.value = false
   step.value = 0
+}
+
+/** 从搜索结果选中作品：现成 6 幅走原教学，其余动态生成 */
+function selectPainting(p) {
+  stopPlay()
+  activePainting.value = p
+  activePid.value = p.pid
+  keyword.value = p.name
+  showDropdown.value = false
+  step.value = 0
+}
+
+function onSearchBlur() {
+  // 延迟关闭，保证点击结果项能触发
+  setTimeout(() => { showDropdown.value = false }, 180)
 }
 
 function next() {
@@ -69,16 +142,16 @@ onUnmounted(stopPlay)
   <div class="page learn-page">
     <header class="intro">
       <h1 class="page-title">跟着大师学作画</h1>
-      <p class="page-subtitle">选一幅典型作品，10 步手把手看它如何画成，再亲手试一试</p>
+      <p class="page-subtitle">选一幅典型作品，或搜索「作品」里的任意画作，10 步手把手看它如何画成</p>
     </header>
 
-    <!-- 作品选择 -->
-    <section class="course-picker" aria-label="选择典型作品">
+    <!-- 作品选择：3 张典型卡 + 搜索框 -->
+    <section class="course-picker" aria-label="选择作品">
       <button
-        v-for="c in COURSES" :key="c.pid"
+        v-for="c in featured" :key="c.pid"
         type="button"
         class="course-card"
-        :class="{ active: c.pid === activePid }"
+        :class="{ active: !activePainting && c.pid === activePid }"
         @click="selectCourse(c.pid)"
       >
         <div class="thumb">
@@ -93,6 +166,41 @@ onUnmounted(stopPlay)
           </span>
         </div>
       </button>
+
+      <div class="search-box" :class="{ 'has-result': !!activePainting }">
+        <label class="search-label" for="work-search">搜索更多作品</label>
+        <div class="search-field">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input
+            id="work-search"
+            v-model="keyword"
+            type="search"
+            placeholder="输入画名、画家或题材，如：富春山居图 / 八大山人 / 山水"
+            autocomplete="off"
+            @focus="showDropdown = true"
+            @input="showDropdown = true"
+            @blur="onSearchBlur"
+          />
+          <button v-if="keyword" type="button" class="search-clear" @click="keyword = ''; showDropdown = true" aria-label="清空">×</button>
+        </div>
+        <p v-if="activePainting" class="search-picked">
+          当前：{{ course.name }} <span>· {{ course.master }}</span>
+        </p>
+        <p v-else class="search-hint">从「作品」页的 {{ searchPool.length }} 幅画作中查找</p>
+
+        <ul v-if="showDropdown && keyword.trim()" class="search-results">
+          <li v-if="!results.length" class="no-result">没找到匹配的作品，换个关键词试试</li>
+          <li v-for="p in results" :key="p.pid">
+            <button type="button" class="result-item" @mousedown.prevent="selectPainting(p)">
+              <img v-if="p.img_url" :src="p.img_url" :alt="p.name" loading="lazy" />
+              <span class="r-info">
+                <strong>{{ p.name }}</strong>
+                <small>{{ masterName(p) }}{{ p.theme ? ' · ' + p.theme : '' }}</small>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </div>
     </section>
 
     <!-- 主体：演示 + 讲解 -->
@@ -184,13 +292,112 @@ onUnmounted(stopPlay)
   margin: 0;
 }
 
-/* 作品选择 */
+/* 作品选择：3 张典型卡 + 搜索框 */
 .course-picker {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(280px, 1.4fr);
+  align-items: stretch;
   gap: 12px;
   margin-bottom: 30px;
 }
+
+/* 搜索框 */
+.search-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--color-card);
+  border: 1px dashed var(--color-line);
+  border-radius: var(--radius-md);
+}
+.search-box.has-result { border-style: solid; border-color: var(--color-accent); }
+.search-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink);
+  font-family: var(--font-serif);
+}
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  padding: 0 10px;
+  background: var(--color-paper);
+}
+.search-field:focus-within { border-color: var(--color-accent); }
+.search-icon { font-size: 20px; color: var(--color-muted); line-height: 1; }
+.search-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 13px;
+  color: var(--color-ink);
+  padding: 9px 0;
+}
+.search-field input::placeholder { color: var(--color-muted); opacity: .75; }
+.search-clear {
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 18px;
+  cursor: pointer;
+  line-height: 1;
+}
+.search-hint, .search-picked {
+  margin: 0;
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.search-picked { color: var(--color-accent); font-weight: 600; }
+.search-picked span { font-weight: 400; color: var(--color-muted); }
+
+.search-results {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: 320px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+.no-result { padding: 14px 8px; text-align: center; font-size: 12px; color: var(--color-muted); }
+.result-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+.result-item:hover { background: var(--color-paper); }
+.result-item img {
+  width: 42px;
+  height: 34px;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--color-paper);
+  flex: 0 0 auto;
+}
+.r-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.r-info strong { font-size: 13px; color: var(--color-ink); font-family: var(--font-serif); }
+.r-info small { font-size: 11px; color: var(--color-muted); }
 .course-card {
   display: flex;
   flex-direction: column;
@@ -485,6 +692,7 @@ onUnmounted(stopPlay)
   .course-picker {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .search-box { grid-column: 1 / -1; }
   .workspace {
     grid-template-columns: 1fr;
     gap: 24px;

@@ -525,4 +525,53 @@ export function courseByPid(pid) {
   return COURSES.find((c) => c.pid === Number(pid)) || COURSES[0]
 }
 
+/**
+ * 画科判定：把任意作品归到演示组件支持的四种画法之一。
+ * 依据作品名、题材、关键词综合判断， gall 人物/梅/竹兰花鸟/山水。
+ */
+export function kindOfSubject({ name = '', theme = '', keywords = '', category = '' } = {}) {
+  const text = `${name} ${theme} ${keywords} ${category}`
+  if (/人物|仙人|佛像|仕女|高士|罗汉|道释|佛像/.test(text)) return 'figure'
+  if (/梅/.test(text)) return 'plum'
+  if (/竹|兰|菊|荷|花鸟|花卉|写意/.test(text)) return 'bamboo'
+  return 'landscape'
+}
+
+/** 每种画科的 10 步教学模板来源（复用现成 6 幅里对应画科的一幅） */
+const TEMPLATE_PID = { bamboo: 15, plum: 18, landscape: 1, figure: 23 }
+
+/**
+ * 按后端作品生成教学课程。
+ * - 命中现成 6 幅：直接返回原课程（用后端封面兜底）
+ * - 其他作品：按画科取模板的 10 步，注入这幅作品的真实信息
+ */
+export function buildCourseForPainting(painting, painterName = '') {
+  if (!painting) return COURSES[0]
+  const pid = Number(painting.pid)
+  const hit = COURSES.find((c) => c.pid === pid)
+  const cover = painting.img_url || painting.cover || ''
+  if (hit) {
+    return { ...hit, cover: cover || hit.cover }
+  }
+  const kind = kindOfSubject(painting)
+  const tpl = COURSES.find((c) => c.pid === TEMPLATE_PID[kind]) || COURSES[0]
+  const steps = tpl.steps.map((s) => ({ ...s }))
+  const master = painterName || painting.master || painting.author || ''
+  const label = `《${painting.name}》`
+  return {
+    pid,
+    name: painting.name,
+    master,
+    school: `${painting.theme || '写意'} · ${painting.keywords || '笔墨临摹'}`,
+    cover: cover || tpl.cover,
+    category: painting.theme || '',
+    level: '参考',
+    intro: painting.intro
+      ? `${painting.intro} 下面按「${tpl.name}」一路的画法，把${label}拆成 10 步，一步一步带你画成。`
+      : `下面按「${tpl.name}」一路的画法，把${label}拆成 10 步，一步一步带你画成。`,
+    kind,
+    steps
+  }
+}
+
 export default COURSES
