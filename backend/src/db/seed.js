@@ -58,7 +58,7 @@ const painters = [
     "intro": "与王维同时，工诗善画山水，时人并称其诗、书、画为“郑虔三绝”。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p6.png"
   },
   {
     "hid": 7,
@@ -69,7 +69,7 @@ const painters = [
     "intro": "唐代水墨山水代表，提出“外师造化，中得心源”创作理念，影响后世文人画。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p7.png"
   },
   {
     "hid": 8,
@@ -80,7 +80,7 @@ const painters = [
     "intro": "首创泼墨山水技法，乘醉以墨泼洒随形造景，开写意山水表现之先声。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p8.png"
   },
   {
     "hid": 9,
@@ -91,7 +91,7 @@ const painters = [
     "intro": "北方山水派宗师，著《笔法记》，山水皴染兼备，代表作《匡庐图》。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p9.png"
   },
   {
     "hid": 10,
@@ -102,7 +102,7 @@ const painters = [
     "intro": "荆浩传人，与荆浩并称“荆关”，山水峻拔苍劲，代表作《关山行旅图》。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p10.png"
   },
   {
     "hid": 11,
@@ -113,7 +113,7 @@ const painters = [
     "intro": "江南山水派开山，水墨平淡幽深，代表作《潇湘图》《夏山图》。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p11.png"
   },
   {
     "hid": 12,
@@ -124,7 +124,7 @@ const painters = [
     "intro": "董源传人，绘江南山峦苍郁润秀，与董源并称“董巨”。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p12.png"
   },
   {
     "hid": 13,
@@ -135,7 +135,7 @@ const painters = [
     "intro": "南唐画院画家，善绘江南水岸风光，代表作《江行初雪图》。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p13.png"
   },
   {
     "hid": 14,
@@ -146,7 +146,7 @@ const painters = [
     "intro": "擅长界画与人物山水，笔法坚凝，代表作《闸口盘车图》。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p14.png"
   },
   {
     "hid": 16,
@@ -157,7 +157,7 @@ const painters = [
     "intro": "以浓淡墨色写竹枝叶，形神兼备，创“湖州竹派”，开启文人墨竹一脉。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p16.png"
   },
   {
     "hid": 17,
@@ -190,7 +190,7 @@ const painters = [
     "intro": "北方山水大家，著《林泉高致》，提出“三远”构图法，代表作《早春图》。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p19.png"
   },
   {
     "hid": 20,
@@ -201,7 +201,7 @@ const painters = [
     "intro": "米芾之子，继承发展米点山水，善绘朦胧云山，世称“小米”。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p20.png"
   },
   {
     "hid": 21,
@@ -212,7 +212,7 @@ const painters = [
     "intro": "北宋贵族文人画家，山水兼融青绿与水墨，代表作《渔村小雪图》。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p21.png"
   },
   {
     "hid": 22,
@@ -234,7 +234,7 @@ const painters = [
     "intro": "创文人墨梅新风，以淡墨写梅枝，清劲雅致，影响后世墨梅流派。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p23.png"
   },
   {
     "hid": 24,
@@ -245,7 +245,7 @@ const painters = [
     "intro": "北宋宗室画家，多绘郊野湖塘平远小景，笔墨清丽富有诗意。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p24.png"
   },
   {
     "hid": 25,
@@ -256,7 +256,7 @@ const painters = [
     "intro": "南宋四家之首，由北宋全景转向南宋简括山水，代表作《万壑松风图》。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p25.png"
   },
   {
     "hid": 26,
@@ -267,7 +267,7 @@ const painters = [
     "intro": "人称“马一角”，构图偏侧一角，山水清润，代表作《踏歌图》。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p26.png"
   },
   {
     "hid": 27,
@@ -278,7 +278,7 @@ const painters = [
     "intro": "人称“夏半边”，水墨苍劲，与马远并称“马夏”，代表作《溪山清远图》。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p27.png"
   },
   {
     "hid": 28,
@@ -289,7 +289,7 @@ const painters = [
     "intro": "减笔人物画代表，笔墨简括传神，代表作《泼墨仙人图》。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p28.png"
   },
   {
     "hid": 29,
@@ -300,7 +300,7 @@ const painters = [
     "intro": "南宋四家之一，山水精工典雅，兼擅人物，世称“暗门刘”。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p29.png"
   },
   {
     "hid": 30,
@@ -311,7 +311,7 @@ const painters = [
     "intro": "南宋禅僧画家，笔墨简淡纵逸，开禅意画先河，对日本画影响深远。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p30.png"
   },
   {
     "hid": 31,
@@ -322,7 +322,7 @@ const painters = [
     "intro": "南宋宗室画家，青绿山水兼具精工与士气，代表作《万松金阙图》。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p31.png"
   },
   {
     "hid": 32,
@@ -344,7 +344,7 @@ const painters = [
     "intro": "由宋入元，主张求“士气”，花鸟山水清润雅逸，代表作《浮玉山居图》。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p33.png"
   },
   {
     "hid": 34,
@@ -366,7 +366,7 @@ const painters = [
     "intro": "山水墨竹兼善，笔墨苍润，多写渔父隐逸之意，代表作《渔父图》。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p36.png"
   },
   {
     "hid": 38,
@@ -377,7 +377,7 @@ const painters = [
     "intro": "山水构图繁密、皴法苍郁，代表作《青卞隐居图》。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p38.png"
   },
   {
     "hid": 39,
@@ -388,7 +388,7 @@ const painters = [
     "intro": "元代墨梅大家，以胭脂作没骨梅，兼善竹石，诗书画兼具。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p39.png"
   },
   {
     "hid": 40,
@@ -399,7 +399,7 @@ const painters = [
     "intro": "精于书画鉴定，以书法笔意写竹，主张“写干用篆法，枝用草书法”。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p40.png"
   },
   {
     "hid": 41,
@@ -410,7 +410,7 @@ const painters = [
     "intro": "元代江南文人画家，山水师法郭熙与董巨，笔墨清疏寒寂。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p41.png"
   },
   {
     "hid": 42,
@@ -421,7 +421,7 @@ const painters = [
     "intro": "元代道士画家，山水纵逸不拘形似，笔墨淋漓富有禅道意趣。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p42.png"
   },
   {
     "hid": 43,
@@ -432,7 +432,7 @@ const painters = [
     "intro": "元代职业文人画家，山水人物兼工，笔墨精整，深受时人喜爱。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p43.png"
   },
   {
     "hid": 44,
@@ -498,7 +498,7 @@ const painters = [
     "intro": "与徐渭并称“青藤白阳”，花鸟写意疏爽闲逸，开明代写意花鸟新风。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p49.png"
   },
   {
     "hid": 50,
@@ -553,7 +553,7 @@ const painters = [
     "intro": "浙派后期大家，创武林画派，山水融合南北宗，笔墨苍劲雄浑。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p54.png"
   },
   {
     "hid": 55,
@@ -586,7 +586,7 @@ const painters = [
     "intro": "新安画派代表，山水冷寂清瘦，善写黄山松石。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p57.png"
   },
   {
     "hid": 58,
@@ -608,7 +608,7 @@ const painters = [
     "intro": "清初四僧之一，山水构图繁密，笔墨苍莽荒率，意境幽深。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p59.png"
   },
   {
     "hid": 60,
@@ -652,7 +652,7 @@ const painters = [
     "intro": "金陵八家之首，善用积墨法写山水，层次深厚，意境沉郁静谧。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p63.png"
   },
   {
     "hid": 64,
@@ -674,7 +674,7 @@ const painters = [
     "intro": "黄山画派代表画家，擅绘黄山奇松怪石云海，笔墨纵逸清脱。",
     "biography": null,
     "reference": "第3组数据表-作品表作者补充",
-    "img_url": ""
+    "img_url": "/portraits/p65.png"
   },
   {
     "hid": 66,
@@ -685,7 +685,7 @@ const painters = [
     "intro": "晚清海上画派名家，笔墨苍劲冷峭，造型别致富有生趣。",
     "biography": null,
     "reference": "第3组数据表-作品表作者补充",
-    "img_url": ""
+    "img_url": "/portraits/p66.png"
   },
   {
     "hid": 67,
@@ -696,7 +696,7 @@ const painters = [
     "intro": "扬州八怪之一，花鸟纵逸洒脱，水墨淋漓，富有天趣。",
     "biography": null,
     "reference": "第3组数据表-作品表作者补充",
-    "img_url": ""
+    "img_url": "/portraits/p67.png"
   },
   {
     "hid": 68,
