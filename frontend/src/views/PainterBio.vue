@@ -67,7 +67,11 @@ watch(
 
       <article v-else-if="painter" class="detail">
         <header class="head">
-          <img v-lazy="painter.img_url" :alt="painter.name" class="portrait" />
+          <img v-if="painter.img_url" v-lazy="painter.img_url" :alt="painter.name" class="portrait" />
+          <div v-else class="portrait no-portrait" aria-label="暂无画像">
+            <span class="no-portrait-glyph">{{ (painter.name || '画').charAt(0) }}</span>
+            <span class="no-portrait-text">暂无画像</span>
+          </div>
           <div>
             <h1 class="page-title">{{ painter.name || '未命名画家' }}</h1>
             <p class="meta">{{ painter.dynasty || '朝代未详' }}　{{ painter.category || '' }}</p>
@@ -131,6 +135,30 @@ watch(
   border: 8px solid #f0e9dc;
   background: #eee9df;
   object-fit: cover;
+}
+
+.no-portrait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  aspect-ratio: 4 / 5;
+  box-sizing: border-box;
+  background: linear-gradient(135deg, #efe9dd 0%, #e6ddcc 100%);
+  color: var(--color-muted, #8a8175);
+}
+
+.no-portrait-glyph {
+  font-family: var(--font-serif, serif);
+  font-size: 52px;
+  line-height: 1;
+  color: rgba(120, 108, 90, 0.35);
+}
+
+.no-portrait-text {
+  font-size: 12px;
+  letter-spacing: 2px;
 }
 
 .meta {

@@ -12,7 +12,8 @@ backend/
 │   ├── append_data.sql       # 补充数据：第3组数据表 60画家/60作品/60图式（含关联转换）
 │   ├── update_images.sql     # 补全 60 幅作品图片地址
 │   ├── fix_painter_images.sql # 补画家 img_url 字段 + 用本地作品图填充（幂等）
-│   └── lesson.sql            # 交互式作画教学：lesson 关卡 + target_map 目标格子（5关/540格）
+│   ├── lesson.sql            # 交互式作画教学：lesson 关卡 + target_map 目标格子（5关/540格）
+│   └── localize_images.sql   # 图片本地化：肖像/真迹改本地路径，清外链（最后执行，幂等）
 ├── scripts/
 │   ├── source_data.json      # 第3组数据表原始数据（转换脚本的输入）
 │   ├── generate_append_sql.js # 生成 append_data.sql
@@ -84,6 +85,14 @@ mysql -u root -p < sql/lesson.sql
 ```
 
 该脚本由 `node scripts/generate_lesson_sql.js` 从 `src/data/lessonData.js` 生成，建 `lesson` 与 `target_map` 两张表。
+
+**最后执行图片本地化**（把肖像/作品图片地址统一改成本地真迹，清掉国内加载不了的 Wikimedia 外链；无本地图的留空走前端占位）：
+
+```bash
+mysql -u root -p < sql/localize_images.sql
+```
+
+> `localize_images.sql` 幂等可重复执行。它把 26 张本地肖像（`/portraits/`）与 21 幅本地真迹（`/paintings/`）写进数据库，其余清空。这样画家页/作品页、接口直取、任何客户端都能显示本地图，不再依赖外网。
 
 3. 复制配置并填写数据库账号密码：
 
