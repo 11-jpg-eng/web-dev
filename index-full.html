@@ -532,6 +532,14 @@ function go(name){
 buildParade();
 buildPetals();
 updateHUD();
+/* 从封面导航跳转：?level=N (1-12) 直接进入对应关卡 */
+(function(){
+  const m=location.search.match(/[?&]level=(\d+)/);
+  if(m){
+    const n=parseInt(m[1],10);
+    if(n>=1 && n<=LEVELS.length) openLevel(n-1);
+  }
+})();
 </script>
 </body>
 </html>
