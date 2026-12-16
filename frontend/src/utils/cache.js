@@ -2,7 +2,7 @@
  * 会话内缓存：列表与详情按编号缓存，重复打开不重复请求。
  * 使用 sessionStorage，关闭标签页后自动失效。
  */
-const PREFIX = 'lpm:cache:'
+const PREFIX = 'lpm:cache:v2:'
 
 function keyOf(key) {
   return PREFIX + key
