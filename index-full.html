@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中国文人画数字赏析平台</title>
+<style>
+/* ============ 基础 ============ */
+:root{
+  --paper:#f3e9d2;
+  --paper-2:#e9dcc0;
+  --ink:#2b2b2b;
+  --ink-soft:#4a453d;
+  --cinnabar:#b8402c;
+  --gold:#c9a24b;
+  --gold-light:#e8cf8a;
+  --jade:#6f8e7d;
+  --line:rgba(43,43,43,.18);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  font-family:"STKaiti","KaiTi","Kaiti SC","楷体",serif;
+  background:var(--paper);
+  color:var(--ink);
+  overflow:hidden;
+  position:relative;
+}
+/* 宣纸纹理 */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
+  background-image:
+    radial-gradient(circle at 20% 30%,rgba(120,100,60,.05) 0,transparent 40%),
+    radial-gradient(circle at 80% 70%,rgba(120,100,60,.05) 0,transparent 45%),
+    repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(90,70,40,.02) 4px);
+  mix-blend-mode:multiply;
+}
+
+/* ============ 场景容器 ============ */
+.scene{
+  position:absolute;inset:0;
+  display:none;flex-direction:column;
+  padding:22px 40px 26px;
+}
+.scene.active{display:flex;animation:sceneIn .6s ease both;}
+@keyframes sceneIn{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+
+/* ============ 顶部 HUD ============ */
+.hud{
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:2px solid var(--ink);padding-bottom:10px;
+  position:relative;z-index:5;
+}
+.hud-left{display:flex;align-items:center;gap:14px;}
+.brand-seal{
+  width:42px;height:42px;background:var(--cinnabar);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;line-height:1.05;text-align:center;border-radius:3px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.25);letter-spacing:1px;
+}
+.brand-title{font-size:19px;font-weight:bold;letter-spacing:3px;}
+.brand-sub{font-size:11px;color:var(--ink-soft);letter-spacing:4px;margin-top:2px;}
+.hud-right{display:flex;align-items:center;gap:26px;font-size:13px;letter-spacing:1px;}
+.hud-stat{display:flex;align-items:center;gap:7px;}
+.hud-stat b{font-size:16px;color:var(--cinnabar);}
+.bar{width:150px;height:9px;border:1.5px solid var(--ink);border-radius:5px;overflow:hidden;background:#fff8e8;}
+.bar>i{display:block;height:100%;width:8%;background:linear-gradient(90deg,var(--jade),var(--gold));transition:width .5s;}
+
+/* ============ 封面：背景山水 ============ */
+.mountains{position:absolute;left:0;right:0;bottom:0;height:58%;z-index:0;opacity:.9;pointer-events:none;}
+.mountains svg{width:100%;height:100%;}
+.cloud{position:absolute;z-index:1;opacity:.5;pointer-events:none;white-space:nowrap;color:#fff;font-size:60px;filter:blur(1px);}
+.c1{top:24%;left:-30%;animation:drift 34s linear infinite;}
+.c2{top:40%;left:-60%;animation:drift 48s linear infinite;opacity:.35;font-size:90px;}
+@keyframes drift{from{transform:translateX(0);}to{transform:translateX(200vw);}}
+.petal{position:absolute;top:-20px;z-index:2;pointer-events:none;opacity:.75;}
+
+/* ============ 封面主体 ============ */
+.cover-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;z-index:3;}
+.title-wrap{text-align:center;margin-top:-6%;}
+.title-main{display:flex;gap:.12em;justify-content:center;flex-wrap:wrap;}
+.title-main span{
+  display:inline-block;font-size:clamp(46px,8vw,104px);line-height:1;font-weight:bold;
+  color:var(--gold);
+  text-shadow:2px 3px 0 var(--ink),4px 6px 0 rgba(184,64,44,.35),0 0 22px rgba(201,162,75,.5);
+  -webkit-text-stroke:1px var(--ink);
+  animation:float 4s ease-in-out infinite;
+}
+.title-main span:nth-child(2n){animation-delay:.4s;}
+.title-main span:nth-child(3n){animation-delay:.8s;}
+.title-sub{display:flex;gap:.5em;justify-content:center;margin-top:16px;}
+.title-sub span{
+  font-size:clamp(20px,3.4vw,40px);letter-spacing:.35em;color:var(--ink);
+  text-shadow:1px 2px 0 rgba(255,255,255,.6);
+  animation:float 5s ease-in-out infinite;
+}
+.title-sub span:nth-child(2n){animation-delay:.6s;}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-1deg);}50%{transform:translateY(-14px) rotate(1deg);}}
+
+/* 游戏提示 */
+.start-hint{
+  margin-top:26px;display:inline-flex;align-items:center;gap:10px;
+  padding:9px 26px;border:2px solid var(--ink);background:var(--paper-2);
+  font-size:15px;letter-spacing:3px;cursor:pointer;position:relative;
+  box-shadow:4px 4px 0 var(--ink);transition:transform .15s,box-shadow .15s;
+}
+.start-hint:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--cinnabar);}
+.start-hint::before{content:"▶";color:var(--cinnabar);font-size:12px;}
+
+/* ============ 底部：文人与画作排队 ============ */
+.parade{
+  position:absolute;left:0;right:0;bottom:0;height:250px;z-index:3;
+  display:flex;align-items:flex-end;justify-content:center;gap:6px;
+  padding:0 20px;pointer-events:none;overflow:hidden;
+}
+.parade .unit{
+  display:flex;align-items:flex-end;justify-content:center;
+  animation:bob 3.2s ease-in-out infinite;
+  filter:drop-shadow(0 6px 4px rgba(0,0,0,.18));
+}
+.parade .unit:nth-child(even){animation-delay:.8s;}
+.parade .unit:nth-child(3n){animation-delay:1.6s;}
+@keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);}}
+.parade svg{display:block;}
+
+/* ============ 关卡选择 ============ */
+.section-head{text-align:center;margin:6px 0 18px;position:relative;z-index:4;}
+.section-head h2{font-size:34px;letter-spacing:10px;color:var(--ink);display:inline-block;border-bottom:3px double var(--cinnabar);padding-bottom:6px;}
+.section-head p{font-size:13px;color:var(--ink-soft);letter-spacing:3px;margin-top:8px;}
+.level-grid{
+  flex:1;overflow-y:auto;display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(190px,1fr));
+  gap:18px;padding:4px 10px 30px;position:relative;z-index:4;
+}
+.level-card{
+  background:linear-gradient(160deg,#fff9ea,var(--paper-2));
+  border:2px solid var(--ink);border-radius:4px;
+  padding:16px 14px 14px;cursor:pointer;position:relative;overflow:hidden;
+  box-shadow:4px 4px 0 rgba(43,43,43,.85);transition:transform .2s,box-shadow .2s;
+  min-height:170px;display:flex;flex-direction:column;
+}
+.level-card:hover{transform:translateY(-6px) rotate(-1deg);box-shadow:7px 9px 0 var(--cinnabar);}
+.level-card.locked{filter:grayscale(.7);opacity:.6;cursor:not-allowed;}
+.level-card.locked:hover{transform:none;box-shadow:4px 4px 0 rgba(43,43,43,.85);}
+.lv-no{font-size:12px;color:var(--cinnabar);letter-spacing:2px;font-weight:bold;}
+.lv-type{position:absolute;top:12px;right:12px;font-size:11px;padding:2px 8px;border:1px solid var(--jade);color:var(--jade);border-radius:10px;}
+.lv-title{font-size:22px;font-weight:bold;margin:12px 0 6px;letter-spacing:2px;}
+.lv-meta{font-size:12px;color:var(--ink-soft);line-height:1.7;}
+.lv-desc{font-size:12px;color:var(--ink-soft);margin-top:8px;line-height:1.6;flex:1;}
+.lv-enter{margin-top:10px;text-align:right;font-size:12px;color:var(--cinnabar);letter-spacing:2px;}
+.lock-mark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px;color:var(--ink);opacity:.35;}
+
+/* ============ 关卡详情 ============ */
+.detail-layout{flex:1;display:flex;gap:30px;align-items:center;justify-content:center;position:relative;z-index:4;padding-bottom:20px;}
+.detail-art{width:min(38vw,340px);flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.detail-art svg{width:100%;filter:drop-shadow(6px 8px 5px rgba(0,0,0,.2));}
+.detail-info{max-width:540px;}
+.detail-tag{display:inline-block;font-size:12px;padding:3px 12px;border:1px solid var(--cinnabar);color:var(--cinnabar);border-radius:12px;letter-spacing:2px;}
+.detail-info h2{font-size:44px;letter-spacing:6px;margin:14px 0 6px;color:var(--ink);text-shadow:2px 2px 0 var(--gold-light);}
+.detail-author{font-size:16px;color:var(--jade);letter-spacing:2px;margin-bottom:18px;}
+.detail-info p{font-size:15px;line-height:2;color:var(--ink-soft);text-indent:2em;margin-bottom:12px;}
+.detail-facts{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0;}
+.fact{border:1px solid var(--line);padding:8px 14px;font-size:13px;background:rgba(255,255,255,.35);}
+.fact b{color:var(--cinnabar);}
+.detail-btns{display:flex;gap:14px;margin-top:22px;}
+.btn{
+  padding:10px 24px;border:2px solid var(--ink);background:var(--paper-2);
+  font-family:inherit;font-size:14px;letter-spacing:2px;cursor:pointer;
+  box-shadow:3px 3px 0 var(--ink);transition:transform .15s,box-shadow .15s;
+}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--cinnabar);}
+.btn.primary{background:var(--cinnabar);color:#fff;border-color:var(--ink);}
+
+/* 底部导航 */
+.bottom-nav{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--ink-soft);letter-spacing:2px;position:relative;z-index:5;border-top:1px solid var(--line);padding-top:8px;}
+.nav-link{cursor:pointer;border-bottom:1px solid var(--ink-soft);padding-bottom:1px;}
+.nav-link:hover{color:var(--cinnabar);border-color:var(--cinnabar);}
+
+/* 转场墨滴 */
+.ink-transition{position:fixed;border-radius:50%;background:var(--ink);z-index:99;pointer-events:none;transform:scale(0);transition:transform .55s cubic-bezier(.6,0,.4,1);}
+.ink-transition.go{transform:scale(1);}
+
+/* 滚动条 */
+::-webkit-scrollbar{width:8px;}
+::-webkit-scrollbar-thumb{background:var(--ink-soft);border-radius:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+
+@media (max-width:700px){
+  .scene{padding:14px 18px 18px;}
+  .hud-right{gap:10px;font-size:11px;}
+  .bar{width:80px;}
+  .detail-layout{flex-direction:column;gap:14px;overflow-y:auto;}
+  .detail-art{width:60vw;}
+  .detail-info h2{font-size:32px;}
+  .parade{height:180px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ========== 场景1：封面 ========== -->
+<section class="scene active" id="scene-cover">
+  <div class="hud">
+    <div class="hud-left">
+      <div class="brand-seal">文人<br>画韵</div>
+      <div>
+        <div class="brand-title">中国文人画数字赏析平台</div>
+        <div class="brand-sub">DIGITAL APPRECIATION OF LITERATI PAINTING</div>
+      </div>
+    </div>
+    <div class="hud-right">
+      <div class="hud-stat">赏析进度 <div class="bar"><i id="progressBar"></i></div> <b id="progressText">0/12</b></div>
+      <div class="hud-stat">✦ 雅集币 <b id="coins">0</b></div>
+    </div>
+  </div>
+
+  <div class="mountains">
+    <svg viewBox="0 0 1440 400" preserveAspectRatio="none">
+      <path d="M0 400 L0 300 Q120 210 240 280 Q360 150 480 250 Q600 120 720 230 Q840 170 960 260 Q1080 130 1200 240 Q1320 190 1440 270 L1440 400 Z" fill="#8a9a8c" opacity=".35"/>
+      <path d="M0 400 L0 340 Q160 270 300 330 Q440 230 580 320 Q720 220 860 310 Q1000 250 1140 330 Q1280 260 1440 340 L1440 400 Z" fill="#5f7266" opacity=".45"/>
+      <path d="M0 400 L0 380 Q200 340 400 375 Q600 330 800 372 Q1000 335 1200 375 Q1320 350 1440 378 L1440 400 Z" fill="#3f4f45" opacity=".55"/>
+    </svg>
+  </div>
+  <div class="cloud c1">☁ ☁ ☁</div>
+  <div class="cloud c2">☁ ☁</div>
+
+  <div class="cover-main">
+    <div class="title-wrap">
+      <div class="title-main">
+        <span>中</span><span>国</span><span>文</span><span>人</span><span>画</span>
+      </div>
+      <div class="title-sub">
+        <span>数字赏析平台</span>
+      </div>
+    </div>
+    <div class="start-hint" onclick="go('levels')">进入雅集 · 选择关卡</div>
+  </div>
+
+  <div class="parade" id="parade"></div>
+
+  <div class="bottom-nav">
+    <span>卷一 · 墨起</span>
+    <span class="nav-link" onclick="go('levels')">开始赏析 →</span>
+    <span>数字人文 · 文化传承</span>
+  </div>
+</section>
+
+<!-- ========== 场景2：关卡选择 ========== -->
+<section class="scene" id="scene-levels">
+  <div class="hud">
+    <div class="hud-left">
+      <div class="brand-seal">关卡<br>地图</div>
+      <div>
+        <div class="brand-title">雅集 · 关卡地图</div>
+        <div class="brand-sub">选择一幅作品，开启赏析之旅</div>
+      </div>
+    </div>
+    <div class="hud-right">
+      <div class="hud-stat">已通关 <b id="cleared2">0</b>/12</div>
+      <div class="hud-stat">✦ <b id="coins2">0</b></div>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <h2>十 二 关 · 画 中 行</h2>
+    <p>名画 · 文人 · 朝代脉络　｜　点击卡面进入关卡</p>
+  </div>
+  <div class="level-grid" id="levelGrid"></div>
+
+  <div class="bottom-nav">
+    <span class="nav-link" onclick="go('cover')">← 返回封面</span>
+    <span>每关 +10 雅集币</span>
+  </div>
+</section>
+
+<!-- ========== 场景3：关卡详情 ========== -->
+<section class="scene" id="scene-detail">
+  <div class="hud">
+    <div class="hud-left">
+      <div class="brand-seal">赏析<br>关卡</div>
+      <div>
+        <div class="brand-title" id="detailHudTitle">作品赏析</div>
+        <div class="brand-sub" id="detailHudSub">APPRECIATION</div>
+      </div>
+    </div>
+    <div class="hud-right">
+      <div class="hud-stat">✦ <b id="coins3">0</b></div>
+    </div>
+  </div>
+
+  <div class="detail-layout">
+    <div class="detail-art" id="detailArt"></div>
+    <div class="detail-info">
+      <span class="detail-tag" id="detailTag">名画赏析</span>
+      <h2 id="detailTitle">清明上河图</h2>
+      <div class="detail-author" id="detailAuthor">北宋 · 张择端</div>
+      <p id="detailDesc1"></p>
+      <p id="detailDesc2"></p>
+      <div class="detail-facts" id="detailFacts"></div>
+      <div class="detail-btns">
+        <button class="btn primary" onclick="clearLevel(this)">完成赏析 · 领取雅集币</button>
+        <button class="btn" onclick="go('levels')">返回关卡地图</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <span class="nav-link" onclick="go('levels')">← 关卡地图</span>
+    <span id="detailFoot">赏析模式</span>
+  </div>
+</section>
+
+<script>
+/* ============ 关卡数据 ============ */
+const LEVELS = [
+  {type:"名画赏析",title:"清明上河图",author:"北宋 · 张择端",dynasty:"北宋",year:"约1100年",
+   desc1:"《清明上河图》以长卷形式，生动记录了北宋都城汴京的城市面貌与当时社会各阶层的生活状况，是中国古代风俗画的巅峰之作。",
+   desc2:"全图构图疏密有致，人物、舟船、桥梁、店铺错落其间，被誉为“中华第一神品”，也是研究宋代社会的重要图像史料。",
+   facts:["画种：风俗长卷","形式：绢本设色","藏地：故宫博物院"],color:"#8a9a6b"},
+  {type:"名画赏析",title:"富春山居图",author:"元 · 黄公望",dynasty:"元",year:"1350年",
+   desc1:"《富春山居图》是元代画家黄公望晚年的代表作，以浙江富春江为背景，描绘山川平远、林木苍秀的江南景致。",
+   desc2:"全图用墨淡雅，山石皴法洒脱，被誉为“画中之兰亭”，对后世文人山水画影响深远。",
+   facts:["画种：文人山水","形式：纸本水墨","特点：平淡天真"],color:"#7f9a8e"},
+  {type:"名画赏析",title:"千里江山图",author:"北宋 · 王希孟",dynasty:"北宋",year:"1113年",
+   desc1:"《千里江山图》是十八岁画家王希孟的唯一传世作品，以青绿设色描绘连绵山峦与浩渺江湖，气势恢宏。",
+   desc2:"全卷构图宏大，设色瑰丽，将青绿山水推向巅峰，是中国十大传世名画之一。",
+   facts:["画种：青绿山水","形式：绢本设色","长度：近12米"],color:"#6f9479"},
+  {type:"名画赏析",title:"溪山行旅图",author:"北宋 · 范宽",dynasty:"北宋",year:"约1000年",
+   desc1:"《溪山行旅图》以雄浑的巨碑式构图著称，主峰巍峨耸立，占据画面三分之二，给人以强烈的视觉震撼。",
+   desc2:"范宽用“雨点皴”表现山石质感，兼具北方山水的雄强与写实精神，被尊为北宋山水典范。",
+   facts:["画种：全景山水","形式：绢本水墨","技法：雨点皴"],color:"#7a8b7f"},
+  {type:"名画赏析",title:"墨梅图",author:"元 · 王冕",dynasty:"元",year:"约1340年",
+   desc1:"《墨梅图》以水墨绘梅花，枝干挺劲，花朵疏朗，不假丹青而自有清气。",
+   desc2:"画上题诗“不要人夸好颜色，只留清气满乾坤”，将文人画“诗书画印”一体的精神体现得淋漓尽致。",
+   facts:["画种：文人花鸟","形式：纸本水墨","精神：清气满乾坤"],color:"#9a8b7a"},
+  {type:"文人介绍",title:"苏 轼",author:"北宋 · 文学家、书画家",dynasty:"北宋",year:"1037—1101",
+   desc1:"苏轼是北宋中期文坛领袖，诗、词、文、书、画皆精，主张“诗画本一律，天工与清新”。",
+   desc2:"他提倡文人画理论，强调画作应寄托胸臆、抒发情感，对后世文人画的发展影响深远。",
+   facts:["身份：唐宋八大家之一","号：东坡居士","主张：诗画一律"],color:"#8a8f7a"},
+  {type:"文人介绍",title:"王 维",author:"唐 · 诗人、画家",dynasty:"唐",year:"701—761",
+   desc1:"王维被后世尊为文人画之祖，以山水田园诗画著称，主张“画中有诗，诗中有画”。",
+   desc2:"其水墨山水清淡自然，追求意境与禅意，奠定了文人画“以淡为宗”的审美基调。",
+   facts:["称号：诗佛","画风：水墨淡彩","理念：诗中有画"],color:"#7f948a"},
+  {type:"文人介绍",title:"唐 寅",author:"明 · 书画家",dynasty:"明",year:"1470—1524",
+   desc1:"唐寅字伯虎，吴门画派代表人物，山水、人物、花鸟无所不精，才情横溢。",
+   desc2:"其作品兼具文人雅趣与市井气息，笔墨潇洒，题跋风趣，深受后世喜爱。",
+   facts:["称号：江南第一才子","流派：吴门画派","擅长：山水人物"],color:"#9a8f7f"},
+  {type:"文人介绍",title:"八大山人",author:"清 · 画家",dynasty:"清",year:"1626—1705",
+   desc1:"八大山人朱耷为明宗室遗民，其画笔墨简练孤傲，常以白眼向鱼的禽鸟寄托亡国之痛。",
+   desc2:"画面大量留白，构图奇崛，将文人画的写意精神推向极致，影响近现代画坛深远。",
+   facts:["身份：明宗室遗民","画风：简笔写意","特点：墨点无多泪点多"],color:"#7a808c"},
+  {type:"朝代脉络",title:"唐 · 画中有诗",author:"文人画的源头",dynasty:"唐",year:"618—907",
+   desc1:"唐代王维、郑虔等人以诗入画，水墨山水初具雏形，文人画的精神内核开始孕育。",
+   desc2:"这一时期的绘画由工笔重彩逐渐向水墨写意过渡，为后世文人画奠定了理论与审美基础。",
+   facts:["关键词：诗画同源","代表：王维","画风：水墨初兴"],color:"#9a907a"},
+  {type:"朝代脉络",title:"宋 · 格物致知",author:"文人画的成熟",dynasty:"宋",year:"960—1279",
+   desc1:"宋代文人画趋于成熟，苏轼、米芾等提出系统的文人画理论，强调“逸笔草草，不求形似”。",
+   desc2:"山水画在宋代达到高峰，既有范宽的雄浑，也有郭熙的平远，格物精神与诗意并存。",
+   facts:["关键词：格物与写意","代表：苏轼、米芾","成就：山水高峰"],color:"#7f9a86"},
+  {type:"朝代脉络",title:"元明清 · 写意风流",author:"文人画的鼎盛",dynasty:"元—清",year:"1271—1912",
+   desc1:"元四家、明吴门画派、清四僧与扬州画派相继崛起，文人画成为画坛主流，诗书画印融为一体。",
+   desc2:"各家各派争奇斗艳，写意精神不断深化，留下无数传世佳作，构筑起中国绘画的辉煌篇章。",
+   facts:["关键词：诗书画印","代表：元四家、四僧","影响：近现代画坛"],color:"#8a8a7d"}
+];
+
+/* ============ 状态 ============ */
+let state={coins:0,cleared:new Set(),current:0};
+
+/* ============ SVG 生成 ============ */
+function scholarSVG(robe,pose,scale){
+  const s=scale||1;
+  let arms='';
+  if(pose==='scroll') arms=`<rect x="16" y="96" width="34" height="9" rx="4" fill="#e8dcc0" stroke="#8b6f47" stroke-width="1.5"/><circle cx="16" cy="100.5" r="5" fill="#c9a24b"/><circle cx="50" cy="100.5" r="5" fill="#c9a24b"/>`;
+  else if(pose==='fan') arms=`<path d="M46 104 Q64 78 82 104 Q64 96 46 104 Z" fill="#e8dcc0" stroke="#b8402c" stroke-width="1.5"/><line x1="64" y1="100" x2="64" y2="120" stroke="#8b6f47" stroke-width="3"/>`;
+  else if(pose==='point') arms=`<path d="M78 100 L96 84" stroke="${robe}" stroke-width="9" stroke-linecap="round"/>`;
+  else arms=`<path d="M20 106 L16 130 M84 106 L88 130" stroke="${robe}" stroke-width="9" stroke-linecap="round"/>`;
+  return `<svg width="${52*s}" height="${150*s}" viewBox="0 0 100 160">
+    <ellipse cx="50" cy="152" rx="34" ry="5" fill="rgba(0,0,0,.12)"/>
+    <path d="M50 54 Q26 68 22 150 L78 150 Q74 68 50 54 Z" fill="${robe}" stroke="#2b2b2b" stroke-width="1.5"/>
+    <path d="M50 54 L50 150" stroke="#f3e9d2" stroke-width="1.5" opacity=".6"/>
+    <path d="M38 60 Q50 78 62 60" stroke="#f3e9d2" stroke-width="1.5" fill="none" opacity=".5"/>
+    <rect x="30" y="104" width="40" height="6" fill="#8b6f47" opacity=".85"/>
+    ${arms}
+    <circle cx="50" cy="34" r="16" fill="#e6cba6" stroke="#2b2b2b" stroke-width="1.2"/>
+    <path d="M38 34 q5 -4 10 0 M52 34 q5 -4 10 0" stroke="#2b2b2b" stroke-width="1.4" fill="none"/>
+    <path d="M46 44 q4 8 8 0" stroke="#2b2b2b" stroke-width="1.3" fill="none"/>
+    <ellipse cx="50" cy="19" rx="14" ry="5" fill="#3a3a3a"/>
+    <path d="M40 18 Q50 6 60 18 Z" fill="#3a3a3a"/>
+    <rect x="36" y="17" width="28" height="3" fill="#2b2b2b"/>
+  </svg>`;
+}
+function paintingSVG(color,scale){
+  const s=scale||1;
+  return `<svg width="${58*s}" height="${130*s}" viewBox="0 0 70 160">
+    <line x1="35" y1="2" x2="35" y2="14" stroke="#8b6f47" stroke-width="1.5"/>
+    <rect x="8" y="14" width="54" height="6" rx="3" fill="#6b4f2a"/>
+    <rect x="12" y="20" width="46" height="120" fill="#efe4c8" stroke="#2b2b2b" stroke-width="1"/>
+    <path d="M12 110 Q25 78 38 104 Q50 82 58 100 L58 140 L12 140 Z" fill="${color}" opacity=".75"/>
+    <path d="M12 128 Q28 108 44 126 Q52 116 58 124 L58 140 L12 140 Z" fill="#4f5f54" opacity=".7"/>
+    <path d="M18 60 q6 -14 12 0 q-6 6 -12 0" fill="#8a9a8c" opacity=".5"/>
+    <circle cx="48" cy="46" r="7" fill="#b8402c" opacity=".7"/>
+    <line x1="44" y1="56" x2="50" y2="80" stroke="#2b2b2b" stroke-width="1" opacity=".4"/>
+    <rect x="6" y="140" width="58" height="7" rx="3" fill="#6b4f2a"/>
+  </svg>`;
+}
+function bigArtSVG(level){
+  return `<svg viewBox="0 0 120 240" xmlns="http://www.w3.org/2000/svg">
+    <rect x="14" y="18" width="92" height="204" fill="#efe4c8" stroke="#2b2b2b" stroke-width="2"/>
+    <rect x="10" y="12" width="100" height="8" rx="4" fill="#6b4f2a"/>
+    <rect x="8" y="222" width="104" height="10" rx="4" fill="#6b4f2a"/>
+    <line x1="60" y1="2" x2="60" y2="12" stroke="#8b6f47" stroke-width="2"/>
+    <path d="M14 170 Q36 118 58 160 Q80 120 106 158 L106 210 L14 210 Z" fill="${level.color}" opacity=".8"/>
+    <path d="M14 190 Q40 158 66 188 Q88 166 106 186 L106 216 L14 216 Z" fill="#405247" opacity=".85"/>
+    <path d="M24 96 q10 -26 20 0 q-10 12 -20 0" fill="#8a9a8c" opacity=".55"/>
+    <path d="M62 72 q12 -30 24 0 q-12 14 -24 0" fill="#8a9a8c" opacity=".45"/>
+    <circle cx="86" cy="52" r="12" fill="#b8402c" opacity=".75"/>
+    <line x1="78" y1="68" x2="84" y2="110" stroke="#2b2b2b" stroke-width="1.4" opacity=".5"/>
+    <rect x="22" y="26" width="12" height="12" fill="#b8402c" opacity=".85"/>
+    <text x="28" y="36" font-size="9" fill="#fff" text-anchor="middle" font-family="serif">印</text>
+  </svg>`;
+}
+
+/* ============ 初始化封面队列 ============ */
+function buildParade(){
+  const box=document.getElementById('parade');
+  const robes=['#4a5a52','#6b6353','#5a4f47','#6a5a48','#4f5a63','#63534a','#556052','#6b5d4a','#4a5650','#5f5347','#54604f','#6a6152'];
+  const poses=['scroll','fan','back','point'];
+  let html='';
+  // 文人 + 画作 交替站立
+  for(let i=0;i<12;i++){
+    html+=`<div class="unit">${scholarSVG(robes[i],poses[i%4],1.02)}</div>`;
+    if(i%2===0) html+=`<div class="unit">${paintingSVG(LEVELS[i].color,.98)}</div>`;
+  }
+  box.innerHTML=html;
+}
+
+/* ============ 花瓣粒子 ============ */
+function buildPetals(){
+  for(let i=0;i<18;i++){
+    const p=document.createElement('div');
+    p.className='petal';
+    p.textContent='✿';
+    p.style.left=Math.random()*100+'vw';
+    p.style.fontSize=(10+Math.random()*12)+'px';
+    p.style.color=Math.random()>.5?'#d98b8b':'#e0b0a0';
+    p.style.animation=`fall ${7+Math.random()*8}s linear ${Math.random()*6}s infinite`;
+    document.body.appendChild(p);
+  }
+  const st=document.createElement('style');
+  st.textContent='@keyframes fall{0%{transform:translateY(-20px) rotate(0);opacity:0}10%{opacity:.8}100%{transform:translateY(105vh) rotate(360deg);opacity:0}}';
+  document.head.appendChild(st);
+}
+
+/* ============ 渲染关卡 ============ */
+function renderLevels(){
+  const grid=document.getElementById('levelGrid');
+  grid.innerHTML=LEVELS.map((lv,i)=>{
+    return `<div class="level-card" onclick="openLevel(${i})">
+      <span class="lv-no">第 ${String(i+1).padStart(2,'0')} 关</span>
+      <span class="lv-type">${lv.type}</span>
+      <div class="lv-title">${lv.title}</div>
+      <div class="lv-meta">${lv.author}</div>
+      <div class="lv-desc">${lv.desc1.slice(0,42)}…</div>
+      <div class="lv-enter">${state.cleared.has(i)?'✓ 已赏析 · 重看':'进入关卡 →'}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('cleared2').textContent=state.cleared.size;
+  document.getElementById('coins2').textContent=state.coins;
+  updateHUD();
+}
+
+/* ============ 打开关卡 ============ */
+function openLevel(i){
+  state.current=i;
+  const lv=LEVELS[i];
+  document.getElementById('detailTag').textContent=lv.type;
+  document.getElementById('detailTitle').textContent=lv.title;
+  document.getElementById('detailAuthor').textContent=lv.author;
+  document.getElementById('detailDesc1').textContent=lv.desc1;
+  document.getElementById('detailDesc2').textContent=lv.desc2;
+  document.getElementById('detailHudTitle').textContent=lv.title+' · 赏析';
+  document.getElementById('detailHudSub').textContent=lv.type.toUpperCase();
+  document.getElementById('detailFoot').textContent=lv.dynasty+' · '+lv.year;
+  document.getElementById('detailFacts').innerHTML=lv.facts.map(f=>{
+    const [k,v]=f.split('：');return `<div class="fact">${k}：<b>${v||''}</b></div>`;
+  }).join('');
+  document.getElementById('detailArt').innerHTML=bigArtSVG(lv);
+  go('detail');
+}
+
+/* ============ 完成关卡 ============ */
+function clearLevel(btn){
+  state.cleared.add(state.current);
+  state.coins+=10;
+  updateHUD();
+  document.getElementById('coins3').textContent=state.coins;
+  document.getElementById('cleared2').textContent=state.cleared.size;
+  btn.textContent='✓ 赏析完成 · +10 雅集币';
+  btn.style.background='var(--jade)';
+  setTimeout(()=>{btn.textContent='完成赏析 · 领取雅集币';btn.style.background='';},1600);
+}
+
+/* ============ HUD 更新 ============ */
+function updateHUD(){
+  const n=state.cleared.size;
+  document.getElementById('progressText').textContent=n+'/12';
+  document.getElementById('progressBar').style.width=(n/12*100)+'%';
+  document.getElementById('coins').textContent=state.coins;
+  document.getElementById('coins2').textContent=state.coins;
+  document.getElementById('coins3').textContent=state.coins;
+}
+
+/* ============ 场景切换（墨滴转场） ============ */
+function go(name){
+  const ink=document.createElement('div');
+  ink.className='ink-transition';
+  ink.style.width=ink.style.height='140vmax';
+  ink.style.left='50%';ink.style.top='50%';
+  ink.style.marginLeft=ink.style.marginTop='-70vmax';
+  document.body.appendChild(ink);
+  requestAnimationFrame(()=>ink.classList.add('go'));
+  setTimeout(()=>{
+    document.querySelectorAll('.scene').forEach(s=>s.classList.remove('active'));
+    document.getElementById('scene-'+name).classList.add('active');
+    if(name==='levels') renderLevels();
+    if(name==='detail') document.getElementById('coins3').textContent=state.coins;
+  },480);
+  setTimeout(()=>ink.remove(),1100);
+}
+
+/* ============ 启动 ============ */
+buildParade();
+buildPetals();
+updateHUD();
+</script>
+</body>
+</html>
