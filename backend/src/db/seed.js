@@ -575,7 +575,7 @@ const painters = [
     "intro": "主张“笔墨当随时代”，山水纵横恣肆，著《苦瓜和尚画语录》。",
     "biography": null,
     "reference": "",
-    "img_url": ""
+    "img_url": "/portraits/p56.jpg"
   },
   {
     "hid": 57,
@@ -597,7 +597,7 @@ const painters = [
     "intro": "以诗书画三绝写兰竹石，笔致瘦劲挺拔，代表作《竹石图》。",
     "biography": null,
     "reference": "",
-    "img_url": "/portraits/p58.jpg"
+    "img_url": "/portraits/p58.png"
   },
   {
     "hid": 59,
