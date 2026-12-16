@@ -1,6 +1,9 @@
 @echo off
 chcp 65001 >nul
 title Wenrenhua Studio - Start All Services
+set "ROOT=%~dp0"
+set "NODE_BIN=C:\Users\x1420\.workbuddy\binaries\node\versions\22.23.4-6"
+set "PATH=%NODE_BIN%;%PATH%"
 echo ============================================
 echo   Wenrenhua Studio - Start All Services
 echo ============================================
@@ -11,12 +14,12 @@ start "MySQL80" /MIN "D:\mysql-8.0.46-winx64\bin\mysqld.exe" --defaults-file=D:/
 timeout /t 6 /nobreak >nul
 
 echo [2/3] Starting Backend (port 8080)...
-cd /d "C:\Users\x1420\WorkBuddy\2026-12-09-12-39-54\web-dev\backend"
+cd /d "%ROOT%backend"
 start "Backend" /MIN cmd /c "node src/server.js >> server.log 2>&1"
 timeout /t 4 /nobreak >nul
 
 echo [3/3] Starting Frontend (port 5173)...
-cd /d "C:\Users\x1420\WorkBuddy\2026-12-09-12-39-54\web-dev\frontend"
+cd /d "%ROOT%frontend"
 start "Frontend" /MIN cmd /c "npm run dev >> dev.log 2>&1"
 timeout /t 6 /nobreak >nul
 
@@ -26,6 +29,7 @@ echo   All services started!
 echo   Frontend : http://127.0.0.1:5173
 echo   Backend  : http://127.0.0.1:8080
 echo   MySQL    : 127.0.0.1:3306 (wenrenhua)
+echo   Project  : %ROOT%
 echo ============================================
 echo Keep this window open. Close the 3 service windows to stop.
 pause
