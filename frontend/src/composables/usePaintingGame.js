@@ -86,6 +86,32 @@ export function judgeGrid(playerGrid, cells) {
 }
 
 /**
+ * 学习完成度判分（学作画式关卡专用）：
+ * 不再逐格比对拼豆，而是按“看完演示 + 亲笔练习 + 课前问答”三维打分。
+ *  - 演示观看 60 分：看完 10 步满 60，未看完按已看步数折算
+ *  - 画板练习 25 分：在宣纸画板落过笔即满分
+ *  - 课前问答 15 分：按答对比例折算，跳过问答按 0 计
+ * 返回结构与 judgeGrid 对齐（score/accuracy/stars），复用现有进度与结果展示。
+ */
+export function judgeStudy({ stepsViewed = 0, totalSteps = 10, reachedLast = false, practiced = false, quiz = null }) {
+  const total = totalSteps || 10
+  const viewRatio = reachedLast ? 1 : Math.min(1, stepsViewed / total)
+  const demoScore = Math.round(60 * viewRatio)
+  const practiceScore = practiced ? 25 : 0
+  const quizScore = quiz?.total ? Math.round(15 * (quiz.correct / quiz.total)) : 0
+  const score = demoScore + practiceScore + quizScore
+  return {
+    accuracy: score,
+    score,
+    stars: starsFor(score),
+    correct: stepsViewed,
+    total,
+    wrongCells: [],
+    study: { demoScore, practiceScore, quizScore, stepsViewed, totalSteps: total, reachedLast, practiced }
+  }
+}
+
+/**
  * 图式掌握度诊断：按本关涉及的图式统计对错，找出薄弱笔法。
  * 返回 [{ code, name, total, correct, rate, weak }]，weak=掌握不足(<60%)。
  * 这是"闯关"区别于纯拼豆的核心：判分不止给分，还诊断到具体笔法。

@@ -1,151 +1,94 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { usePaintingGame } from '@/composables/usePaintingGame'
+import { usePaintingGame, judgeStudy } from '@/composables/usePaintingGame'
 import GameResult from '@/components/GameResult.vue'
 import GameQuiz from '@/components/GameQuiz.vue'
-import { quizFor, BRUSH_LESSON } from '@/data/levelQuiz'
+import LevelStudio from '@/components/LevelStudio.vue'
+import { quizFor } from '@/data/levelQuiz'
+import { demoForLid } from '@/data/levelCourseMap'
 
 /**
  * 两段式作画教学 · 关卡页
  * 第一段：趣味知识问答（画家与作品的典故），先懂画再动笔；
- * 第二段：按 target_map 在 9×12 网格上逐格选图式，拼出代表作。
- * 判分与进度由 composable 统一处理，结果交给 GameResult 组件展示。
+ * 第二段：学作画式分步临摹——10 步 SVG 演示 + 逐步讲解 + 宣纸画板练习。
+ * 完成学习后按“演示观看 + 画板练习 + 问答”判分，进度/星级/解锁由 composable 统一处理。
  */
 const route = useRoute()
 const router = useRouter()
 const lid = computed(() => route.params.lid)
 
 const {
-  lesson, cells, gridRows, gridCols, detailLoading, detailError, loadLesson,
-  palette, selectedCode, paint, clearCell, pickedAt, resetGrid, filledCount,
-  lastResult, submit, getProgress, brushLidFor, hintNext, playerGrid
+  lesson, detailLoading, detailError, loadLesson,
+  lastResult, saveResult, getProgress, brushLidFor
 } = usePaintingGame()
 
 const showResult = ref(false)
 const result = ref(null)
-const hint = ref(null) // 当前提示的格子 { row, col, code, name, color, tip, reason }
 
-// 两段式：先问答(quiz)，再临摹(paint)。答完小测才进入临摹，可跳过。
-const phase = ref('quiz') // 'quiz' | 'paint'
+// 两段式：先问答(quiz)，再分步学画(study)。答完小测进入学习，可跳过。
+const phase = ref('quiz') // 'quiz' | 'study'
 const quiz = computed(() => quizFor(lid.value))
 const quizResult = ref(null)
 const quizSkipped = ref(false)
 
+// 学作画式演示数据（关卡 -> 课程映射）
+const demo = computed(() => demoForLid(lid.value))
+
 onMounted(() => loadLesson(lid.value))
 
-// 切换关卡时回到问答段、清空作答与提示
+// 切换关卡时回到问答段、清空作答与结果
 watch(lid, () => {
   phase.value = 'quiz'
   quizResult.value = null
   quizSkipped.value = false
   showResult.value = false
   result.value = null
-  hint.value = null
 })
 
 function onQuizFinish(payload) {
-  // 只记录成绩，停留在成绩页让用户看到反馈，再由按钮进入临摹
+  // 只记录成绩，停留在成绩页让用户看到反馈，再由按钮进入学习
   quizResult.value = payload
 }
 
 function skipQuiz() {
   quizSkipped.value = true
-  phase.value = 'paint'
+  phase.value = 'study'
+}
+
+function toStudy() {
+  phase.value = 'study'
 }
 
 function goQuiz() {
   phase.value = 'quiz'
 }
 
-// 图式绘画学习：取本关调色板对应图式的三步运笔法
-const brushLessonList = computed(() => {
-  const list = []
-  for (const p of currentPalette.value) {
-    if (p.code === 'L') continue
-    const lesson = BRUSH_LESSON[p.code]
-    if (lesson) list.push({ ...p, ...lesson })
-  }
-  return list.slice(0, 4)
-})
-
-// 教学提示：找一格最该修正的，高亮并讲用笔要点；点提示格可直接落笔纠正
-function showHint() {
-  const h = hintNext()
-  if (!h) {
-    hint.value = null
-    return
-  }
-  const tip = codeInfo.value[h.code]?.tip || ''
-  hint.value = { ...h, tip }
-}
-
-function applyHint() {
-  if (!hint.value) return
-  paint(hint.value.row, hint.value.col, hint.value.code)
-  hint.value = null
-}
-
-function isHintCell(r, c) {
-  return hint.value && hint.value.row === r && hint.value.col === c
-}
-
-// 目标格子按 row-col 建索引，渲染网格时直接取
-const targetMap = computed(() => {
-  const map = {}
-  for (const c of cells.value) map[`${c.row_idx}-${c.col_idx}`] = c
-  return map
-})
-
-const flatCells = computed(() => {
-  const out = []
-  for (let r = 0; r < gridRows.value; r++) {
-    for (let c = 0; c < gridCols.value; c++) out.push({ r, c })
-  }
-  return out
-})
-
-const codeInfo = computed(() => {
-  const map = {}
-  for (const p of palette.value) map[p.code] = p
-  return map
-})
-
-const best = computed(() => getProgress(lid.value))
-const currentPalette = computed(() => palette.value.length ? palette.value : lesson.value?.palette || [])
-
-function onCellClick(r, c) {
-  const picked = pickedAt(r, c)
-  // 再次点击已填的相同图式则擦除，方便修改
-  if (picked === selectedCode.value) clearCell(r, c)
-  else paint(r, c)
-}
-
-function onSubmit() {
-  result.value = submit()
-  result.value.quiz = quizResult.value
+/** 学员完成分步学习后判分并保存进度 */
+function onStudyComplete(progressInfo) {
+  const r = judgeStudy({ ...progressInfo, quiz: quizResult.value })
+  r.quiz = quizResult.value || null
+  result.value = r
+  lastResult.value = r
+  if (lesson.value) saveResult(lesson.value.lid, r)
   showResult.value = true
 }
 
 function retry() {
-  resetGrid()
   showResult.value = false
   result.value = null
+  phase.value = 'study'
 }
 
-function goBrush(code) {
-  const blid = brushLidFor(code)
-  router.push({ name: 'BrushAppreciation', query: blid ? { focus: blid } : {} })
-}
-
-function reviewPattern(code) {
-  // 从判分结果里的薄弱图式一键回图式页，带 focus 定位到对应笔法
-  goBrush(code)
+function goBrush() {
+  router.push({ name: 'BrushAppreciation' })
 }
 
 function goList() {
   router.push({ name: 'LevelList' })
 }
+
+const best = computed(() => getProgress(lid.value))
 </script>
 
 <template>
@@ -168,9 +111,9 @@ function goList() {
           @click="goQuiz"
         ><span class="step-no">01</span> 趣味问答 · 懂画</button>
         <button
-          type="button" class="step" :class="{ active: phase === 'paint', done: quizResult?.allRight || quizSkipped }"
-          :disabled="!quizResult && !quizSkipped" @click="phase = 'paint'"
-        ><span class="step-no">02</span> 图式临摹 · 动笔</button>
+          type="button" class="step" :class="{ active: phase === 'study', done: quizResult?.allRight || quizSkipped }"
+          :disabled="!quizResult && !quizSkipped" @click="toStudy"
+        ><span class="step-no">02</span> 分步学画 · 动笔</button>
       </div>
 
       <!-- 第一段：趣味知识问答 -->
@@ -178,121 +121,20 @@ function goList() {
         <GameQuiz :quiz="quiz" :lid="lid" @finish="onQuizFinish">
           <template #after>
             <div class="quiz-actions">
-              <button type="button" class="btn primary" @click="phase = 'paint'">带着理解去临摹 →</button>
+              <button type="button" class="btn primary" @click="toStudy">带着理解去学画 →</button>
               <button type="button" class="btn ghost" @click="goQuiz">再做一次</button>
             </div>
           </template>
         </GameQuiz>
         <div class="skip-line">
-          <button type="button" class="skip-btn" @click="skipQuiz">已了解典故，直接开始临摹 →</button>
+          <button type="button" class="skip-btn" @click="skipQuiz">已了解典故，直接开始学画 →</button>
         </div>
       </section>
 
-      <!-- 第二段：图式临摹 -->
-      <div v-else class="workspace">
-      <!-- 左：关卡信息 + 目标图 -->
-      <aside class="info-col">
-        <div class="lesson-head">
-          <span class="lv-no">第 {{ lid }} 关</span>
-          <h1>{{ lesson.title }}</h1>
-          <p class="master">{{ lesson.dynasty }} · {{ lesson.painter }}</p>
-        </div>
-        <p class="intro-text">{{ lesson.intro }}</p>
-
-        <!-- 本关用到的图式，一行一种，点到图式页看详细画法 -->
-        <div class="teach-card">
-          <h3>本关用到的图式 <small>点「学」看画法</small></h3>
-          <div v-for="p in brushLessonList" :key="p.code" class="teach-item">
-            <i class="teach-chip" :style="{ background: p.color }"></i>
-            <span class="teach-body">
-              <b>{{ p.name }}</b>
-              <em class="teach-note">{{ p.note }}</em>
-            </span>
-            <button type="button" class="teach-go" :title="`在图式页学习${p.name}的画法`" @click="goBrush(p.code)">学</button>
-          </div>
-        </div>
-
-        <div class="target-card">
-          <h3>目标图（{{ gridRows }}×{{ gridCols }}）</h3>
-          <div class="target-grid" :style="{ gridTemplateColumns: `repeat(${gridCols}, 1fr)` }">
-            <i
-              v-for="cell in cells" :key="cell.id"
-              class="t-cell"
-              :style="{ background: codeInfo[cell.pattern_code]?.color || '#fff' }"
-              :title="`${cell.pattern_name}`"
-            ></i>
-          </div>
-          <p class="target-tip">按目标格子选对应图式，留白格保持空白</p>
-        </div>
-
-        <div class="progress-line">已落笔 <b>{{ filledCount }}</b> / {{ cells.length }} 格</div>
-      </aside>
-
-      <!-- 中：玩家拼豆网格 -->
-      <section class="board-col">
-        <h2 class="section-title">我的画板</h2>
-        <div class="board-wrap">
-          <div class="board" :style="{ gridTemplateColumns: `repeat(${gridCols}, 1fr)` }">
-            <button
-              v-for="cell in flatCells" :key="`${cell.r}-${cell.c}`"
-              type="button"
-              class="cell"
-              :class="{ filled: !!pickedAt(cell.r, cell.c), 'is-hint': isHintCell(cell.r, cell.c) }"
-              :style="{ background: codeInfo[pickedAt(cell.r, cell.c)]?.color || 'var(--color-paper)' }"
-              :title="codeInfo[pickedAt(cell.r, cell.c)]?.name || '空格'"
-              @click="onCellClick(cell.r, cell.c)"
-            >
-              <span class="cell-code">{{ pickedAt(cell.r, cell.c) || '' }}</span>
-            </button>
-          </div>
-        </div>
-        <!-- 提示条：定位一个待修正格并讲用笔要点 -->
-        <div v-if="hint" class="hint-box">
-          <span class="hint-dot" :style="{ background: hint.color }"></span>
-          <span class="hint-text">
-            <b>第 {{ hint.row + 1 }} 行 · 第 {{ hint.col + 1 }} 列</b> 宜用「{{ hint.name }}」
-            <em v-if="hint.tip">{{ hint.tip }}</em>
-          </span>
-          <button type="button" class="hint-apply" @click="applyHint">按提示落笔</button>
-          <button type="button" class="hint-close" @click="hint = null" aria-label="关闭提示">✕</button>
-        </div>
-
-        <div class="board-actions">
-          <button type="button" class="btn ghost" @click="showHint">提示一格</button>
-          <button type="button" class="btn ghost" @click="resetGrid">清空画板</button>
-          <button type="button" class="btn primary" :disabled="!filledCount" @click="onSubmit">提交判分</button>
-        </div>
+      <!-- 第二段：学作画式分步临摹 -->
+      <section v-else class="phase-study">
+        <LevelStudio :demo="demo" :lesson="lesson" @complete="onStudyComplete" />
       </section>
-
-      <!-- 右：调色板 -->
-      <aside class="palette-col">
-        <h2 class="section-title">笔墨图式</h2>
-        <p class="palette-hint">选一种，再点画板格子落笔</p>
-        <div class="swatch-list">
-          <button
-            v-for="p in currentPalette" :key="p.code"
-            type="button"
-            class="swatch-item"
-            :class="{ active: selectedCode === p.code }"
-            @click="selectedCode = p.code"
-          >
-            <i class="chip" :style="{ background: p.color }"></i>
-            <span class="swatch-meta">
-              <b>{{ p.code }} · {{ p.name }}</b>
-              <em>{{ p.tip }}</em>
-            </span>
-          </button>
-        </div>
-        <button
-          v-if="brushLidFor(selectedCode)"
-          type="button"
-          class="link-btn"
-          @click="goBrush(selectedCode)"
-        >
-          在当前图式页深入学习 →
-        </button>
-      </aside>
-      </div>
     </div>
 
     <!-- 判分结果 -->
@@ -300,13 +142,9 @@ function goList() {
       v-if="showResult"
       :result="result"
       :lesson="lesson"
-      :player-grid="playerGrid"
-      :cells="cells"
-      :palette="currentPalette"
       @retry="retry"
       @list="goList"
-      @brush="goBrush(currentPalette[0]?.code)"
-      @review="reviewPattern"
+      @brush="goBrush"
     />
   </div>
 </template>
@@ -319,26 +157,6 @@ function goList() {
 .hint { text-align: center; padding: 60px; color: var(--color-muted); }
 .hint.error { color: var(--color-danger); }
 
-.workspace { display: grid; grid-template-columns: 260px minmax(0, 1fr) 260px; gap: 24px; align-items: start; }
-.info-col, .palette-col { background: var(--color-card); border: 1px solid var(--color-line); border-radius: var(--radius-md); padding: 18px; }
-.lesson-head .lv-no { font-size: 12px; color: var(--color-accent); }
-.lesson-head h1 { font-family: var(--font-serif); font-size: 22px; margin: 4px 0; }
-.master { margin: 0 0 12px; font-size: 12px; color: var(--color-muted); }
-.intro-text { font-size: 13px; line-height: 1.7; color: var(--color-ink-light); margin: 0 0 16px; }
-
-.teach-card { background: #faf6ee; border: 1px solid #e7dcc4; border-radius: var(--radius-sm); padding: 12px; margin-bottom: 16px; }
-.teach-card h3 { margin: 0 0 10px; font-size: 13px; font-family: var(--font-serif); color: var(--color-ink); }
-.teach-card h3 small { font-weight: 400; font-size: 11px; color: var(--color-muted); margin-left: 4px; }
-.teach-item { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
-.teach-item:last-child { margin-bottom: 0; }
-.teach-chip { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.15); flex: 0 0 auto; margin-top: 2px; }
-.teach-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.teach-item b { font-size: 12px; }
-.teach-note { font-size: 11px; color: var(--color-muted); font-style: normal; line-height: 1.4; }
-.teach-go { margin-left: auto; flex: 0 0 auto; border: 1px solid var(--color-accent); background: var(--color-card); color: var(--color-accent); border-radius: var(--radius-sm); font-size: 11px; padding: 2px 8px; cursor: pointer; }
-.teach-go:hover { background: var(--color-accent); color: #fff; }
-
-/* 两段式：步骤条 + 问答阶段 */
 .steps { display: flex; gap: 10px; justify-content: center; margin: 4px 0 20px; }
 .step { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--color-line); background: var(--color-card); color: var(--color-muted); border-radius: 999px; padding: 8px 18px; font-size: 13px; font-family: var(--font-serif); cursor: pointer; }
 .step:disabled { opacity: .5; cursor: not-allowed; }
@@ -353,51 +171,4 @@ function goList() {
 .skip-line { text-align: center; margin-top: 14px; }
 .skip-btn { border: 0; background: transparent; color: var(--color-muted); font-size: 12px; cursor: pointer; text-decoration: underline; }
 .skip-btn:hover { color: var(--color-accent); }
-
-.target-card { border-top: 1px dashed var(--color-line); padding-top: 14px; }
-.target-card h3 { font-size: 13px; margin: 0 0 8px; color: var(--color-ink-light); }
-.target-grid { display: grid; gap: 1px; background: #ddd; padding: 1px; border-radius: 3px; overflow: hidden; }
-.t-cell { aspect-ratio: 1; border: 1px solid rgba(0,0,0,.08); }
-.target-tip { font-size: 11px; color: var(--color-muted); margin: 8px 0 0; line-height: 1.5; }
-.progress-line { margin-top: 14px; font-size: 13px; color: var(--color-ink-light); }
-.progress-line b { color: var(--color-accent); font-size: 16px; }
-
-.board-col { background: var(--color-card); border: 1px solid var(--color-line); border-radius: var(--radius-md); padding: 18px; }
-.section-title { font-family: var(--font-serif); font-size: 16px; margin: 0 0 12px; }
-.board-wrap { background: var(--color-paper); padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--color-line); }
-.board { display: grid; gap: 2px; max-width: 520px; margin: 0 auto; }
-.cell { aspect-ratio: 1; border: 1px solid rgba(0,0,0,.1); border-radius: 2px; cursor: pointer; position: relative; transition: transform .08s; }
-.cell:hover { transform: scale(1.12); z-index: 2; box-shadow: 0 0 0 2px var(--color-accent); }
-.cell.is-hint { z-index: 3; box-shadow: 0 0 0 2px var(--color-danger); animation: hintPulse 1.1s ease-in-out infinite; }
-@keyframes hintPulse { 0%,100% { box-shadow: 0 0 0 2px var(--color-danger); } 50% { box-shadow: 0 0 0 4px rgba(190,60,60,.35); } }
-.cell-code { font-size: 10px; color: rgba(0,0,0,.35); font-weight: 700; }
-.cell.filled .cell-code { color: rgba(255,255,255,.85); text-shadow: 0 1px 2px rgba(0,0,0,.4); }
-.board-actions { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
-.btn { border-radius: var(--radius-sm); padding: 9px 20px; font-size: 14px; cursor: pointer; border: 1px solid var(--color-line); }
-.btn.ghost { background: var(--color-card); color: var(--color-ink-light); }
-.btn.primary { background: var(--color-accent); color: #fff; border-color: var(--color-accent); }
-.btn.primary:disabled { opacity: .5; cursor: not-allowed; }
-
-.hint-box { display: flex; align-items: center; gap: 10px; background: #faf3e2; border: 1px solid #e7dcc4; border-radius: var(--radius-sm); padding: 10px 12px; margin-top: 14px; }
-.hint-dot { width: 16px; height: 16px; border-radius: 3px; border: 1px solid rgba(0,0,0,.15); flex: 0 0 auto; }
-.hint-text { flex: 1; font-size: 12px; color: var(--color-ink-light); line-height: 1.5; }
-.hint-text b { color: var(--color-ink); }
-.hint-text em { display: block; font-style: normal; font-size: 11px; color: var(--color-muted); margin-top: 2px; }
-.hint-apply { border: 0; background: var(--color-accent); color: #fff; border-radius: var(--radius-sm); font-size: 11px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
-.hint-close { border: 0; background: transparent; color: var(--color-muted); cursor: pointer; font-size: 13px; }
-
-.palette-hint { font-size: 12px; color: var(--color-muted); margin: -6px 0 12px; }
-.swatch-list { display: flex; flex-direction: column; gap: 8px; }
-.swatch-item { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 8px; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-card); cursor: pointer; }
-.swatch-item.active { border-color: var(--color-accent); background: #fbf5f0; box-shadow: 0 0 0 1px var(--color-accent) inset; }
-.chip { width: 22px; height: 22px; border-radius: 4px; border: 1px solid rgba(0,0,0,.15); flex: 0 0 auto; }
-.swatch-meta { display: flex; flex-direction: column; gap: 2px; }
-.swatch-meta b { font-size: 13px; }
-.swatch-meta em { font-size: 11px; color: var(--color-muted); font-style: normal; line-height: 1.4; }
-.link-btn { margin-top: 14px; width: 100%; border: 0; background: transparent; color: var(--color-accent); font-size: 12px; cursor: pointer; padding: 6px; }
-.link-btn:hover { text-decoration: underline; }
-
-@media (max-width: 980px) {
-  .workspace { grid-template-columns: 1fr; }
-}
 </style>

@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { usePaintingGame } from '@/composables/usePaintingGame'
 
 /**
- * 拼豆式作画教学 · 关卡列表页
+ * 分步学画闯关 · 关卡列表页
  * 展示后端 lesson 接口的 5 个关卡，标注解锁/完成状态与星级进度。
  */
 const router = useRouter()
@@ -39,7 +39,7 @@ function starsOf(lid) {
         <span class="tag">图式进阶 · 后端联调</span>
       </div>
       <h1 class="page-title">笔墨图式闯关</h1>
-      <p class="page-subtitle">每关分两步：先答画家与作品的趣味小测，再学三步运笔、拼豆临摹名作——判分诊断图式掌握度，薄弱笔法可回图式页重学</p>
+      <p class="page-subtitle">每关分两步：先答画家与作品的趣味小测，再跟着大师看十步演示、逐步讲解，在宣纸画板上亲手临摹名作</p>
     </header>
 
     <!-- 进度概览 -->

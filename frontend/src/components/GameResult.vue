@@ -27,8 +27,17 @@ const tipByCode = computed(() => {
   return map
 })
 
+// 学作画式判分（无 study 字段时为旧拼豆模式）
+const isStudy = computed(() => !!props.result.study)
+
 function comment() {
   const a = props.result.accuracy
+  if (isStudy.value) {
+    if (a >= 90) return '十步画法都已学会，还在宣纸上亲自落笔练习，这幅名作的画法你已经掌握了！'
+    if (a >= 75) return '画法已基本学全，再走到最后一步、在画板上多练几笔就更扎实了。'
+    if (a >= 60) return '已经跟着演示学了不少步骤，建议看完全部十步并动手练一练。'
+    return '别急，先把十步演示完整看一遍，再到宣纸画板上试着画几笔。'
+  }
   if (a >= 90) return '笔墨图式掌握得非常扎实，几乎完整还原了名作图式构成！'
   if (a >= 75) return '图式判断很准确，再留意少数格子的笔墨选择就更完美了。'
   if (a >= 60) return '基本抓住了这幅作品的图式特征，继续练习会更熟练。'
@@ -47,7 +56,7 @@ function comment() {
       </div>
 
       <h2 class="result-title">{{ passed() ? '闯关成功' : '再接再厉' }}</h2>
-      <p class="result-sub">{{ lesson?.title || '本关' }} · 图式匹配度</p>
+      <p class="result-sub">{{ lesson?.title || '本关' }} · {{ isStudy ? '学习完成度' : '图式匹配度' }}</p>
 
       <div class="stars" :aria-label="`${result.stars} 星`">
         <i v-for="s in starList" :key="s" :class="{ on: s <= result.stars }">★</i>
@@ -60,7 +69,27 @@ function comment() {
         <span>课前小测 {{ result.quiz.correct }}/{{ result.quiz.total }} 正确{{ result.quiz.allRight ? ' · 满卷聪慧' : '' }}</span>
       </div>
 
-      <div class="stat-row">
+      <!-- 学作画式：学习完成度明细 -->
+      <div v-if="isStudy" class="study-breakdown">
+        <div class="study-line">
+          <span>分步演示</span>
+          <span class="study-bar"><i :style="{ width: (result.study.demoScore / 60 * 100) + '%' }"></i></span>
+          <em>+{{ result.study.demoScore }}</em>
+        </div>
+        <div class="study-line">
+          <span>宣纸练习</span>
+          <span class="study-bar"><i :style="{ width: (result.study.practiceScore / 25 * 100) + '%' }"></i></span>
+          <em>+{{ result.study.practiceScore }}</em>
+        </div>
+        <div class="study-line">
+          <span>课前小测</span>
+          <span class="study-bar"><i :style="{ width: (result.study.quizScore / 15 * 100) + '%' }"></i></span>
+          <em>+{{ result.study.quizScore }}</em>
+        </div>
+      </div>
+
+      <!-- 旧拼豆式：格子统计 -->
+      <div v-else class="stat-row">
         <div class="stat">
           <b>{{ result.correct }}</b>
           <span>正确格</span>
@@ -126,6 +155,14 @@ function comment() {
 .stat b { display: block; font-size: 20px; font-family: var(--font-serif); color: var(--color-ink); }
 .stat span { font-size: 12px; color: var(--color-muted); }
 .wrong-list { text-align: left; font-size: 12px; color: var(--color-ink-light); margin: 14px 0 0; padding-left: 20px; line-height: 1.7; }
+
+.study-breakdown { border-top: 1px solid var(--color-line); border-bottom: 1px solid var(--color-line); padding: 14px 0; margin-top: 4px; }
+.study-line { display: grid; grid-template-columns: 72px 1fr 40px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.study-line:last-child { margin-bottom: 0; }
+.study-line > span:first-child { font-size: 12px; color: var(--color-ink-light); text-align: left; }
+.study-bar { height: 6px; background: #ece7db; border-radius: 999px; overflow: hidden; }
+.study-bar i { display: block; height: 100%; background: var(--color-accent); border-radius: 999px; transition: width .4s ease; }
+.study-line em { font-style: normal; font-size: 12px; color: var(--color-accent); text-align: right; font-weight: 600; }
 
 .mastery { margin-top: 18px; text-align: left; border-top: 1px dashed var(--color-line); padding-top: 14px; }
 .mastery-title { margin: 0 0 10px; font-size: 14px; font-family: var(--font-serif); color: var(--color-ink); }
