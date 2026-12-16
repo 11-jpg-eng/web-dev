@@ -48,6 +48,13 @@ const modules = [
     title: '拼豆工坊',
     desc: '以墨为珠、以皴点染为笔，拼临一幅名画。',
     mark: '拼'
+  },
+  {
+    to: '/levels',
+    no: '陆',
+    title: '图式闯关',
+    desc: '以笔墨图式为笔，逐格临摹名迹，闯关习得画法。',
+    mark: '关'
   }
 ]
 </script>
@@ -72,7 +79,7 @@ const modules = [
 
     <section class="section">
       <header class="section-head">
-        <h2>三条赏析路径 · 两条动手之路</h2>
+        <h2>三条赏析路径 · 三条动手之路</h2>
         <span class="section-note">由人及画，由画及墨，由墨及手</span>
       </header>
       <div class="module-grid">
@@ -259,7 +266,7 @@ const modules = [
 
 .module-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 14px;
 }
 
@@ -383,7 +390,7 @@ const modules = [
 
 @media (max-width: 1100px) {
   .module-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 

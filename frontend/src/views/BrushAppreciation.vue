@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import LoadingMask from '@/components/LoadingMask.vue'
 import EmptyTip from '@/components/EmptyTip.vue'
 import BrushSketch from '@/components/BrushSketch.vue'
@@ -97,6 +98,20 @@ function select(lid) {
   loadDetail(lid)
 }
 
+const route = useRoute()
+const router = useRouter()
+
+/** 从拼豆闯关页跳回时，?focus=lid 自动定位到对应图式 */
+function applyFocus(list) {
+  const focus = route.query.focus
+  if (focus && list.some((i) => String(i.lid) === String(focus))) {
+    activeLid.value = focus
+  } else if (!list.some((i) => String(i.lid) === String(activeLid.value))) {
+    activeLid.value = list[0].lid
+  }
+  loadDetail(activeLid.value)
+}
+
 watch(
   items,
   (list) => {
@@ -105,21 +120,30 @@ watch(
       detail.value = null
       return
     }
-    if (!list.some((i) => String(i.lid) === String(activeLid.value))) {
-      activeLid.value = list[0].lid
-      loadDetail(list[0].lid)
-    }
+    applyFocus(list)
   },
   { immediate: true }
 )
+
+/** 去拼豆闯关：从当前图式进入关卡列表 */
+function goLevels() {
+  router.push({ name: 'LevelList' })
+}
 
 loadList()
 </script>
 
 <template>
   <div class="page">
-    <h1 class="page-title">笔墨图式交互赏析</h1>
-    <p class="page-subtitle">选择图式条目，查看形式分析与意境解读</p>
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">笔墨图式交互赏析</h1>
+        <p class="page-subtitle">选择图式条目，查看形式分析与意境解读</p>
+      </div>
+      <button type="button" class="to-levels" @click="goLevels">
+        用图式闯关 →
+      </button>
+    </div>
 
     <div class="stage">
       <LoadingMask :visible="listLoading" />
@@ -638,6 +662,26 @@ loadList()
   }
 }
 
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.to-levels {
+  flex: 0 0 auto;
+  border: 1px solid var(--color-accent);
+  background: var(--color-accent);
+  color: #fff;
+  border-radius: 999px;
+  padding: 9px 18px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: opacity .2s;
+}
+.to-levels:hover { opacity: .85; }
+
 @media (max-width: 600px) {
   .page {
     padding: 22px 14px 40px;
@@ -649,6 +693,11 @@ loadList()
 
   .text h2 {
     font-size: 20px;
+  }
+
+  .page-head {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 </style>

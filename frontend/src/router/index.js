@@ -54,6 +54,18 @@ const routes = [
     redirect: '/pixel-lab'
   },
   {
+    path: '/levels',
+    name: 'LevelList',
+    component: () => import('@/views/LevelList.vue'),
+    meta: { title: '图式闯关' }
+  },
+  {
+    path: '/levels/:lid',
+    name: 'LevelPlay',
+    component: () => import('@/views/LevelPlay.vue'),
+    meta: { title: '拼豆临摹关卡' }
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'NotFound',
     component: () => import('@/views/NotFound.vue'),

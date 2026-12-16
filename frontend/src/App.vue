@@ -13,6 +13,7 @@ import CopyFooter from '@/components/CopyFooter.vue'
         <router-link to="/brush">图式</router-link>
         <router-link to="/learn">学作画</router-link>
         <router-link to="/pixel-lab">拼豆工坊</router-link>
+        <router-link to="/levels">闯关</router-link>
       </nav>
     </header>
 
