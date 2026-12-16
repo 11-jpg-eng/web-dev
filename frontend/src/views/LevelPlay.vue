@@ -199,19 +199,16 @@ function goList() {
         </div>
         <p class="intro-text">{{ lesson.intro }}</p>
 
-        <!-- 差异化：本关核心图式"绘画学习"卡：三步运笔法，突出学会怎么画 -->
+        <!-- 本关用到的图式，一行一种，点到图式页看详细画法 -->
         <div class="teach-card">
-          <h3>本关图式绘画学习 <small>三步运笔</small></h3>
+          <h3>本关用到的图式 <small>点「学」看画法</small></h3>
           <div v-for="p in brushLessonList" :key="p.code" class="teach-item">
             <i class="teach-chip" :style="{ background: p.color }"></i>
             <span class="teach-body">
-              <b>{{ p.code }} · {{ p.name }}</b>
+              <b>{{ p.name }}</b>
               <em class="teach-note">{{ p.note }}</em>
-              <em class="teach-steps">
-                <i v-for="(s, si) in p.steps" :key="s"><span>{{ si + 1 }}</span>{{ s }}</i>
-              </em>
             </span>
-            <button type="button" class="teach-go" :title="`在图式页深入学习${p.name}`" @click="goBrush(p.code)">学</button>
+            <button type="button" class="teach-go" :title="`在图式页学习${p.name}的画法`" @click="goBrush(p.code)">学</button>
           </div>
         </div>
 
@@ -337,10 +334,7 @@ function goList() {
 .teach-chip { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.15); flex: 0 0 auto; margin-top: 2px; }
 .teach-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .teach-item b { font-size: 12px; }
-.teach-note { font-size: 11px; color: var(--color-ink-light); font-style: normal; line-height: 1.45; }
-.teach-steps { display: flex; flex-wrap: wrap; gap: 4px; font-style: normal; }
-.teach-steps i { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; color: var(--color-ink-light); background: #fff; border: 1px solid #e7dcc4; border-radius: 999px; padding: 2px 6px 2px 2px; }
-.teach-steps i span { display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; border-radius: 50%; background: var(--color-accent); color: #fff; font-size: 9px; }
+.teach-note { font-size: 11px; color: var(--color-muted); font-style: normal; line-height: 1.4; }
 .teach-go { margin-left: auto; flex: 0 0 auto; border: 1px solid var(--color-accent); background: var(--color-card); color: var(--color-accent); border-radius: var(--radius-sm); font-size: 11px; padding: 2px 8px; cursor: pointer; }
 .teach-go:hover { background: var(--color-accent); color: #fff; }
 

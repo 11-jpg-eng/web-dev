@@ -69,10 +69,11 @@ defineExpose({ reset })
       <p class="quiz-lead">关于「{{ quiz.painter }}」的几个小知识，答对题目可解锁临摹奖励</p>
     </div>
 
-    <div class="quiz-story">
+    <details class="quiz-story">
+      <summary>先了解画家与名作（点开看典故，答题有提示）</summary>
       <p><b>画家其人</b> {{ quiz.painterFact }}</p>
       <p><b>名作背后</b> {{ quiz.workFact }}</p>
-    </div>
+    </details>
 
     <template v-if="!finished">
       <div v-if="current" class="quiz-q">
@@ -128,7 +129,9 @@ defineExpose({ reset })
 .quiz-badge { display: inline-block; font-size: 12px; color: var(--color-accent); border: 1px solid var(--color-accent); border-radius: 999px; padding: 2px 12px; margin-bottom: 8px; }
 .quiz-head h2 { font-family: var(--font-serif); font-size: 22px; margin: 0 0 6px; color: var(--color-ink); }
 .quiz-lead { margin: 0; font-size: 13px; color: var(--color-muted); }
-.quiz-story { background: #faf6ee; border: 1px solid #e7dcc4; border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 18px; }
+.quiz-story { background: #faf6ee; border: 1px solid #e7dcc4; border-radius: var(--radius-sm); padding: 10px 16px; margin-bottom: 18px; }
+.quiz-story summary { cursor: pointer; font-size: 13px; color: var(--color-accent); font-family: var(--font-serif); padding: 2px 0; }
+.quiz-story[open] summary { margin-bottom: 10px; border-bottom: 1px dashed #e7dcc4; padding-bottom: 8px; }
 .quiz-story p { margin: 0 0 8px; font-size: 13px; line-height: 1.75; color: var(--color-ink-light); }
 .quiz-story p:last-child { margin-bottom: 0; }
 .quiz-story b { color: var(--color-accent); font-family: var(--font-serif); margin-right: 6px; }
