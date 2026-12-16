@@ -73,13 +73,18 @@ function comment() {
       <div v-if="isStudy" class="study-breakdown">
         <div class="study-line">
           <span>分步演示</span>
-          <span class="study-bar"><i :style="{ width: (result.study.demoScore / 60 * 100) + '%' }"></i></span>
+          <span class="study-bar"><i :style="{ width: (result.study.demoScore / 50 * 100) + '%' }"></i></span>
           <em>+{{ result.study.demoScore }}</em>
         </div>
         <div class="study-line">
           <span>宣纸练习</span>
-          <span class="study-bar"><i :style="{ width: (result.study.practiceScore / 25 * 100) + '%' }"></i></span>
+          <span class="study-bar"><i :style="{ width: (result.study.practiceScore / 20 * 100) + '%' }"></i></span>
           <em>+{{ result.study.practiceScore }}</em>
+        </div>
+        <div class="study-line" v-if="result.study.followScore !== undefined">
+          <span>笔法跟练</span>
+          <span class="study-bar"><i :style="{ width: (result.study.followScore / 15 * 100) + '%' }"></i></span>
+          <em>+{{ result.study.followScore }}</em>
         </div>
         <div class="study-line">
           <span>课前小测</span>

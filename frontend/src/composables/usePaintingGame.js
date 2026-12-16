@@ -1,5 +1,6 @@
 import { ref, computed } from 'vue'
 import request from '@/api/request'
+import { buildExtendedLevels, isExtendedLid } from '@/data/extendedLevels'
 
 /**
  * 图式进阶闯关 · 核心逻辑 composable
@@ -87,19 +88,21 @@ export function judgeGrid(playerGrid, cells) {
 
 /**
  * 学习完成度判分（学作画式关卡专用）：
- * 不再逐格比对拼豆，而是按“看完演示 + 亲笔练习 + 课前问答”三维打分。
- *  - 演示观看 60 分：看完 10 步满 60，未看完按已看步数折算
- *  - 画板练习 25 分：在宣纸画板落过笔即满分
+ * 不看拼豆格子，按“看演示 + 落笔练习 + 笔法跟练 + 课前问答”四维打分，满分 100。
+ *  - 演示观看 50 分：看完 10 步满 50，未看完按已看步数折算
+ *  - 画板练习 20 分：在宣纸画板落过笔即满分
+ *  - 笔法跟练 15 分：按本步跟练要点勾选比例折算
  *  - 课前问答 15 分：按答对比例折算，跳过问答按 0 计
  * 返回结构与 judgeGrid 对齐（score/accuracy/stars），复用现有进度与结果展示。
  */
-export function judgeStudy({ stepsViewed = 0, totalSteps = 10, reachedLast = false, practiced = false, quiz = null }) {
+export function judgeStudy({ stepsViewed = 0, totalSteps = 10, reachedLast = false, practiced = false, strokesChecked = 0, strokeTotal = 3, quiz = null }) {
   const total = totalSteps || 10
   const viewRatio = reachedLast ? 1 : Math.min(1, stepsViewed / total)
-  const demoScore = Math.round(60 * viewRatio)
-  const practiceScore = practiced ? 25 : 0
+  const demoScore = Math.round(50 * viewRatio)
+  const practiceScore = practiced ? 20 : 0
+  const followScore = Math.round(15 * (strokeTotal ? Math.min(1, strokesChecked / strokeTotal) : 0))
   const quizScore = quiz?.total ? Math.round(15 * (quiz.correct / quiz.total)) : 0
-  const score = demoScore + practiceScore + quizScore
+  const score = demoScore + practiceScore + followScore + quizScore
   return {
     accuracy: score,
     score,
@@ -107,7 +110,7 @@ export function judgeStudy({ stepsViewed = 0, totalSteps = 10, reachedLast = fal
     correct: stepsViewed,
     total,
     wrongCells: [],
-    study: { demoScore, practiceScore, quizScore, stepsViewed, totalSteps: total, reachedLast, practiced }
+    study: { demoScore, practiceScore, followScore, quizScore, stepsViewed, totalSteps: total, reachedLast, practiced, strokesChecked, strokeTotal }
   }
 }
 
@@ -143,6 +146,26 @@ export function usePaintingGame() {
   const palette = ref([])
   const listLoading = ref(false)
   const listError = ref('')
+  // 根据后端作品数据生成的拓展关卡缓存（模块级，列表页与关卡页共享）
+  const extendedLessons = ref([])
+
+  /** 拉取后端真实作品 + 画家，按由简到难生成拓展关卡 */
+  async function ensureExtended() {
+    if (extendedLessons.value.length) return extendedLessons.value
+    try {
+      const [paintingsRes, paintersRes] = await Promise.all([
+        request.get('/painting/list'),
+        request.get('/painter/list')
+      ])
+      const paintings = Array.isArray(paintingsRes) ? paintingsRes : (paintingsRes?.list || [])
+      const painters = Array.isArray(paintersRes) ? paintersRes : (paintersRes?.list || [])
+      extendedLessons.value = buildExtendedLevels(paintings, painters)
+    } catch (e) {
+      // 拓展关卡加载失败不影响官方关卡
+      extendedLessons.value = []
+    }
+    return extendedLessons.value
+  }
 
   async function loadLessons() {
     listLoading.value = true
@@ -150,11 +173,17 @@ export function usePaintingGame() {
     try {
       const res = await request.get('/lesson/list')
       // request 拦截器已解包到 data（含 lessons 与 palette）
-      lessons.value = Array.isArray(res?.lessons) ? res.lessons : []
+      const official = Array.isArray(res?.lessons) ? res.lessons : []
       palette.value = Array.isArray(res?.palette) ? res.palette : []
+      // 根据后端作品数据追加拓展关卡，实现“作品更多、由简到难”
+      const extra = await ensureExtended()
+      lessons.value = [...official, ...extra]
       return res
     } catch (e) {
       listError.value = e?.message || '关卡加载失败'
+      // 即便官方接口失败，仍尽量展示拓展关卡
+      const extra = await ensureExtended()
+      lessons.value = [...extra]
       return null
     } finally {
       listLoading.value = false
@@ -175,6 +204,18 @@ export function usePaintingGame() {
     lesson.value = null
     cells.value = []
     try {
+      // 拓展关卡：详情由前端根据后端作品数据现场构造，不请求后端 lesson（后端数据不动）
+      if (isExtendedLid(lid)) {
+        await ensureExtended()
+        const found = extendedLessons.value.find((l) => String(l.lid) === String(lid))
+        if (found) {
+          lesson.value = { ...found }
+          cells.value = []
+          return found
+        }
+        detailError.value = '未找到该关卡，请从关卡列表进入'
+        return null
+      }
       const res = await request.get(`/lesson/${encodeURIComponent(lid)}`)
       lesson.value = res || null
       cells.value = Array.isArray(res?.cells) ? res.cells : []
@@ -306,7 +347,7 @@ export function usePaintingGame() {
 
   return {
     // 关卡列表
-    lessons, palette, listLoading, listError, loadLessons,
+    lessons, palette, listLoading, listError, loadLessons, extendedLessons,
     // 单关详情
     lesson, cells, gridRows, gridCols, detailLoading, detailError, loadLesson,
     // 网格交互

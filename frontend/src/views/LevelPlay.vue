@@ -5,7 +5,7 @@ import { usePaintingGame, judgeStudy } from '@/composables/usePaintingGame'
 import GameResult from '@/components/GameResult.vue'
 import GameQuiz from '@/components/GameQuiz.vue'
 import LevelStudio from '@/components/LevelStudio.vue'
-import { quizFor } from '@/data/levelQuiz'
+import { quizForLesson } from '@/data/levelQuiz'
 import { demoForLid } from '@/data/levelCourseMap'
 
 /**
@@ -28,12 +28,12 @@ const result = ref(null)
 
 // 两段式：先问答(quiz)，再分步学画(study)。答完小测进入学习，可跳过。
 const phase = ref('quiz') // 'quiz' | 'study'
-const quiz = computed(() => quizFor(lid.value))
+const quiz = computed(() => quizForLesson(lid.value, lesson.value))
 const quizResult = ref(null)
 const quizSkipped = ref(false)
 
 // 学作画式演示数据（关卡 -> 课程映射）
-const demo = computed(() => demoForLid(lid.value))
+const demo = computed(() => demoForLid(lid.value, lesson.value))
 
 onMounted(() => loadLesson(lid.value))
 

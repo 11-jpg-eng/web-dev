@@ -24,7 +24,7 @@ function goBrush() {
   router.push({ name: 'BrushAppreciation' })
 }
 
-const difficultyLabel = (n) => ['入门', '进阶', '进阶', '挑战', '挑战'][Number(n) - 1] || `难度 ${n}`
+const difficultyLabel = (n) => ['入门', '进阶', '进阶', '挑战', '高级', '宗师'][Number(n) - 1] || `难度 ${n}`
 
 function starsOf(lid) {
   return progress.value[lid]?.stars || 0
@@ -39,7 +39,7 @@ function starsOf(lid) {
         <span class="tag">图式进阶 · 后端联调</span>
       </div>
       <h1 class="page-title">笔墨图式闯关</h1>
-      <p class="page-subtitle">每关分两步：先答画家与作品的趣味小测，再跟着大师看十步演示、逐步讲解，在宣纸画板上亲手临摹名作</p>
+      <p class="page-subtitle">30+ 幅名作由简到难递进：入门竹石 → 进阶山水 → 宗师人物；每关先答趣味小测，再看十步演示、亲笔临摹</p>
     </header>
 
     <!-- 进度概览 -->
@@ -146,6 +146,12 @@ function starsOf(lid) {
 .meta-row { display: flex; align-items: center; justify-content: space-between; }
 .meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #888; flex-wrap: wrap; }
 .difficulty { padding: 2px 8px; border-radius: 999px; background: #f0e9da; color: var(--color-accent); }
+.diff.d1 { background: #eef5ee; color: #4a7a4a; }
+.diff.d2 { background: #f0f3e8; color: #6b8038; }
+.diff.d3 { background: #faf3e2; color: #a8791f; }
+.diff.d4 { background: #fbeedd; color: #b5671f; }
+.diff.d5 { background: #fbe6e0; color: #a83b2f; }
+.diff.d6 { background: #a83b2f; color: #fff; }
 .stars i { font-style: normal; color: #d8d2c4; font-size: 14px; }
 .stars i.on { color: #c8912a; }
 

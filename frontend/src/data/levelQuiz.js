@@ -156,3 +156,43 @@ export const BRUSH_LESSON = {
 export function quizFor(lid) {
   return LEVEL_QUIZ[lid] || null
 }
+
+/**
+ * 根据关卡详情取问答：官方关用写好的史料题；
+ * 拓展关（来自后端作品数据）现场生成围绕该画家/作品的趣味题，保证每关都有小测。
+ */
+export function quizForLesson(lid, lesson) {
+  const base = LEVEL_QUIZ[lid]
+  if (base) return base
+  if (!lesson) return null
+  const painter = lesson.painter || '这位画家'
+  const dynasty = lesson.dynasty || ''
+  const title = lesson.title || '这幅作品'
+  const theme = lesson.theme || ''
+  const name = lesson.title?.split('·')[0] || title
+  return {
+    painter,
+    painterFact: `${painter}（${dynasty}）${lesson.intro || ''}`.trim(),
+    workFact: `《${name}》${theme ? '属' + theme : '为传世佳作'}，${lesson.keywords || '以笔墨写意见长'}。下面跟着十步演示，看它如何画成。`,
+    questions: [
+      {
+        q: `《${name}》的作者是谁？`,
+        options: [painter, '齐白石', '张大千', '徐悲鸿'],
+        answer: 0,
+        explain: `《${name}》为${dynasty}${painter}所作，是本关要临摹的代表作品。`
+      },
+      {
+        q: `画家${painter}生活的朝代是？`,
+        options: [dynasty || '古代', '现代', '当代', '民国'],
+        answer: 0,
+        explain: `${painter}是${dynasty}画家，了解时代背景有助于理解其笔墨风格。`
+      },
+      {
+        q: `本关《${name}》主要属于哪一类画科题材？`,
+        options: [theme || '文人写意', '油画写生', '水彩风景', '版画插图'],
+        answer: 0,
+        explain: `${theme || '文人写意'}是《${name}》的题材，接下来就按这一路的画法分步学习。`
+      }
+    ]
+  }
+}
