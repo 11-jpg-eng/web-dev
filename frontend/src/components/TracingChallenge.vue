@@ -84,6 +84,8 @@ const startPoint = computed(() => guidePoints.value[0] || [0, 0])
 const liveRatio = ref(0)          // 当前笔已描部分中“在轨”的比例 0-100
 const liveOff = ref(false)        // 当前落笔是否偏离引导线
 const liveDir = ref('')           // 偏离方向提示：往左/右/上/下
+const hintFrom = ref(null)        // 偏离时：笔尖位置 [x,y]
+const hintTo = ref(null)          // 偏离时：引导线上最近的正确位置 [x,y]
 const TRACK_R = 18                // 在轨判定半径（画布坐标）
 
 /** 点到引导线的最近距离与最近引导点 */
@@ -193,8 +195,12 @@ function onDown(e) {
   const p = pointOf(e)
   // 起点若离引导线太远，也给一次提示
   const { dist, near } = nearestOnGuide(p, guidePoints.value)
-  if (dist > TRACK_R) { liveOff.value = true; liveDir.value = directionHint(p, near) }
-  else onTrackCount.value = 1
+  if (dist > TRACK_R) {
+    liveOff.value = true
+    liveDir.value = directionHint(p, near)
+    hintFrom.value = [p.x, p.y]
+    hintTo.value = near
+  } else onTrackCount.value = 1
   curPts.value = [p]
   emit('draw')
 }
@@ -211,6 +217,9 @@ function onMove(e) {
   if (onTrack) onTrackCount.value += 1
   liveOff.value = !onTrack
   liveDir.value = onTrack ? '' : directionHint(p, near)
+  // 偏离时给出笔尖→正确位置的指引；回到线上就隐藏
+  if (onTrack) { hintFrom.value = null; hintTo.value = null }
+  else { hintFrom.value = [p.x, p.y]; hintTo.value = near }
   liveRatio.value = Math.round(onTrackCount.value / curPts.value.length * 100)
 
   const c = canvasRef.value
@@ -241,6 +250,8 @@ function onUp() {
   // 收笔后清掉实时提示，交给本笔小结
   liveOff.value = false
   liveDir.value = ''
+  hintFrom.value = null
+  hintTo.value = null
 }
 
 function nextStroke() {
@@ -265,6 +276,8 @@ function restart() {
   liveRatio.value = 0
   liveOff.value = false
   liveDir.value = ''
+  hintFrom.value = null
+  hintTo.value = null
   saved.value = false
   phase.value = 'trace'
   clearCanvas()
@@ -308,6 +321,19 @@ watch(() => props.kind, () => { restart() })
             v-if="phase === 'trace'" :x="startPoint[0] + 10" :y="startPoint[1] - 6"
             class="tc-start-label"
           >起点</text>
+          <!-- 偏离指引：笔尖 → 引导线上最近的正确位置，带箭头与靶心 -->
+          <g v-if="phase === 'trace' && liveOff && hintFrom && hintTo" class="tc-hint">
+            <line
+              :x1="hintFrom[0]" :y1="hintFrom[1]" :x2="hintTo[0]" :y2="hintTo[1]"
+              class="tc-hint-arrow" marker-end="url(#tc-arrowhead)"
+            />
+            <circle :cx="hintTo[0]" :cy="hintTo[1]" r="9" class="tc-hint-target" />
+          </g>
+          <defs>
+            <marker id="tc-arrowhead" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L6,3 L0,6 Z" fill="#c0392b" />
+            </marker>
+          </defs>
         </svg>
         <canvas
           ref="canvasRef" :width="W" :height="H"
@@ -389,12 +415,16 @@ watch(() => props.kind, () => { restart() })
 .tc-art { position: relative; border: 1px solid #d9cbb0; border-radius: var(--radius-sm); overflow: hidden; background: #faf6ee; aspect-ratio: 320 / 220; }
 .tc-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .18; display: block; }
 .tc-art-ph { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-serif); color: var(--color-muted); font-size: 15px; opacity: .3; }
-.tc-guide { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.tc-guide { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
 .tc-guide path { fill: none; stroke: #b9ae9a; stroke-width: 2; stroke-dasharray: 6 6; stroke-linecap: round; opacity: .45; }
 .tc-guide path.current { stroke: #8c4b3e; stroke-width: 3; opacity: .85; }
 .tc-start { fill: #8c4b3e; animation: tc-pulse 1.4s ease-in-out infinite; }
 .tc-start-label { fill: #8c4b3e; font-size: 9px; font-family: var(--font-serif); }
 @keyframes tc-pulse { 0%, 100% { r: 5; opacity: .9; } 50% { r: 8; opacity: .35; } }
+/* 偏离指引：笔尖→正确位置的箭头 + 靶心 */
+.tc-hint-arrow { stroke: #c0392b; stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; }
+.tc-hint-target { fill: rgba(192,57,43,.12); stroke: #c0392b; stroke-width: 2; animation: tc-target-pulse 1s ease-in-out infinite; }
+@keyframes tc-target-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 .tc-art canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 .tc-paper-tag { position: absolute; left: 8px; bottom: 6px; font-size: 10px; color: #b9ae9a; }
 .tc-side { display: flex; flex-direction: column; gap: 12px; }
