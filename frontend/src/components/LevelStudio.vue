@@ -6,6 +6,7 @@ import StepMiniQuiz from '@/components/StepMiniQuiz.vue'
 import StepOrderGame from '@/components/StepOrderGame.vue'
 import ArtZoom from '@/components/ArtZoom.vue'
 import CopyChallenge from '@/components/CopyChallenge.vue'
+import TracingChallenge from '@/components/TracingChallenge.vue'
 import InkModes from '@/components/InkModes.vue'
 import ArtworkSave from '@/components/ArtworkSave.vue'
 import { PHASE_DESC } from '@/data/paintingCourse'
@@ -181,7 +182,7 @@ defineExpose({ setTab: (t) => { if (['learn', 'practice', 'create'].includes(t))
         <span class="mt-no">02</span> 练 · 验理解
       </button>
       <button type="button" role="tab" :class="{ on: tab === 'create' }" :aria-selected="tab === 'create'" @click="tab = 'create'">
-        <span class="mt-no">03</span> 创 · 自己画
+        <span class="mt-no">03</span> 创 · 描红跟画
       </button>
     </div>
 
@@ -275,13 +276,14 @@ defineExpose({ setTab: (t) => { if (['learn', 'practice', 'create'].includes(t))
           <StepOrderGame :steps="steps" :seed="seed" @result="onOrderResult" />
         </div>
 
-        <!-- ===== 创：记忆对画为闯关独家主打，自由画板收进折叠 ===== -->
+        <!-- ===== 创：描红跟画为闯关独家主打，名作垫底逐笔描，自由画板收进折叠 ===== -->
         <div v-else>
-          <CopyChallenge
+          <TracingChallenge
             :src="cover"
             :title="lesson?.title || course.name"
             :painter="lesson?.painter || ''"
             :lid="lesson?.lid"
+            :kind="kind"
             @draw="onPractice"
             @composed="onComposed"
           />

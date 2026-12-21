@@ -28,6 +28,27 @@ const {
 const showResult = ref(false)
 const result = ref(null)
 
+// 会话内成绩缓存：切到别的环节或别的关后，点“收获”仍可回看刚拿的完整成绩
+const RESULT_CACHE_KEY = 'level-last-result-v1'
+function readCachedResult() {
+  try {
+    const all = JSON.parse(sessionStorage.getItem(RESULT_CACHE_KEY) || '{}')
+    return all[lid.value] || null
+  } catch (e) {
+    return null
+  }
+}
+function cacheResult(r) {
+  try {
+    const all = JSON.parse(sessionStorage.getItem(RESULT_CACHE_KEY) || '{}')
+    all[lid.value] = r
+    sessionStorage.setItem(RESULT_CACHE_KEY, JSON.stringify(all))
+  } catch (e) {
+    // 隐私模式下 sessionStorage 不可用，忽略即可
+  }
+}
+const hasResult = computed(() => !!result.value)
+
 // 两段式：先问答(quiz)，再分步学画(study)。答完小测进入学习，可跳过。
 const phase = ref('quiz') // 'quiz' | 'study'
 const quiz = computed(() => quizForLesson(lid.value, lesson.value))
@@ -65,6 +86,8 @@ onMounted(() => {
   // 同时载入关卡列表：通关后才能算出“下一关”跳转
   loadLessons()
   loadLesson(lid.value)
+  // 恢复本会话刚拿的成绩，供“收获”回看
+  result.value = readCachedResult()
 })
 
 // 切换关卡时回到问答段、清空作答与结果
@@ -74,7 +97,8 @@ watch(lid, () => {
   quizSkipped.value = false
   studioProgress.value = { reachedLast: false, practiced: false, step: 0, total: 10 }
   showResult.value = false
-  result.value = null
+  // 切关后恢复该关在本会话的成绩，保证“收获”随时可回看
+  result.value = readCachedResult()
 })
 
 function onQuizFinish(payload) {
@@ -104,6 +128,7 @@ function onStudyComplete(progressInfo) {
   r.newCard = (r.stars > 0 && code && unlockBrushCard(code)) ? code : ''
   result.value = r
   lastResult.value = r
+  cacheResult(r)
   if (lesson.value) saveResult(lesson.value.lid, r)
   if (r.stars > 0) recordComplete()
   showResult.value = true
@@ -113,15 +138,18 @@ const nextLesson = computed(() => nextLevelFor(lessons.value, progress.value))
 
 function goNext() {
   showResult.value = false
-  result.value = null
   if (nextLesson.value) router.push({ name: 'LevelPlay', params: { lid: nextLesson.value.lid } })
   else goList()
 }
 
 function retry() {
   showResult.value = false
-  result.value = null
   phase.value = 'study'
+}
+
+/** 点“收获”回看刚拿的成绩（有缓存即可打开） */
+function replayResult() {
+  if (hasResult.value) showResult.value = true
 }
 
 function goBrush() {
@@ -161,9 +189,11 @@ const best = computed(() => getProgress(lid.value))
           type="button" class="step" :class="{ active: phase === 'study' && !showResult, done: goalsDone >= 2 }"
           :disabled="!quizResult && !quizSkipped" @click="toStudy"
         ><span class="step-no">02</span> 动笔</button>
-        <span class="step" :class="{ active: showResult, done: showResult }">
-          <span class="step-no">03</span> 收获
-        </span>
+        <button
+          type="button" class="step" :class="{ active: showResult, done: hasResult }"
+          :disabled="!hasResult" :title="hasResult ? '点开回看刚拿的成绩' : '完成本关后即可回看成绩'"
+          @click="replayResult"
+        ><span class="step-no">03</span> {{ hasResult ? '回看成绩' : '收获' }}</button>
       </div>
 
       <!-- 第一段：趣味知识问答 -->
