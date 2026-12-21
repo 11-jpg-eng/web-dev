@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 
 /**
  * 笔法跟练 · 迷你运笔板
@@ -43,12 +43,18 @@ const PATHS = {
   '留白': 'M62,38 L258,38 L258,102 L62,102 Z'
 }
 const guidePath = computed(() => PATHS[props.brushInfo?.name] || PATHS['中锋'])
+// 缓存引导线采样点：路径只在换笔法时才变，不必在每次落笔/收笔时重复建 DOM 采样
+const cachedGuidePts = ref([])
+watch(guidePath, (d) => { cachedGuidePts.value = samplePath(d) }, { immediate: true })
 const steps = computed(() => props.brushInfo?.steps || ['藏锋起笔', '笔锋居中行', '回锋收笔'])
 const doneCount = computed(() => covered.value.filter(Boolean).length)
+const showGuide = ref(true) // 引导线开关：可隐藏，凭记忆自己描
 
 const feedback = computed(() => {
   if (demoing.value) return '看这笔怎么走：起笔 → 行笔 → 收笔，三段依次点亮'
-  if (!hasTried.value) return '点一下引导线看运笔示范，再从起点自己描一笔'
+  if (!hasTried.value) return showGuide.value
+    ? '点一下引导线看运笔示范，再从起点自己描一笔'
+    : '引导线已隐藏，凭记忆从起点描一笔，描完照样能看做到几段'
   if (doneCount.value === 3) return '起、行、收都到位，这一笔练扎实了'
   if (doneCount.value === 2) return '两点做到，再看哪一段没跟上，重描一次'
   return '先看清引导线，从起点顺着慢慢描一遍'
@@ -91,7 +97,7 @@ function pointOf(e) {
 /** 点引导线：笔迹自动沿引导线运笔一遍，起/行/收依次点亮 */
 function playDemo() {
   if (demoing.value) return
-  const guide = samplePath(guidePath.value)
+  const guide = cachedGuidePts.value
   if (!guide.length) return
   stopDemo()
   demoing.value = true
@@ -136,6 +142,21 @@ function stopDemo() {
 }
 onUnmounted(stopDemo)
 
+// 切换步骤/笔法：彻底重置，避免旧示范定时器、旧笔迹、旧要点残留导致卡顿与错乱
+watch(() => props.brushInfo?.name, () => {
+  stopDemo()
+  drawing.value = false
+  covered.value = [false, false, false]
+  hasTried.value = false
+  points.value = []
+  downPoint.value = null
+  clearCanvas()
+  emit('result', { count: 0, covered: [false, false, false] })
+})
+
+// 引导线开关：隐藏时不影响判分（判分仍按真实引导线采样），只改变是否显示参考线
+function toggleGuide() { showGuide.value = !showGuide.value }
+
 function onDown(e) {
   if (demoing.value) stopDemo()
   drawing.value = true
@@ -148,7 +169,7 @@ function onMove(e) {
   if (!drawing.value) return
   const p = pointOf(e)
   const prev = points.value[points.value.length - 1]
-  points.value = [...points.value, p]
+  points.value.push(p)
   const ctx = canvasRef.value.getContext('2d')
   ctx.strokeStyle = '#2b2b2b'
   ctx.lineWidth = 6
@@ -167,14 +188,13 @@ function onUp() {
   const moved = start && end ? Math.hypot(end.x - start.x, end.y - start.y) : 0
   // 轻点引导线（几乎没拖动）= 看运笔示范，不计入练习
   if (!hasTried.value && moved < 8 && start) {
-    const g = samplePath(guidePath.value)
-    const near = g.some(([gx, gy]) => Math.hypot(start.x - gx, start.y - gy) < 24)
+    const near = cachedGuidePts.value.some(([gx, gy]) => Math.hypot(start.x - gx, start.y - gy) < 24)
     if (near) { playDemo(); return }
   }
   if (points.value.length < 2) return
   hasTried.value = true
   // 把引导线均分三段，各看落笔点是否覆盖到
-  const g = samplePath(guidePath.value)
+  const g = cachedGuidePts.value
   const seg = Math.floor(g.length / 3)
   const next = [0, 1, 2].map((i) => {
     const part = g.slice(i * seg, (i + 1) * seg)
@@ -212,9 +232,11 @@ function redo() {
         @pointerup="onUp" @pointerleave="onUp"
       ></canvas>
       <svg class="bf-guide" viewBox="0 0 320 140" preserveAspectRatio="none">
-        <path v-if="!hasTried && !demoing" :d="guidePath" class="bf-guide-line" />
+        <path v-if="showGuide && !hasTried && !demoing" :d="guidePath" class="bf-guide-line" />
       </svg>
-      <span v-if="!hasTried && !demoing" class="bf-tip">点引导线看运笔 · 再从起点自己描</span>
+      <span v-if="!hasTried && !demoing" class="bf-tip">
+        {{ showGuide ? '点引导线看运笔 · 再从起点自己描' : '引导线已隐藏 · 凭记忆从起点描一笔' }}
+      </span>
     </div>
 
     <div class="bf-steps">
@@ -224,7 +246,12 @@ function redo() {
       ><i>{{ covered[i] ? '✓' : (demoing && demoSeg >= i ? '▶' : i + 1) }}</i>{{ s }}</span>
     </div>
     <p class="bf-feedback" :class="{ all: doneCount === 3 }">{{ feedback }}</p>
-    <button type="button" class="bf-redo" @click="redo">重画一笔</button>
+    <div class="bf-actions">
+      <button type="button" class="bf-toggle" :class="{ on: showGuide }" @click="toggleGuide">
+        {{ showGuide ? '◉ 引导线：显示' : '○ 引导线：隐藏' }}
+      </button>
+      <button type="button" class="bf-redo" @click="redo">重画一笔</button>
+    </div>
   </div>
 </template>
 
@@ -249,6 +276,9 @@ function redo() {
 .bf-step.preview i { background: #b07d2b; color: #fff; border-color: #b07d2b; }
 .bf-feedback { font-size: 12px; color: var(--color-ink-light); margin: 0 0 10px; line-height: 1.6; }
 .bf-feedback.all { color: #a83b2f; font-weight: 600; font-family: var(--font-serif); }
-.bf-redo { border: 1px solid var(--color-line); background: var(--color-card); color: var(--color-ink-light); border-radius: var(--radius-sm); padding: 6px 14px; font-size: 12px; cursor: pointer; }
+.bf-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.bf-redo, .bf-toggle { border: 1px solid var(--color-line); background: var(--color-card); color: var(--color-ink-light); border-radius: var(--radius-sm); padding: 6px 14px; font-size: 12px; cursor: pointer; }
 .bf-redo:hover { border-color: #4a7a4a; color: #4a7a4a; }
+.bf-toggle.on { border-color: #4a7a4a; color: #3d6b3d; background: #eef5ee; }
+.bf-toggle:hover { border-color: #4a7a4a; }
 </style>
