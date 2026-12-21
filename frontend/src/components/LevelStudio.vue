@@ -5,11 +5,11 @@ import StrokeDemo from '@/components/StrokeDemo.vue'
 import StepMiniQuiz from '@/components/StepMiniQuiz.vue'
 import StepOrderGame from '@/components/StepOrderGame.vue'
 import ArtZoom from '@/components/ArtZoom.vue'
+import CopyChallenge from '@/components/CopyChallenge.vue'
 import InkModes from '@/components/InkModes.vue'
 import ArtworkSave from '@/components/ArtworkSave.vue'
 import { PHASE_DESC } from '@/data/paintingCourse'
 import { quizFor, BRUSH_LESSON } from '@/data/levelQuiz'
-import { cheerFor } from '@/composables/useGameJourney'
 
 /**
  * 闯关 · 学作画式分步临摹组件（创新版）
@@ -80,7 +80,7 @@ function onMiniSolved(payload) {
   miniQuizSolved.value = s
 }
 function onOrderResult(info) { orderInfo.value = info }
-function onComposed(count) { composed.value = count; if (count > 0) practiced.value = true }
+function onComposed(count) { composed.value = Math.max(composed.value, count || 0); if (composed.value > 0) practiced.value = true }
 function onPractice() { practiced.value = true }
 
 function stopPlay() {
@@ -140,17 +140,6 @@ function reportProgress() {
 }
 watch([step, reachedLast, practiced], reportProgress, { immediate: true })
 
-// 小墨宝：一句话提示，让每一步都知道该做什么（不增加操作负担）
-const coachText = computed(() => {
-  if (tab.value === 'practice') return '照着刚才的运笔动画，做到一步就点一下，错了可以重来。'
-  if (tab.value === 'create') return '挑一种方式画一画，画完记得保存，那是属于你的作品。'
-  return cheerFor(step.value + Number(props.lesson?.lid || 0))
-})
-const modeHint = computed(() => ({
-  learn: '看一遍就懂：每步都有口诀和运笔动画',
-  practice: '动动脑记得牢：跟练 + 步骤排序',
-  create: '画出你的作品：三种画板任选一种'
-}[tab.value]))
 const finishLabel = computed(() =>
   reachedLast.value && practiced.value ? '领取星星 · 完成本关 →' : '完成本关学习 →'
 )
@@ -167,6 +156,9 @@ watch(() => props.lesson?.lid, () => {
   composed.value = 0
 })
 onUnmounted(stopPlay)
+
+/** 供关卡页进度环跳转：题→问答、眼→学、笔→练 */
+defineExpose({ setTab: (t) => { if (['learn', 'practice', 'create'].includes(t)) tab.value = t } })
 </script>
 
 <template>
@@ -180,15 +172,6 @@ onUnmounted(stopPlay)
       <p v-if="lesson?.intro" class="intro">{{ lesson.intro }}</p>
     </div>
 
-    <!-- 小墨宝：一句话提示当前该做什么 -->
-    <transition name="coach-swap" mode="out-in">
-      <div class="coach-bubble" :key="tab + '-' + step">
-        <span class="coach-face">墨</span>
-        <div class="coach-copy"><b>小墨宝提示</b><p>{{ coachText }}</p></div>
-        <span class="coach-progress">{{ step + 1 }}/{{ steps.length }} 步</span>
-      </div>
-    </transition>
-
     <!-- 学 / 练 / 创 三标签 -->
     <div class="mode-tabs" role="tablist" aria-label="学习环节">
       <button type="button" role="tab" :class="{ on: tab === 'learn' }" :aria-selected="tab === 'learn'" @click="tab = 'learn'">
@@ -201,7 +184,6 @@ onUnmounted(stopPlay)
         <span class="mt-no">03</span> 创 · 自己画
       </button>
     </div>
-    <p class="mode-hint">{{ modeHint }}</p>
 
     <div class="studio-grid">
       <!-- 左：分步演示 + 点阵 + 放大镜 + 对照 -->
@@ -293,26 +275,33 @@ onUnmounted(stopPlay)
           <StepOrderGame :steps="steps" :seed="seed" @result="onOrderResult" />
         </div>
 
-        <!-- ===== 创 ===== -->
+        <!-- ===== 创：记忆对画为闯关独家主打，自由画板收进折叠 ===== -->
         <div v-else>
-          <div class="create-intro">
-            <h3>三种方式，亲手画一幅</h3>
-            <p>自由笔墨像拿毛笔画，图式拼画用笔墨图式组合，描红引导照着底稿描——挑一种开始吧。</p>
-          </div>
-          <InkModes
-            ref="composeRef"
-            :category="course.name"
-            :guide-src="cover"
-            :guide-kind="kind"
-            :seed="seed"
-            @pointerdown="onPractice"
-          />
-          <ArtworkSave
+          <CopyChallenge
+            :src="cover"
             :title="lesson?.title || course.name"
             :painter="lesson?.painter || ''"
             :lid="lesson?.lid"
-            :get-svg="() => composeRef?.getSvgForSave?.() || ''"
+            @draw="onPractice"
+            @composed="onComposed"
           />
+          <details class="more-board">
+            <summary>想自由画？打开完整画板（图式拼画 / 描红 / 装裱下载）</summary>
+            <InkModes
+              ref="composeRef"
+              :category="course.name"
+              :guide-src="cover"
+              :guide-kind="kind"
+              :seed="seed"
+              @pointerdown="onPractice"
+            />
+            <ArtworkSave
+              :title="lesson?.title || course.name"
+              :painter="lesson?.painter || ''"
+              :lid="lesson?.lid"
+              :get-svg="() => composeRef?.getSvgForSave?.() || ''"
+            />
+          </details>
         </div>
 
         <div class="study-foot">
@@ -345,18 +334,11 @@ onUnmounted(stopPlay)
 .studio-head .by { margin: 0; font-size: 12px; color: var(--color-muted); }
 .studio-head .intro { flex: 1 1 320px; margin: 0; font-size: 13px; line-height: 1.75; color: var(--color-ink-light); }
 
-.coach-bubble { display: flex; align-items: center; gap: 12px; background: #faf6ee; border: 1px solid #e7dcc4; border-radius: var(--radius-md); padding: 10px 16px; margin-bottom: 14px; }
-.coach-face { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%; background: var(--color-accent); color: #fff; display: grid; place-items: center; font-family: var(--font-serif); font-size: 15px; }
-.coach-copy { flex: 1; min-width: 0; }
-.coach-copy b { font-size: 11px; color: var(--color-accent); }
-.coach-copy p { font-size: 13px; color: var(--color-ink-light); margin: 2px 0 0; line-height: 1.6; }
-.coach-progress { flex: 0 0 auto; font-size: 11px; color: var(--color-muted); border: 1px dashed var(--color-line); border-radius: 999px; padding: 3px 9px; }
-.coach-swap-enter-active, .coach-swap-leave-active { transition: opacity .18s ease, transform .18s ease; }
-.coach-swap-enter-from { opacity: 0; transform: translateY(4px); }
-.coach-swap-leave-to { opacity: 0; transform: translateY(-4px); }
+.more-board { margin-top: 12px; border: 1px dashed var(--color-line); border-radius: var(--radius-md); padding: 10px 14px; background: var(--color-card); }
+.more-board summary { cursor: pointer; font-size: 12px; color: var(--color-accent); }
+.more-board[open] summary { margin-bottom: 12px; }
 
-.mode-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--color-line); margin-bottom: 6px; }
-.mode-hint { margin: 8px 0 16px; font-size: 12px; color: var(--color-muted); }
+.mode-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--color-line); margin-bottom: 16px; }
 .mode-tabs button { flex: 1; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--color-muted); padding: 10px 8px; font-size: 14px; font-family: var(--font-serif); cursor: pointer; white-space: nowrap; }
 .mode-tabs button.on { color: var(--color-accent); border-bottom-color: var(--color-accent); font-weight: 600; }
 .mt-no { font-size: 11px; opacity: .6; margin-right: 4px; }
