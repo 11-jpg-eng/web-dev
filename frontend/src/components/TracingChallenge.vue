@@ -1,14 +1,14 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useGameJourney } from '@/composables/useGameJourney'
 
 /**
  * 描红跟画 · 闯关独家玩法（替代记忆对画）
  * ------------------------------------------------------------------
- * 名作淡淡垫底，笔画一条条给出引导虚线 + 起笔点；学员用鼠标/手指
- * 顺着虚线描。每描完一笔即时给“贴合度”，描完全部给总评。
- * 与看图页、拼豆、自由画板都不同——它手把手带你会笔顺和走势。
- * 贴合度是趣味估算（引导采样点被覆盖的比例 + 落笔在轨比例），非精确图像比对。
+ * 名作淡淡垫底，笔画一条条给出引导虚线 + 起笔点；学员顺着虚线描。
+ * 核心是“描时实时纠错”：笔迹贴着线走是墨色，偏离立即变红，侧栏实时
+ * 显示贴合百分比并提示往哪个方向修正，当场校正运笔，而非描完才知道分数。
+ * 与看图页、拼豆、自由画板都不同——它像教练一样手把手带你走笔顺。
  */
 const props = defineProps({
   src: { type: String, default: '' },
@@ -31,6 +31,7 @@ const drawing = ref(false)
 const curPts = ref([])
 const lastScore = ref(null)
 const saved = ref(false)
+const onTrackCount = ref(0) // 当前笔落在引导线上的点数（实时纠错统计）
 
 const BRUSHES = [
   { key: 'center', label: '中锋', width: 3, color: '#2b2b2b' },
@@ -79,32 +80,39 @@ const progressText = computed(() => `第 ${Math.min(strokeIdx.value + 1, strokes
 const guidePoints = computed(() => samplePath(curStroke.value?.d || ''))
 const startPoint = computed(() => guidePoints.value[0] || [0, 0])
 
-// 笔尖跟随预览：沿引导线自动走一遍，直观看到起笔方向
-const previewOn = ref(false)
-const previewTimer = ref(null)
-const previewIdx = ref(0)
-function togglePreview() {
-  if (previewTimer.value) { clearInterval(previewTimer.value); previewTimer.value = null; previewOn.value = false; return }
-  previewOn.value = true
-  previewIdx.value = 0
-  const pts = guidePoints.value
-  if (!pts.length) { previewOn.value = false; return }
-  let i = 0
-  previewTimer.value = setInterval(() => {
-    i += 1
-    if (i >= pts.length) {
-      clearInterval(previewTimer.value); previewTimer.value = null
-      previewOn.value = false; previewIdx.value = 0
-      return
-    }
-    previewIdx.value = i
-  }, 40)
+// 描时实时纠错：当前笔的贴合状态、百分比与方向提示
+const liveRatio = ref(0)          // 当前笔已描部分中“在轨”的比例 0-100
+const liveOff = ref(false)        // 当前落笔是否偏离引导线
+const liveDir = ref('')           // 偏离方向提示：往左/右/上/下
+const TRACK_R = 18                // 在轨判定半径（画布坐标）
+
+/** 点到引导线的最近距离与最近引导点 */
+function nearestOnGuide(p, guide) {
+  let min = Infinity
+  let near = null
+  for (const [gx, gy] of guide) {
+    const d = Math.hypot(p.x - gx, p.y - gy)
+    if (d < min) { min = d; near = [gx, gy] }
+  }
+  return { dist: min, near }
 }
-function stopPreview() {
-  if (previewTimer.value) { clearInterval(previewTimer.value); previewTimer.value = null }
-  previewOn.value = false
+
+/** 偏离时给出“往哪边修正”的提示 */
+function directionHint(p, near) {
+  if (!near) return '回到虚线上'
+  const dx = near[0] - p.x
+  const dy = near[1] - p.y
+  if (Math.abs(dx) > Math.abs(dy) * 1.2) return dx > 0 ? '往右一点 →' : '← 往左一点'
+  if (Math.abs(dy) > Math.abs(dx) * 1.2) return dy > 0 ? '往下一点 ↓' : '↑ 往上一点'
+  return '贴着虚线走'
 }
-const previewPoint = computed(() => guidePoints.value[previewIdx.value] || [0, 0])
+
+const liveLabel = computed(() => {
+  if (liveOff.value) return liveDir.value || '偏了，回到虚线'
+  if (liveRatio.value >= 80) return '很稳，保持住！'
+  if (liveRatio.value >= 50) return '方向对了，继续'
+  return '顺着虚线慢慢描'
+})
 
 const totalScore = computed(() => {
   if (!strokeScores.value.length) return 0
@@ -176,10 +184,17 @@ function pointOf(e) {
 
 function onDown(e) {
   if (phase.value !== 'trace') return
-  stopPreview()
   drawing.value = true
+  onTrackCount.value = 0
+  liveRatio.value = 0
+  liveOff.value = false
+  liveDir.value = ''
   curPts.value = []
   const p = pointOf(e)
+  // 起点若离引导线太远，也给一次提示
+  const { dist, near } = nearestOnGuide(p, guidePoints.value)
+  if (dist > TRACK_R) { liveOff.value = true; liveDir.value = directionHint(p, near) }
+  else onTrackCount.value = 1
   curPts.value = [p]
   emit('draw')
 }
@@ -189,11 +204,20 @@ function onMove(e) {
   const p = pointOf(e)
   const prev = curPts.value[curPts.value.length - 1]
   curPts.value = [...curPts.value, p]
+
+  // 实时判定：贴着线走是墨色，偏离立即变红并提示方向
+  const { dist, near } = nearestOnGuide(p, guidePoints.value)
+  const onTrack = dist <= TRACK_R
+  if (onTrack) onTrackCount.value += 1
+  liveOff.value = !onTrack
+  liveDir.value = onTrack ? '' : directionHint(p, near)
+  liveRatio.value = Math.round(onTrackCount.value / curPts.value.length * 100)
+
   const c = canvasRef.value
   const ctx = c.getContext('2d')
   const b = curBrush.value
-  ctx.strokeStyle = b.color
-  ctx.lineWidth = b.width
+  ctx.strokeStyle = onTrack ? b.color : '#c0392b' // 偏离变红，当场可见
+  ctx.lineWidth = onTrack ? b.width : b.width + 1
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
   ctx.beginPath()
@@ -206,21 +230,16 @@ function onUp() {
   if (!drawing.value) return
   drawing.value = false
   if (!curPts.value.length) return
+  // 贴合度直接取实时在轨比例（与描红过程中看到的反馈一致）
   const guide = samplePath(curStroke.value.d)
-  if (!guide.length) { lastScore.value = 60; return }
-  // 覆盖率：引导点里有多少被描到
-  let hit = 0
-  for (const [gx, gy] of guide) {
-    if (curPts.value.some((p) => Math.hypot(p.x - gx, p.y - gy) < 22)) hit++
-  }
-  const cover = hit / guide.length
-  // 在轨率：落笔点里有多少贴着引导线（容差放宽，降低上手门槛）
-  let onTrack = 0
-  for (const p of curPts.value) {
-    if (guide.some(([gx, gy]) => Math.hypot(p.x - gx, p.y - gy) < 28)) onTrack++
-  }
-  const precise = curPts.value.length ? onTrack / curPts.value.length : 0
-  lastScore.value = Math.max(40, Math.min(99, Math.round(cover * 65 + precise * 35)))
+  const cover = guide.length
+    ? guide.filter(([gx, gy]) => curPts.value.some((p) => Math.hypot(p.x - gx, p.y - gy) < 22)).length / guide.length
+    : 0
+  const onTrack = curPts.value.length ? onTrackCount.value / curPts.value.length : 0
+  lastScore.value = Math.max(40, Math.min(99, Math.round(onTrack * 60 + cover * 40)))
+  // 收笔后清掉实时提示，交给本笔小结
+  liveOff.value = false
+  liveDir.value = ''
 }
 
 function nextStroke() {
@@ -237,11 +256,14 @@ function nextStroke() {
 }
 
 function restart() {
-  stopPreview()
   strokeIdx.value = 0
   strokeScores.value = []
   lastScore.value = null
   curPts.value = []
+  onTrackCount.value = 0
+  liveRatio.value = 0
+  liveOff.value = false
+  liveDir.value = ''
   saved.value = false
   phase.value = 'trace'
   clearCanvas()
@@ -255,7 +277,6 @@ function save() {
 }
 
 onMounted(clearCanvas)
-onUnmounted(stopPreview)
 watch(() => props.src, () => { restart() })
 watch(() => props.kind, () => { restart() })
 </script>
@@ -286,10 +307,6 @@ watch(() => props.kind, () => { restart() })
             v-if="phase === 'trace'" :x="startPoint[0] + 10" :y="startPoint[1] - 6"
             class="tc-start-label"
           >起点</text>
-          <circle
-            v-if="previewOn" :cx="previewPoint[0]" :cy="previewPoint[1]"
-            r="5" class="tc-nib"
-          />
         </svg>
         <canvas
           ref="canvasRef" :width="W" :height="H"
@@ -311,20 +328,23 @@ watch(() => props.kind, () => { restart() })
             :class="{ on: i < strokeScores.length, now: i === strokeIdx && phase === 'trace' }"
           >{{ i < strokeScores.length ? '✓' : i + 1 }}</span>
         </div>
-        <div v-if="lastScore !== null && phase === 'trace'" class="tc-feedback">
+        <!-- 描的过程中实时纠错：偏离变红、告诉往哪边修正 -->
+        <div v-if="drawing && phase === 'trace'" class="tc-live" :class="{ off: liveOff }">
+          <div class="tc-live-top">
+            <span class="tc-live-label">{{ liveOff ? '偏离了' : '跟得不错' }}</span>
+            <span class="tc-live-pct">{{ liveRatio }}%</span>
+          </div>
+          <div class="tc-live-bar"><i :style="{ width: liveRatio + '%' }"></i></div>
+          <p class="tc-live-dir">{{ liveLabel }}</p>
+        </div>
+        <div v-else-if="lastScore !== null && phase === 'trace'" class="tc-feedback">
           <span class="tc-score-num">{{ lastScore }}</span>
-          <span class="tc-score-unit">贴合度</span>
+          <span class="tc-score-unit">本笔贴合</span>
           <p>{{ strokeFeedback(lastScore) }}</p>
         </div>
         <div v-if="phase === 'done'" class="tc-feedback done">
-          <div class="tc-seal" :class="{ gold: totalScore >= 85 }">
-            <span class="tc-seal-zone">描红</span>
-            <b>{{ totalScore >= 85 ? '神' : totalScore >= 65 ? '妙' : totalScore >= 40 ? '能' : '勉' }}</b>
-          </div>
-          <div class="tc-done-score">
-            <span class="tc-score-num">{{ totalScore }}</span>
-            <span class="tc-score-unit">总贴合度</span>
-          </div>
+          <span class="tc-score-num">{{ totalScore }}</span>
+          <span class="tc-score-unit">总贴合度</span>
           <p>{{ totalFeedback }}</p>
         </div>
       </div>
@@ -339,9 +359,6 @@ watch(() => props.kind, () => { restart() })
           >{{ b.label }}</button>
         </div>
         <div class="tc-actions">
-          <button type="button" class="tc-btn preview" @click="togglePreview">
-            {{ previewOn ? '⏸ 停止演示' : '👀 看笔尖演示' }}
-          </button>
           <button type="button" class="tc-btn" @click="restart">重描</button>
           <button
             type="button" class="tc-btn primary" :disabled="lastScore === null"
@@ -376,7 +393,6 @@ watch(() => props.kind, () => { restart() })
 .tc-guide path.current { stroke: #8c4b3e; stroke-width: 3; opacity: .85; }
 .tc-start { fill: #8c4b3e; animation: tc-pulse 1.4s ease-in-out infinite; }
 .tc-start-label { fill: #8c4b3e; font-size: 9px; font-family: var(--font-serif); }
-.tc-nib { fill: #fff; stroke: #8c4b3e; stroke-width: 2; filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
 @keyframes tc-pulse { 0%, 100% { r: 5; opacity: .9; } 50% { r: 8; opacity: .35; } }
 .tc-art canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 .tc-paper-tag { position: absolute; left: 8px; bottom: 6px; font-size: 10px; color: #b9ae9a; }
@@ -390,15 +406,20 @@ watch(() => props.kind, () => { restart() })
 .tc-dot.on { background: #4a7a4a; color: #fff; border-color: #4a7a4a; }
 .tc-dot.now { border-color: var(--color-accent); color: var(--color-accent); box-shadow: 0 0 0 2px rgba(140,75,62,.15); }
 .tc-feedback { margin-top: auto; background: var(--color-paper); border: 1px solid var(--color-line); border-radius: var(--radius-sm); padding: 10px 12px; }
-.tc-feedback.done { border-color: #c9bb9f; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.tc-seal { flex: 0 0 auto; width: 52px; height: 52px; border: 2px solid #a83b2f; color: #a83b2f; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-8deg); background: rgba(168,59,47,.05); }
-.tc-seal.gold { border-color: #b07d2b; color: #b07d2b; background: rgba(176,125,43,.06); }
-.tc-seal-zone { font-size: 8px; letter-spacing: 1px; }
-.tc-seal b { font-family: var(--font-serif); font-size: 22px; line-height: 1; }
-.tc-done-score { display: flex; align-items: baseline; gap: 6px; }
-.tc-feedback.done p { flex-basis: 100%; }
-.tc-btn.preview { border-color: #b07d2b; color: #a8791f; background: #fbf6ec; }
+.tc-feedback.done { border-color: #c9bb9f; }
 .tc-score-num { font-family: var(--font-serif); font-size: 30px; color: var(--color-accent); line-height: 1; }
+/* 描时实时纠错条 */
+.tc-live { margin-top: auto; background: #f2f7f2; border: 1px solid #9dbb9d; border-radius: var(--radius-sm); padding: 10px 12px; transition: background .15s, border-color .15s; }
+.tc-live.off { background: #fdf1ef; border-color: #d88c80; }
+.tc-live-top { display: flex; align-items: baseline; justify-content: space-between; }
+.tc-live-label { font-size: 12px; color: #3d6b3d; font-weight: 600; }
+.tc-live.off .tc-live-label { color: #c0392b; }
+.tc-live-pct { font-family: var(--font-serif); font-size: 20px; color: #3d6b3d; }
+.tc-live.off .tc-live-pct { color: #c0392b; }
+.tc-live-bar { height: 6px; border-radius: 999px; background: rgba(0,0,0,.06); margin: 8px 0 6px; overflow: hidden; }
+.tc-live-bar i { display: block; height: 100%; border-radius: 999px; background: #4a7a4a; transition: width .1s; }
+.tc-live.off .tc-live-bar i { background: #c0392b; }
+.tc-live-dir { font-size: 12px; color: var(--color-ink-light); margin: 0; line-height: 1.6; }
 .tc-score-unit { font-size: 12px; color: var(--color-muted); }
 .tc-feedback p { margin: 4px 0 0; font-size: 12px; color: var(--color-ink-light); line-height: 1.6; }
 .tc-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; }

@@ -179,21 +179,23 @@ const best = computed(() => getProgress(lid.value))
       <!-- 闯关进度环：三个小目标一眼可见，点标记直接跳环节 -->
       <GoalRing :goals="goals" :done-count="goalsDone" @jump="jumpToGoal" />
 
-      <!-- 阶段切换 -->
+      <!-- 闯关三印：懂画 → 动笔 → 收获，盖朱印式进度导航 -->
       <div class="steps" role="tablist" aria-label="学习步骤">
         <button
           type="button" class="step" :class="{ active: phase === 'quiz' && !showResult, done: !!quizResult || quizSkipped }"
           @click="goQuiz"
-        ><span class="step-no">01</span> 懂画</button>
+        ><span class="seal"><span class="seal-top">懂</span><span class="seal-no">壹</span></span><span class="step-name">懂画</span></button>
+        <span class="step-link" aria-hidden="true"></span>
         <button
           type="button" class="step" :class="{ active: phase === 'study' && !showResult, done: goalsDone >= 2 }"
           :disabled="!quizResult && !quizSkipped" @click="toStudy"
-        ><span class="step-no">02</span> 动笔</button>
+        ><span class="seal"><span class="seal-top">笔</span><span class="seal-no">贰</span></span><span class="step-name">动笔</span></button>
+        <span class="step-link" aria-hidden="true"></span>
         <button
           type="button" class="step" :class="{ active: showResult, done: hasResult }"
           :disabled="!hasResult" :title="hasResult ? '点开回看刚拿的成绩' : '完成本关后即可回看成绩'"
           @click="replayResult"
-        ><span class="step-no">03</span> {{ hasResult ? '回看成绩' : '收获' }}</button>
+        ><span class="seal"><span class="seal-top">获</span><span class="seal-no">叁</span></span><span class="step-name">{{ hasResult ? '回看成绩' : '收获' }}</span></button>
       </div>
 
       <!-- 第一段：趣味知识问答 -->
@@ -240,12 +242,24 @@ const best = computed(() => getProgress(lid.value))
 .hint { text-align: center; padding: 60px; color: var(--color-muted); }
 .hint.error { color: var(--color-danger); }
 
-.steps { display: flex; gap: 10px; justify-content: center; margin: 4px 0 20px; }
-.step { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--color-line); background: var(--color-card); color: var(--color-muted); border-radius: 999px; padding: 8px 18px; font-size: 13px; font-family: var(--font-serif); cursor: pointer; }
-.step:disabled { opacity: .5; cursor: not-allowed; }
-.step.active { border-color: var(--color-accent); color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent) inset; }
-.step.done { color: #4a7a4a; border-color: #9dbb9d; }
-.step-no { font-size: 11px; opacity: .7; }
+/* 闯关三印：朱红印章串成一条进度线 */
+.steps { display: flex; align-items: center; justify-content: center; gap: 0; margin: 8px 0 24px; }
+.step { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: transparent; padding: 0 6px; color: var(--color-muted); cursor: pointer; }
+.step:disabled { cursor: not-allowed; }
+.seal { position: relative; width: 46px; height: 46px; border: 2px solid #c9bda6; border-radius: 8px; background: var(--color-card); display: grid; place-items: center; transform: rotate(-6deg); transition: all .25s; }
+.seal-top { font-family: var(--font-serif); font-size: 20px; font-weight: 700; color: #b9ae9a; line-height: 1; }
+.seal-no { position: absolute; right: 3px; bottom: 1px; font-family: var(--font-serif); font-size: 9px; color: #c9bda6; }
+.step-name { font-family: var(--font-serif); font-size: 12px; color: var(--color-muted); white-space: nowrap; }
+.step.done .seal { border-color: #a83b2f; background: #a83b2f; transform: rotate(-8deg) scale(1.02); }
+.step.done .seal-top { color: #fff; }
+.step.done .seal-no { color: rgba(255,255,255,.7); }
+.step.done .step-name { color: #a83b2f; }
+.step.active .seal { border-color: var(--color-accent); background: #fff8f2; box-shadow: 0 0 0 4px rgba(140,75,62,.12); animation: seal-breathe 2.2s ease-in-out infinite; }
+.step.active .seal-top { color: var(--color-accent); }
+.step.active .seal-no { color: #b07d2b; }
+.step.active .step-name { color: var(--color-accent); font-weight: 700; }
+.step-link { flex: 0 0 40px; height: 2px; background: repeating-linear-gradient(90deg, var(--color-line) 0 6px, transparent 6px 11px); margin: -18px 2px 0; }
+@keyframes seal-breathe { 0%, 100% { box-shadow: 0 0 0 4px rgba(140,75,62,.10); } 50% { box-shadow: 0 0 0 8px rgba(140,75,62,.18); } }
 .phase-quiz { max-width: 720px; margin: 0 auto; }
 .quiz-actions { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
 .quiz-actions .btn { border-radius: var(--radius-sm); padding: 9px 22px; font-size: 14px; cursor: pointer; }
@@ -256,6 +270,10 @@ const best = computed(() => getProgress(lid.value))
 .skip-btn:hover { color: var(--color-accent); }
 
 @media (max-width: 640px) {
-  .steps { flex-wrap: wrap; }
+  .steps { gap: 0; }
+  .step-link { flex-basis: 18px; }
+  .seal { width: 42px; height: 42px; }
+  .seal-top { font-size: 18px; }
+  .step-name { font-size: 11px; }
 }
 </style>
