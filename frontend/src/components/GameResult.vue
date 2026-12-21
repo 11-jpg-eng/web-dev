@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { analyzeMastery } from '@/composables/usePaintingGame'
+import { BRUSH_LESSON } from '@/data/levelQuiz'
 
 /**
  * 图式进阶闯关 · 判分结果组件
@@ -12,9 +13,13 @@ const props = defineProps({
   lesson: { type: Object, default: null },
   playerGrid: { type: Object, default: () => ({}) },
   cells: { type: Array, default: () => [] },
-  palette: { type: Array, default: () => [] }
+  palette: { type: Array, default: () => [] },
+  nextTitle: { type: String, default: '' },
+  newCardCode: { type: String, default: '' }
 })
-const emit = defineEmits(['retry', 'list', 'brush', 'review'])
+const emit = defineEmits(['retry', 'list', 'brush', 'review', 'next'])
+
+const newCard = computed(() => BRUSH_LESSON[props.newCardCode] || null)
 
 const passed = () => props.result.stars > 0
 const starList = [1, 2, 3]
@@ -67,6 +72,10 @@ function comment() {
       <div v-if="result.quiz" class="quiz-bonus">
         <span class="quiz-bonus-icon">{{ result.quiz.allRight ? '★' : '◆' }}</span>
         <span>课前小测 {{ result.quiz.correct }}/{{ result.quiz.total }} 正确{{ result.quiz.allRight ? ' · 满卷聪慧' : '' }}</span>
+      </div>
+      <div v-if="newCard" class="new-card">
+        <span class="nc-mark">{{ newCardCode }}</span>
+        <div class="nc-copy"><b>新笔法卡 · {{ newCard.name }}</b><small>{{ newCard.note }} 已收入笔法图鉴</small></div>
       </div>
 
       <!-- 学作画式：学习完成度明细（核心 70 + 创新 30） -->
@@ -148,10 +157,12 @@ function comment() {
         <p v-else class="mastery-tip ok">本关涉及的笔墨图式都已掌握，进入下一关巩固吧。</p>
       </div>
 
+      <div v-if="nextTitle" class="next-tip">下一关已解锁 · {{ nextTitle }}</div>
       <div class="actions">
+        <button v-if="nextTitle" type="button" class="btn primary" @click="emit('next')">下一关 →</button>
         <button type="button" class="btn ghost" @click="emit('retry')">再练一次</button>
         <button type="button" class="btn ghost" @click="emit('brush')">看图式</button>
-        <button type="button" class="btn primary" @click="emit('list')">返回关卡</button>
+        <button type="button" class="btn ghost" @click="emit('list')">返回关卡</button>
       </div>
     </div>
   </div>
@@ -172,6 +183,10 @@ function comment() {
 .comment { font-size: 14px; color: var(--color-ink-light); line-height: 1.7; margin: 14px 0 12px; }
 .quiz-bonus { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-accent); background: #faf3e2; border-radius: 999px; padding: 5px 12px; margin-bottom: 14px; }
 .quiz-bonus-icon { color: #c8912a; }
+.new-card { display: flex; align-items: center; gap: 10px; text-align: left; background: linear-gradient(120deg, #fffdf7, #f6efe2); border: 1px solid #c9bda6; border-radius: var(--radius-sm); padding: 9px 12px; margin-bottom: 14px; }
+.nc-mark { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 4px; background: var(--color-accent); color: #fff; display: grid; place-items: center; font-family: var(--font-serif); font-size: 18px; }
+.nc-copy b { display: block; font-family: var(--font-serif); font-size: 13px; color: var(--color-ink); }
+.nc-copy small { display: block; font-size: 11px; color: var(--color-muted); margin-top: 2px; }
 .stat-row { display: flex; justify-content: center; gap: 28px; border-top: 1px solid var(--color-line); border-bottom: 1px solid var(--color-line); padding: 14px 0; }
 .stat b { display: block; font-size: 20px; font-family: var(--font-serif); color: var(--color-ink); }
 .stat span { font-size: 12px; color: var(--color-muted); }
@@ -204,8 +219,9 @@ function comment() {
 .mastery-tip.ok { background: #eef5ee; color: #4a7a4a; }
 .review-link { display: inline-block; margin-top: 4px; border: 0; background: transparent; color: var(--color-accent); font-size: 12px; cursor: pointer; padding: 2px 0; text-decoration: underline; }
 
-.actions { display: flex; gap: 10px; justify-content: center; margin-top: 22px; }
-.btn { border-radius: var(--radius-sm); padding: 9px 18px; font-size: 14px; cursor: pointer; border: 1px solid var(--color-line); }
+.next-tip { margin-top: 18px; font-size: 12px; color: var(--color-accent); background: #faf3e2; border-radius: 999px; padding: 6px 12px; }
+.actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+.btn { border-radius: var(--radius-sm); padding: 9px 14px; font-size: 13px; cursor: pointer; border: 1px solid var(--color-line); }
 .btn.ghost { background: var(--color-card); color: var(--color-ink-light); }
 .btn.primary { background: var(--color-accent); color: #fff; border-color: var(--color-accent); }
 </style>

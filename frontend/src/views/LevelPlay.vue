@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { usePaintingGame, judgeStudy } from '@/composables/usePaintingGame'
+import { useGameJourney, brushCodeForLesson } from '@/composables/useGameJourney'
 import GameResult from '@/components/GameResult.vue'
 import GameQuiz from '@/components/GameQuiz.vue'
 import LevelStudio from '@/components/LevelStudio.vue'
@@ -19,8 +20,8 @@ const router = useRouter()
 const lid = computed(() => route.params.lid)
 
 const {
-  lesson, detailLoading, detailError, loadLesson,
-  lastResult, saveResult, getProgress, brushLidFor
+  lesson, detailLoading, detailError, loadLesson, loadLessons,
+  lastResult, saveResult, getProgress, brushLidFor, lessons, progress
 } = usePaintingGame()
 
 const showResult = ref(false)
@@ -31,17 +32,36 @@ const phase = ref('quiz') // 'quiz' | 'study'
 const quiz = computed(() => quizForLesson(lid.value, lesson.value))
 const quizResult = ref(null)
 const quizSkipped = ref(false)
+// 学习环节的实时状态，由 LevelStudio 上报，用来点亮“本关三个小目标”
+const studioProgress = ref({ reachedLast: false, practiced: false, step: 0, total: 10 })
+const { recordComplete, nextLevelFor, unlockBrushCard } = useGameJourney()
+
+const goals = computed(() => [
+  { key: 'quiz', label: '答完趣味小测', hint: '答错也没关系', done: !!(quizResult.value || quizSkipped.value) },
+  { key: 'watch', label: '看完十步演示', hint: '点“下一步”或连笔演示', done: !!studioProgress.value.reachedLast },
+  { key: 'draw', label: '亲手画一笔', hint: '像不像都算完成', done: !!studioProgress.value.practiced }
+])
+const goalsDone = computed(() => goals.value.filter((g) => g.done).length)
+
+function onStudioProgress(info) {
+  studioProgress.value = { ...studioProgress.value, ...info }
+}
 
 // 学作画式演示数据（关卡 -> 课程映射）
 const demo = computed(() => demoForLid(lid.value, lesson.value))
 
-onMounted(() => loadLesson(lid.value))
+onMounted(() => {
+  // 同时载入关卡列表：通关后才能算出“下一关”跳转
+  loadLessons()
+  loadLesson(lid.value)
+})
 
 // 切换关卡时回到问答段、清空作答与结果
 watch(lid, () => {
   phase.value = 'quiz'
   quizResult.value = null
   quizSkipped.value = false
+  studioProgress.value = { reachedLast: false, practiced: false, step: 0, total: 10 }
   showResult.value = false
   result.value = null
 })
@@ -68,10 +88,23 @@ function goQuiz() {
 function onStudyComplete(progressInfo) {
   const r = judgeStudy({ ...progressInfo, quiz: quizResult.value })
   r.quiz = quizResult.value || null
+  // 通关收集一张笔法卡；未过关不收集，保留“再试一次”的动力
+  const code = brushCodeForLesson(lesson.value)
+  r.newCard = (r.stars > 0 && code && unlockBrushCard(code)) ? code : ''
   result.value = r
   lastResult.value = r
   if (lesson.value) saveResult(lesson.value.lid, r)
+  if (r.stars > 0) recordComplete()
   showResult.value = true
+}
+
+const nextLesson = computed(() => nextLevelFor(lessons.value, progress.value))
+
+function goNext() {
+  showResult.value = false
+  result.value = null
+  if (nextLesson.value) router.push({ name: 'LevelPlay', params: { lid: nextLesson.value.lid } })
+  else goList()
 }
 
 function retry() {
@@ -104,16 +137,33 @@ const best = computed(() => getProgress(lid.value))
     <div v-else-if="detailError" class="hint error" role="alert">{{ detailError }}</div>
 
     <div v-else-if="lesson">
+      <!-- 本关三个小目标：实时打勾，让“怎么才算过关”一眼可见 -->
+      <section class="goal-card" aria-label="本关小目标">
+        <div class="goal-head">
+          <b>本关三个小目标</b>
+          <span>完成 {{ goalsDone }}/3 即可过关 · 不用画得一样</span>
+        </div>
+        <div class="goal-list">
+          <div v-for="g in goals" :key="g.key" class="goal-item" :class="{ done: g.done }">
+            <span class="goal-check">{{ g.done ? '✓' : '' }}</span>
+            <span class="goal-text"><b>{{ g.label }}</b><small>{{ g.hint }}</small></span>
+          </div>
+        </div>
+      </section>
+
       <!-- 阶段切换 -->
       <div class="steps" role="tablist" aria-label="学习步骤">
         <button
-          type="button" class="step" :class="{ active: phase === 'quiz' }"
+          type="button" class="step" :class="{ active: phase === 'quiz' && !showResult, done: !!quizResult || quizSkipped }"
           @click="goQuiz"
-        ><span class="step-no">01</span> 趣味问答 · 懂画</button>
+        ><span class="step-no">01</span> 懂画 · 趣味问答</button>
         <button
-          type="button" class="step" :class="{ active: phase === 'study', done: quizResult?.allRight || quizSkipped }"
+          type="button" class="step" :class="{ active: phase === 'study' && !showResult, done: goalsDone >= 2 }"
           :disabled="!quizResult && !quizSkipped" @click="toStudy"
-        ><span class="step-no">02</span> 分步学画 · 动笔</button>
+        ><span class="step-no">02</span> 动笔 · 分步学画</button>
+        <span class="step" :class="{ active: showResult, done: showResult }">
+          <span class="step-no">03</span> 收获 · 领取星星
+        </span>
       </div>
 
       <!-- 第一段：趣味知识问答 -->
@@ -133,7 +183,7 @@ const best = computed(() => getProgress(lid.value))
 
       <!-- 第二段：学作画式分步临摹 -->
       <section v-else class="phase-study">
-        <LevelStudio :demo="demo" :lesson="lesson" @complete="onStudyComplete" />
+        <LevelStudio :demo="demo" :lesson="lesson" @progress="onStudioProgress" @complete="onStudyComplete" />
       </section>
     </div>
 
@@ -145,6 +195,9 @@ const best = computed(() => getProgress(lid.value))
       @retry="retry"
       @list="goList"
       @brush="goBrush"
+      @next="goNext"
+      :next-title="nextLesson?.title || ''"
+      :new-card-code="result?.newCard || ''"
     />
   </div>
 </template>
@@ -171,4 +224,23 @@ const best = computed(() => getProgress(lid.value))
 .skip-line { text-align: center; margin-top: 14px; }
 .skip-btn { border: 0; background: transparent; color: var(--color-muted); font-size: 12px; cursor: pointer; text-decoration: underline; }
 .skip-btn:hover { color: var(--color-accent); }
+
+.goal-card { max-width: 900px; margin: 0 auto 16px; background: var(--color-card); border: 1px solid var(--color-line); border-radius: var(--radius-md); padding: 12px 18px 14px; }
+.goal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.goal-head b { font-family: var(--font-serif); font-size: 14px; color: var(--color-ink); }
+.goal-head span { font-size: 11px; color: var(--color-muted); }
+.goal-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.goal-item { display: flex; align-items: center; gap: 9px; padding: 9px 11px; background: var(--color-paper); border: 1px dashed var(--color-line); border-radius: var(--radius-sm); transition: all .2s; }
+.goal-item.done { background: #eef5ee; border-color: #9dbb9d; }
+.goal-check { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--color-line); background: var(--color-card); display: grid; place-items: center; font-size: 12px; color: #fff; }
+.goal-item.done .goal-check { background: #4a7a4a; border-color: #4a7a4a; }
+.goal-text { min-width: 0; }
+.goal-text b { display: block; font-size: 12px; color: var(--color-ink); }
+.goal-text small { display: block; font-size: 10px; color: var(--color-muted); margin-top: 2px; }
+
+@media (max-width: 640px) {
+  .goal-list { grid-template-columns: 1fr; }
+  .goal-head { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .steps { flex-wrap: wrap; }
+}
 </style>

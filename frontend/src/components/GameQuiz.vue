@@ -66,18 +66,21 @@ defineExpose({ reset })
     <div class="quiz-head">
       <span class="quiz-badge">课前小测</span>
       <h2>先懂画，再动笔</h2>
-      <p class="quiz-lead">关于「{{ quiz.painter }}」的几个小知识，答对题目可解锁临摹奖励</p>
+      <p class="quiz-lead">关于「{{ quiz.painter }}」的 3 个小知识，点一下就知道答案，猜错也能学到东西</p>
     </div>
 
     <details class="quiz-story">
-      <summary>先了解画家与名作（点开看典故，答题有提示）</summary>
+      <summary>点开看画家故事（答题有提示）</summary>
       <p><b>画家其人</b> {{ quiz.painterFact }}</p>
       <p><b>名作背后</b> {{ quiz.workFact }}</p>
     </details>
 
     <template v-if="!finished">
       <div v-if="current" class="quiz-q">
-        <div class="q-progress">第 {{ idx + 1 }} / {{ questions.length }} 题</div>
+        <div class="q-progress">
+          <span>第 {{ idx + 1 }} / {{ questions.length }} 题 · 点一下试试，错了也没关系</span>
+          <span class="q-progress-bar"><i :style="{ width: (((idx + (answered ? 1 : 0)) / questions.length) * 100) + '%' }"></i></span>
+        </div>
         <h3 class="q-title">{{ current.q }}</h3>
         <div class="q-options">
           <button
@@ -136,7 +139,9 @@ defineExpose({ reset })
 .quiz-story p:last-child { margin-bottom: 0; }
 .quiz-story b { color: var(--color-accent); font-family: var(--font-serif); margin-right: 6px; }
 
-.q-progress { font-size: 12px; color: var(--color-muted); margin-bottom: 8px; }
+.q-progress { font-size: 12px; color: var(--color-muted); margin-bottom: 12px; }
+.q-progress-bar { display: block; height: 5px; background: #ece7db; border-radius: 999px; margin-top: 6px; overflow: hidden; }
+.q-progress-bar i { display: block; height: 100%; background: var(--color-accent); border-radius: 999px; transition: width .3s ease; }
 .q-title { font-size: 16px; font-family: var(--font-serif); margin: 0 0 14px; color: var(--color-ink); }
 .q-options { display: grid; gap: 9px; }
 .q-option { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 14px; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-card); cursor: pointer; color: var(--color-ink); font-size: 14px; transition: border-color .15s, background .15s; }

@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue'
+import { useGameJourney } from '@/composables/useGameJourney'
 
 /**
  * 作品保存分享 · 闯关分步学画创新（"画完能保存分享"）
@@ -17,6 +18,8 @@ const props = defineProps({
 
 const cardUrl = ref('')
 const saving = ref(false)
+const saved = ref(false)
+const { saveArtwork } = useGameJourney()
 
 function buildCard(svg) {
   const W = 600, H = 760
@@ -66,7 +69,24 @@ function makeCard() {
   const svg = props.getSvg?.()
   if (!svg) return
   saving.value = true
+  saved.value = false
   buildCard(svg).then((data) => { cardUrl.value = data; saving.value = false })
+}
+
+/** 压缩成小图存进“我的画廊”，避免大图占满本地存储 */
+function collect() {
+  if (!cardUrl.value) return
+  const img = new Image()
+  img.onload = () => {
+    const c = document.createElement('canvas')
+    c.width = 200; c.height = 254
+    const ctx = c.getContext('2d')
+    ctx.fillStyle = '#f7f2e8'; ctx.fillRect(0, 0, 200, 254)
+    ctx.drawImage(img, 0, 0, 200, 254)
+    saveArtwork({ lid: props.lid, title: props.title, data: c.toDataURL('image/jpeg', 0.7) })
+    saved.value = true
+  }
+  img.src = cardUrl.value
 }
 </script>
 
@@ -81,6 +101,7 @@ function makeCard() {
         {{ saving ? '生成中…' : (cardUrl ? '重新生成展示卡' : '生成展示卡') }}
       </button>
       <a v-if="cardUrl" class="as-btn dl" :href="cardUrl" :download="`图式闯关_第${lid || 0}关.png`">⬇ 下载 PNG</a>
+      <button v-if="cardUrl" type="button" class="as-btn keep" :disabled="saved" @click="collect">{{ saved ? '✓ 已收藏到画廊' : '收藏到画廊' }}</button>
     </div>
     <div v-if="cardUrl" class="as-preview">
       <img :src="cardUrl" alt="作品展示卡预览" />
@@ -98,6 +119,8 @@ function makeCard() {
 .as-btn { border-radius: var(--radius-sm); padding: 7px 16px; font-size: 12px; cursor: pointer; text-decoration: none; display: inline-block; }
 .as-btn.primary { border: 0; background: var(--color-accent); color: #fff; }
 .as-btn.dl { border: 1px solid var(--color-accent); color: var(--color-accent); background: var(--color-card); }
+.as-btn.keep { border: 1px solid #a8791f; color: #a8791f; background: #fffdf7; }
+.as-btn.keep:disabled { opacity: .65; cursor: default; }
 .as-preview { margin-top: 12px; text-align: center; }
 .as-preview img { max-width: 300px; width: 100%; border-radius: var(--radius-sm); box-shadow: 0 4px 16px rgba(0,0,0,.12); border: 1px solid var(--color-line); }
 .as-tip { font-size: 11px; color: var(--color-muted); line-height: 1.6; margin: 10px 0 0; }

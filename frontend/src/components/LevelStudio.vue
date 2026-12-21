@@ -9,6 +9,7 @@ import InkModes from '@/components/InkModes.vue'
 import ArtworkSave from '@/components/ArtworkSave.vue'
 import { PHASE_DESC } from '@/data/paintingCourse'
 import { quizFor, BRUSH_LESSON } from '@/data/levelQuiz'
+import { cheerFor } from '@/composables/useGameJourney'
 
 /**
  * 闯关 · 学作画式分步临摹组件（创新版）
@@ -25,7 +26,7 @@ const props = defineProps({
   demo: { type: Object, default: null },
   lesson: { type: Object, default: null }
 })
-const emit = defineEmits(['complete'])
+const emit = defineEmits(['complete', 'progress'])
 
 const tab = ref('learn') // learn | practice | create
 const step = ref(0)
@@ -128,6 +129,32 @@ function finishStudy() {
   })
 }
 
+// 实时上报学习状态，供关卡页点亮“本关三个小目标”
+function reportProgress() {
+  emit('progress', {
+    step: step.value,
+    total: steps.value.length,
+    reachedLast: reachedLast.value,
+    practiced: practiced.value
+  })
+}
+watch([step, reachedLast, practiced], reportProgress, { immediate: true })
+
+// 小墨宝：一句话提示，让每一步都知道该做什么（不增加操作负担）
+const coachText = computed(() => {
+  if (tab.value === 'practice') return '照着刚才的运笔动画，做到一步就点一下，错了可以重来。'
+  if (tab.value === 'create') return '挑一种方式画一画，画完记得保存，那是属于你的作品。'
+  return cheerFor(step.value + Number(props.lesson?.lid || 0))
+})
+const modeHint = computed(() => ({
+  learn: '看一遍就懂：每步都有口诀和运笔动画',
+  practice: '动动脑记得牢：跟练 + 步骤排序',
+  create: '画出你的作品：三种画板任选一种'
+}[tab.value]))
+const finishLabel = computed(() =>
+  reachedLast.value && practiced.value ? '领取星星 · 完成本关 →' : '完成本关学习 →'
+)
+
 watch(() => props.lesson?.lid, () => {
   stopPlay()
   tab.value = 'learn'
@@ -153,6 +180,15 @@ onUnmounted(stopPlay)
       <p v-if="lesson?.intro" class="intro">{{ lesson.intro }}</p>
     </div>
 
+    <!-- 小墨宝：一句话提示当前该做什么 -->
+    <transition name="coach-swap" mode="out-in">
+      <div class="coach-bubble" :key="tab + '-' + step">
+        <span class="coach-face">墨</span>
+        <div class="coach-copy"><b>小墨宝提示</b><p>{{ coachText }}</p></div>
+        <span class="coach-progress">{{ step + 1 }}/{{ steps.length }} 步</span>
+      </div>
+    </transition>
+
     <!-- 学 / 练 / 创 三标签 -->
     <div class="mode-tabs" role="tablist" aria-label="学习环节">
       <button type="button" role="tab" :class="{ on: tab === 'learn' }" :aria-selected="tab === 'learn'" @click="tab = 'learn'">
@@ -165,6 +201,7 @@ onUnmounted(stopPlay)
         <span class="mt-no">03</span> 创 · 自己画
       </button>
     </div>
+    <p class="mode-hint">{{ modeHint }}</p>
 
     <div class="studio-grid">
       <!-- 左：分步演示 + 点阵 + 放大镜 + 对照 -->
@@ -286,7 +323,7 @@ onUnmounted(stopPlay)
             <span class="sep">·</span>
             {{ practiced ? '✓ 已练习' : '未落笔' }}
           </span>
-          <button type="button" class="finish-btn" @click="finishStudy">完成本关学习 →</button>
+          <button type="button" class="finish-btn" :class="{ ready: reachedLast && practiced }" @click="finishStudy">{{ finishLabel }}</button>
         </div>
       </section>
     </div>
@@ -308,7 +345,18 @@ onUnmounted(stopPlay)
 .studio-head .by { margin: 0; font-size: 12px; color: var(--color-muted); }
 .studio-head .intro { flex: 1 1 320px; margin: 0; font-size: 13px; line-height: 1.75; color: var(--color-ink-light); }
 
-.mode-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--color-line); margin-bottom: 18px; }
+.coach-bubble { display: flex; align-items: center; gap: 12px; background: #faf6ee; border: 1px solid #e7dcc4; border-radius: var(--radius-md); padding: 10px 16px; margin-bottom: 14px; }
+.coach-face { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%; background: var(--color-accent); color: #fff; display: grid; place-items: center; font-family: var(--font-serif); font-size: 15px; }
+.coach-copy { flex: 1; min-width: 0; }
+.coach-copy b { font-size: 11px; color: var(--color-accent); }
+.coach-copy p { font-size: 13px; color: var(--color-ink-light); margin: 2px 0 0; line-height: 1.6; }
+.coach-progress { flex: 0 0 auto; font-size: 11px; color: var(--color-muted); border: 1px dashed var(--color-line); border-radius: 999px; padding: 3px 9px; }
+.coach-swap-enter-active, .coach-swap-leave-active { transition: opacity .18s ease, transform .18s ease; }
+.coach-swap-enter-from { opacity: 0; transform: translateY(4px); }
+.coach-swap-leave-to { opacity: 0; transform: translateY(-4px); }
+
+.mode-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--color-line); margin-bottom: 6px; }
+.mode-hint { margin: 8px 0 16px; font-size: 12px; color: var(--color-muted); }
 .mode-tabs button { flex: 1; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--color-muted); padding: 10px 8px; font-size: 14px; font-family: var(--font-serif); cursor: pointer; white-space: nowrap; }
 .mode-tabs button.on { color: var(--color-accent); border-bottom-color: var(--color-accent); font-weight: 600; }
 .mt-no { font-size: 11px; opacity: .6; margin-right: 4px; }
@@ -382,6 +430,8 @@ onUnmounted(stopPlay)
 .study-state .sep { margin: 0 6px; color: var(--color-line); }
 .finish-btn { border: 0; background: var(--color-accent); color: #fff; border-radius: var(--radius-sm); padding: 10px 22px; font-size: 14px; cursor: pointer; white-space: nowrap; }
 .finish-btn:hover { opacity: .9; }
+.finish-btn.ready { background: #4a7a4a; box-shadow: 0 4px 14px rgba(74,122,74,.25); }
+.finish-btn.ready:hover { background: #3d6b3d; }
 
 .fade-slide-enter-active, .fade-slide-leave-active { transition: opacity .2s ease, transform .2s ease; }
 .fade-slide-enter-from { opacity: 0; transform: translateX(8px); }
