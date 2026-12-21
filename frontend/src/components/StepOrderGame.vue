@@ -18,6 +18,7 @@ const slots = ref([]) // 当前排列：每项是 { idx, label }，idx 为原始
 const pickedPos = ref(null)
 const submitted = ref(false)
 const dragFrom = ref(null)
+const round = ref(0) // 重排轮次：让“再排一次”每次是不同的顺序
 
 function shuffled(list, seed) {
   const arr = list.map((s, i) => ({ idx: i, label: s.label || s.title || `第${i + 1}步` }))
@@ -34,14 +35,16 @@ function shuffled(list, seed) {
   return arr
 }
 
-function reset() {
-  slots.value = shuffled(props.steps, props.seed)
+function reset(changeRound = false) {
+  if (changeRound) round.value += 1
+  slots.value = shuffled(props.steps, Number(props.seed) + round.value * 37)
   pickedPos.value = null
   submitted.value = false
   dragFrom.value = null
 }
 reset()
-watch(() => [props.seed, props.steps.length], reset)
+watch(() => [props.seed, props.steps.length], () => reset(false))
+function reshuffle() { reset(true) }
 
 function tap(pos) {
   if (submitted.value) return
@@ -114,12 +117,12 @@ function submit() {
 
     <div class="og-foot">
       <template v-if="!submitted">
-        <button type="button" class="og-btn ghost" @click="reset">重新打乱</button>
+        <button type="button" class="og-btn ghost" @click="reshuffle">重新打乱</button>
         <button type="button" class="og-btn primary" @click="submit">提交排序</button>
       </template>
       <template v-else>
         <span class="og-score">顺序正确 {{ correctCount }}/{{ steps.length }} · 连贯 {{ adjacency }}/{{ Math.max(0, steps.length - 1) }}</span>
-        <button type="button" class="og-btn ghost" @click="reset">再排一次</button>
+        <button type="button" class="og-btn ghost" @click="reshuffle">再排一次</button>
       </template>
     </div>
     <p v-if="submitted" class="og-fb">
@@ -127,6 +130,10 @@ function submit() {
          correctCount >= steps.length / 2 ? '大体的作画顺序对了，再留意几步的先后。' :
          '作画讲究先勾后染、由远及近，对照左侧点阵再排一次。' }}
     </p>
+    <div v-if="submitted && adjacency >= 1" class="og-combo">
+      <span class="og-combo-mark">{{ adjacency >= 3 ? '连' : '顺' }}</span>
+      {{ adjacency >= 3 ? `连对 ${adjacency} 步！笔势一路顺下来，很有画画的感觉。` : `有 ${adjacency} 处衔接对了，顺序感正在建立。` }}
+    </div>
   </div>
 </template>
 
@@ -151,5 +158,7 @@ function submit() {
 .og-btn.primary { border: 0; background: var(--color-accent); color: #fff; }
 .og-score { font-size: 12px; color: var(--color-accent); font-weight: 600; }
 .og-fb { font-size: 12px; color: var(--color-ink-light); line-height: 1.6; margin: 10px 0 0; }
+.og-combo { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 12px; border-radius: var(--radius-sm); background: #fbf3e2; border: 1px solid #e7d3a8; font-size: 12px; color: #a8791f; }
+.og-combo-mark { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 6px; background: #b07d2b; color: #fff; display: grid; place-items: center; font-family: var(--font-serif); font-weight: 700; }
 @media (max-width: 560px) { .og-grid { grid-template-columns: 1fr; } }
 </style>

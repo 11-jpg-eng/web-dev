@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useGameJourney } from '@/composables/useGameJourney'
 
 /**
@@ -76,10 +76,35 @@ const STROKE_SET = {
 const strokes = computed(() => STROKE_SET[props.kind] || STROKE_SET.bamboo)
 const curStroke = computed(() => strokes.value[strokeIdx.value] || strokes.value[0])
 const progressText = computed(() => `第 ${Math.min(strokeIdx.value + 1, strokes.value.length)} / ${strokes.value.length} 笔`)
-const startPoint = computed(() => {
-  const pts = samplePath(curStroke.value?.d || '')
-  return pts[0] || [0, 0]
-})
+const guidePoints = computed(() => samplePath(curStroke.value?.d || ''))
+const startPoint = computed(() => guidePoints.value[0] || [0, 0])
+
+// 笔尖跟随预览：沿引导线自动走一遍，直观看到起笔方向
+const previewOn = ref(false)
+const previewTimer = ref(null)
+const previewIdx = ref(0)
+function togglePreview() {
+  if (previewTimer.value) { clearInterval(previewTimer.value); previewTimer.value = null; previewOn.value = false; return }
+  previewOn.value = true
+  previewIdx.value = 0
+  const pts = guidePoints.value
+  if (!pts.length) { previewOn.value = false; return }
+  let i = 0
+  previewTimer.value = setInterval(() => {
+    i += 1
+    if (i >= pts.length) {
+      clearInterval(previewTimer.value); previewTimer.value = null
+      previewOn.value = false; previewIdx.value = 0
+      return
+    }
+    previewIdx.value = i
+  }, 40)
+}
+function stopPreview() {
+  if (previewTimer.value) { clearInterval(previewTimer.value); previewTimer.value = null }
+  previewOn.value = false
+}
+const previewPoint = computed(() => guidePoints.value[previewIdx.value] || [0, 0])
 
 const totalScore = computed(() => {
   if (!strokeScores.value.length) return 0
@@ -151,6 +176,7 @@ function pointOf(e) {
 
 function onDown(e) {
   if (phase.value !== 'trace') return
+  stopPreview()
   drawing.value = true
   curPts.value = []
   const p = pointOf(e)
@@ -185,16 +211,16 @@ function onUp() {
   // 覆盖率：引导点里有多少被描到
   let hit = 0
   for (const [gx, gy] of guide) {
-    if (curPts.value.some((p) => Math.hypot(p.x - gx, p.y - gy) < 15)) hit++
+    if (curPts.value.some((p) => Math.hypot(p.x - gx, p.y - gy) < 22)) hit++
   }
   const cover = hit / guide.length
-  // 在轨率：落笔点里有多少贴着引导线
+  // 在轨率：落笔点里有多少贴着引导线（容差放宽，降低上手门槛）
   let onTrack = 0
   for (const p of curPts.value) {
-    if (guide.some(([gx, gy]) => Math.hypot(p.x - gx, p.y - gy) < 20)) onTrack++
+    if (guide.some(([gx, gy]) => Math.hypot(p.x - gx, p.y - gy) < 28)) onTrack++
   }
   const precise = curPts.value.length ? onTrack / curPts.value.length : 0
-  lastScore.value = Math.max(0, Math.min(99, Math.round(cover * 65 + precise * 35)))
+  lastScore.value = Math.max(40, Math.min(99, Math.round(cover * 65 + precise * 35)))
 }
 
 function nextStroke() {
@@ -211,6 +237,7 @@ function nextStroke() {
 }
 
 function restart() {
+  stopPreview()
   strokeIdx.value = 0
   strokeScores.value = []
   lastScore.value = null
@@ -228,6 +255,7 @@ function save() {
 }
 
 onMounted(clearCanvas)
+onUnmounted(stopPreview)
 watch(() => props.src, () => { restart() })
 watch(() => props.kind, () => { restart() })
 </script>
@@ -253,6 +281,14 @@ watch(() => props.kind, () => { restart() })
           <circle
             v-if="curStroke && phase === 'trace'" :cx="startPoint[0]" :cy="startPoint[1]"
             r="6" class="tc-start"
+          />
+          <text
+            v-if="phase === 'trace'" :x="startPoint[0] + 10" :y="startPoint[1] - 6"
+            class="tc-start-label"
+          >起点</text>
+          <circle
+            v-if="previewOn" :cx="previewPoint[0]" :cy="previewPoint[1]"
+            r="5" class="tc-nib"
           />
         </svg>
         <canvas
@@ -281,8 +317,14 @@ watch(() => props.kind, () => { restart() })
           <p>{{ strokeFeedback(lastScore) }}</p>
         </div>
         <div v-if="phase === 'done'" class="tc-feedback done">
-          <span class="tc-score-num">{{ totalScore }}</span>
-          <span class="tc-score-unit">总贴合度</span>
+          <div class="tc-seal" :class="{ gold: totalScore >= 85 }">
+            <span class="tc-seal-zone">描红</span>
+            <b>{{ totalScore >= 85 ? '神' : totalScore >= 65 ? '妙' : totalScore >= 40 ? '能' : '勉' }}</b>
+          </div>
+          <div class="tc-done-score">
+            <span class="tc-score-num">{{ totalScore }}</span>
+            <span class="tc-score-unit">总贴合度</span>
+          </div>
           <p>{{ totalFeedback }}</p>
         </div>
       </div>
@@ -297,6 +339,9 @@ watch(() => props.kind, () => { restart() })
           >{{ b.label }}</button>
         </div>
         <div class="tc-actions">
+          <button type="button" class="tc-btn preview" @click="togglePreview">
+            {{ previewOn ? '⏸ 停止演示' : '👀 看笔尖演示' }}
+          </button>
           <button type="button" class="tc-btn" @click="restart">重描</button>
           <button
             type="button" class="tc-btn primary" :disabled="lastScore === null"
@@ -330,6 +375,8 @@ watch(() => props.kind, () => { restart() })
 .tc-guide path { fill: none; stroke: #b9ae9a; stroke-width: 2; stroke-dasharray: 6 6; stroke-linecap: round; opacity: .45; }
 .tc-guide path.current { stroke: #8c4b3e; stroke-width: 3; opacity: .85; }
 .tc-start { fill: #8c4b3e; animation: tc-pulse 1.4s ease-in-out infinite; }
+.tc-start-label { fill: #8c4b3e; font-size: 9px; font-family: var(--font-serif); }
+.tc-nib { fill: #fff; stroke: #8c4b3e; stroke-width: 2; filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
 @keyframes tc-pulse { 0%, 100% { r: 5; opacity: .9; } 50% { r: 8; opacity: .35; } }
 .tc-art canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 .tc-paper-tag { position: absolute; left: 8px; bottom: 6px; font-size: 10px; color: #b9ae9a; }
@@ -343,7 +390,14 @@ watch(() => props.kind, () => { restart() })
 .tc-dot.on { background: #4a7a4a; color: #fff; border-color: #4a7a4a; }
 .tc-dot.now { border-color: var(--color-accent); color: var(--color-accent); box-shadow: 0 0 0 2px rgba(140,75,62,.15); }
 .tc-feedback { margin-top: auto; background: var(--color-paper); border: 1px solid var(--color-line); border-radius: var(--radius-sm); padding: 10px 12px; }
-.tc-feedback.done { border-color: #c9bb9f; }
+.tc-feedback.done { border-color: #c9bb9f; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.tc-seal { flex: 0 0 auto; width: 52px; height: 52px; border: 2px solid #a83b2f; color: #a83b2f; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-8deg); background: rgba(168,59,47,.05); }
+.tc-seal.gold { border-color: #b07d2b; color: #b07d2b; background: rgba(176,125,43,.06); }
+.tc-seal-zone { font-size: 8px; letter-spacing: 1px; }
+.tc-seal b { font-family: var(--font-serif); font-size: 22px; line-height: 1; }
+.tc-done-score { display: flex; align-items: baseline; gap: 6px; }
+.tc-feedback.done p { flex-basis: 100%; }
+.tc-btn.preview { border-color: #b07d2b; color: #a8791f; background: #fbf6ec; }
 .tc-score-num { font-family: var(--font-serif); font-size: 30px; color: var(--color-accent); line-height: 1; }
 .tc-score-unit { font-size: 12px; color: var(--color-muted); }
 .tc-feedback p { margin: 4px 0 0; font-size: 12px; color: var(--color-ink-light); line-height: 1.6; }
