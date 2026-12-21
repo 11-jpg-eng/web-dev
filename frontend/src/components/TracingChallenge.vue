@@ -6,8 +6,8 @@ import { useGameJourney } from '@/composables/useGameJourney'
  * 描红跟画 · 闯关独家玩法（替代记忆对画）
  * ------------------------------------------------------------------
  * 名作淡淡垫底，笔画一条条给出引导虚线 + 起笔点；学员顺着虚线描。
- * 核心是“描时实时纠错”：笔迹贴着线走是墨色，偏离立即变红，侧栏实时
- * 显示贴合百分比并提示往哪个方向修正，当场校正运笔，而非描完才知道分数。
+ * 描时实时纠错放在侧栏：偏离时侧栏变红并提示往哪个方向修正，贴合百分比实时更新；
+ * 笔迹本身统一墨色，保持画面干净——纠错看得见，但不会把画画成红黑相间。
  * 与看图页、拼豆、自由画板都不同——它像教练一样手把手带你走笔顺。
  */
 const props = defineProps({
@@ -216,8 +216,9 @@ function onMove(e) {
   const c = canvasRef.value
   const ctx = c.getContext('2d')
   const b = curBrush.value
-  ctx.strokeStyle = onTrack ? b.color : '#c0392b' // 偏离变红，当场可见
-  ctx.lineWidth = onTrack ? b.width : b.width + 1
+  // 笔迹统一墨色，不再逐段变色：纠错交给侧栏，画面保持干净
+  ctx.strokeStyle = b.color
+  ctx.lineWidth = b.width
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
   ctx.beginPath()

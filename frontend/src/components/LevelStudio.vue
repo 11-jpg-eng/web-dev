@@ -4,6 +4,7 @@ import PaintingStepDemo from '@/components/PaintingStepDemo.vue'
 import StrokeDemo from '@/components/StrokeDemo.vue'
 import StepMiniQuiz from '@/components/StepMiniQuiz.vue'
 import StepOrderGame from '@/components/StepOrderGame.vue'
+import BrushFollow from '@/components/BrushFollow.vue'
 import ArtZoom from '@/components/ArtZoom.vue'
 import CopyChallenge from '@/components/CopyChallenge.vue'
 import TracingChallenge from '@/components/TracingChallenge.vue'
@@ -71,12 +72,13 @@ const orderInfo = ref(null) // 步骤排序挑战结果
 const composed = ref(0) // 图式拼画落笔数
 const composeRef = ref(null)
 
-function isChecked(i) { return checkedStrokes.value.has(i) }
-function toggleStroke(i) {
-  const s = new Set(checkedStrokes.value)
-  if (s.has(i)) s.delete(i); else s.add(i)
+// 跟练改为真画一笔：BrushFollow 报告起/行/收哪几段做到，据此点亮要点（判分接口不变）
+function onFollowResult(info) {
+  const s = new Set()
+  const covered = info.covered || []
+  covered.forEach((ok, i) => { if (ok) s.add(i) })
   checkedStrokes.value = s
-  practiced.value = true
+  if (info.count > 0) practiced.value = true
 }
 const strokeCheckedCount = computed(() => checkedStrokes.value.size)
 const strokeTotal = computed(() => brushLesson.value?.steps?.length || 3)
@@ -267,31 +269,9 @@ defineExpose({ setTab: (t) => { if (['learn', 'practice', 'create'].includes(t))
         <div v-else-if="tab === 'practice'">
           <div class="practise-intro">
             <h3>笔法跟练 · {{ brushLesson.name }}</h3>
-            <p>照着「学」里的运笔动画，在画板上练这一笔，做到一步就点一下：</p>
+            <p>照着引导线亲手描一笔，系统帮你看起、行、收哪段做到——真画才算练到。</p>
           </div>
-          <div class="follow-card">
-            <div class="follow-head">
-              <span class="follow-badge">笔法跟练</span>
-              <b>{{ brushLesson.name }}</b>
-              <span class="follow-progress">{{ strokeCheckedCount }}/{{ strokeTotal }} 做到</span>
-            </div>
-            <div class="follow-stamps" aria-hidden="true">
-              <span
-                v-for="(s, i) in brushLesson.steps" :key="'st' + i"
-                class="follow-stamp" :class="{ on: isChecked(i) }"
-              >{{ isChecked(i) ? '✓' : '' }}</span>
-            </div>
-            <div class="follow-steps">
-              <button v-for="(s, i) in brushLesson.steps" :key="i" type="button" class="follow-step" :class="{ on: isChecked(i) }" @click="toggleStroke(i)">
-                <span class="fs-mark">{{ isChecked(i) ? '✓' : i + 1 }}</span>{{ s }}
-              </button>
-            </div>
-            <p class="follow-feedback" :class="{ all: strokeCheckedCount === strokeTotal }">
-              {{ strokeCheckedCount === 0 ? '还没开始跟练这一步，点下面的要点试试' :
-                 strokeCheckedCount < strokeTotal ? `已点亮 ${strokeCheckedCount}/${strokeTotal} 枚笔法印，继续！` :
-                 '三印集齐！这一笔的起、行、收你都掌握了' }}
-            </p>
-          </div>
+          <BrushFollow :brush-info="brushLesson" :seed="seed" @result="onFollowResult" @draw="practiced = true" />
 
           <StepOrderGame :steps="steps" :seed="seed" @result="onOrderResult" />
         </div>
@@ -414,23 +394,6 @@ defineExpose({ setTab: (t) => { if (['learn', 'practice', 'create'].includes(t))
 .practise-intro, .create-intro { background: var(--color-card); border: 1px solid var(--color-line); border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 16px; }
 .practise-intro h3, .create-intro h3 { font-family: var(--font-serif); font-size: 17px; color: var(--color-ink); margin: 0 0 6px; }
 .practise-intro p, .create-intro p { font-size: 12px; color: var(--color-ink-light); line-height: 1.7; margin: 0; }
-
-.follow-card { background: var(--color-card); border: 1px solid var(--color-line); border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 16px; }
-.follow-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-.follow-badge { font-size: 11px; color: #fff; background: #4a7a4a; border-radius: 999px; padding: 2px 9px; }
-.follow-head b { font-family: var(--font-serif); font-size: 14px; color: var(--color-ink); }
-.follow-progress { margin-left: auto; font-size: 11px; color: var(--color-muted); }
-.follow-stamps { display: flex; gap: 12px; margin-bottom: 12px; }
-.follow-stamp { width: 34px; height: 34px; border-radius: 50%; border: 2px dashed #d8cdb9; display: grid; place-items: center; font-size: 16px; color: #fff; background: var(--color-paper); transition: transform .25s, background .25s, border-color .25s; }
-.follow-stamp.on { background: #a83b2f; border: 2px solid #a83b2f; transform: scale(1.06) rotate(-8deg); box-shadow: 0 2px 8px rgba(168,59,47,.28); }
-.follow-steps { display: flex; gap: 8px; flex-wrap: wrap; }
-.follow-step { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--color-line); background: var(--color-paper); color: var(--color-ink-light); border-radius: 999px; padding: 5px 11px 5px 5px; font-size: 12px; cursor: pointer; }
-.follow-step:hover { border-color: #4a7a4a; }
-.follow-step.on { border-color: #4a7a4a; background: #eef5ee; color: #3d6b3d; }
-.fs-mark { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-card); border: 1px solid var(--color-line); font-size: 10px; }
-.follow-step.on .fs-mark { background: #4a7a4a; color: #fff; border-color: #4a7a4a; }
-.follow-feedback { font-size: 12px; color: var(--color-ink-light); margin: 10px 0 0; }
-.follow-feedback.all { color: #a83b2f; font-weight: 600; font-family: var(--font-serif); }
 
 .story-card { background: #faf6ee; border: 1px solid #e7dcc4; border-radius: var(--radius-md); padding: 10px 16px; margin-top: 16px; }
 .story-card summary { cursor: pointer; font-size: 13px; color: var(--color-accent); font-family: var(--font-serif); }
