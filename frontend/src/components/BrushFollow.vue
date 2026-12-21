@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 
 /**
  * 笔法跟练 · 迷你运笔板
@@ -8,6 +8,9 @@ import { computed, ref } from 'vue'
  * 系统把这一笔分成“起 / 行 / 收”三段，分别诊断哪段贴合了引导线，
  * 贴合的段落亮起对应要点。必须真画才算练到，做到几段就点亮几个要点。
  * 与描红跟画的区别：这里练的是单个笔法的起行收动作，描红是对著名作描整笔。
+ *
+ * 引导线可点击：点一下笔迹自动沿引导线运笔一遍（示范），起/行/收依次
+ * 点亮，帮学员建立“线的哪一段 = 哪个要点”的对应。示范只是看，不计入完成。
  */
 const props = defineProps({
   brushInfo: { type: Object, default: null }, // { name, steps, note }
@@ -19,8 +22,15 @@ const W = 320, H = 140
 const canvasRef = ref(null)
 const drawing = ref(false)
 const points = ref([])
+const downPoint = ref(null)
 const covered = ref([false, false, false])
 const hasTried = ref(false)
+
+// 示范状态
+const demoing = ref(false)
+const demoSeg = ref(-1) // 示范走到第几段：0/1/2
+let demoTimer = null
+let demoHoldTimer = null
 
 const PATHS = {
   '中锋': 'M160,126 C156,92 158,56 164,18',
@@ -37,7 +47,8 @@ const steps = computed(() => props.brushInfo?.steps || ['藏锋起笔', '笔锋�
 const doneCount = computed(() => covered.value.filter(Boolean).length)
 
 const feedback = computed(() => {
-  if (!hasTried.value) return '照着引导线，从起点描一笔，系统帮你看起、行、收哪段到位'
+  if (demoing.value) return '看这笔怎么走：起笔 → 行笔 → 收笔，三段依次点亮'
+  if (!hasTried.value) return '点一下引导线看运笔示范，再从起点自己描一笔'
   if (doneCount.value === 3) return '起、行、收都到位，这一笔练扎实了'
   if (doneCount.value === 2) return '两点做到，再看哪一段没跟上，重描一次'
   return '先看清引导线，从起点顺着慢慢描一遍'
@@ -52,7 +63,7 @@ function clearCanvas() {
   ctx.fillRect(0, 0, W, H)
 }
 
-/** 把引导线采样成点，供分段诊断 */
+/** 把引导线采样成点，供分段诊断与示范 */
 function samplePath(d, n = 60) {
   try {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
@@ -77,9 +88,59 @@ function pointOf(e) {
   return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }
 }
 
+/** 点引导线：笔迹自动沿引导线运笔一遍，起/行/收依次点亮 */
+function playDemo() {
+  if (demoing.value) return
+  const guide = samplePath(guidePath.value)
+  if (!guide.length) return
+  stopDemo()
+  demoing.value = true
+  demoSeg.value = -1
+  clearCanvas()
+  emit('draw')
+  const seg = Math.floor(guide.length / 3)
+  let i = 0
+  demoTimer = setInterval(() => {
+    i += 1
+    if (i >= guide.length) {
+      clearInterval(demoTimer); demoTimer = null
+      demoSeg.value = 2
+      demoHoldTimer = setTimeout(() => {
+        demoing.value = false
+        demoSeg.value = -1
+        clearCanvas()
+      }, 550)
+      return
+    }
+    const ctx = canvasRef.value?.getContext('2d')
+    if (ctx) {
+      const prev = guide[i - 1], cur = guide[i]
+      ctx.strokeStyle = '#2b2b2b'
+      ctx.lineWidth = 6
+      ctx.lineCap = 'round'
+      ctx.lineJoin = 'round'
+      ctx.beginPath()
+      ctx.moveTo(prev[0], prev[1])
+      ctx.lineTo(cur[0], cur[1])
+      ctx.stroke()
+    }
+    demoSeg.value = Math.min(2, Math.floor(i / seg))
+  }, 26)
+}
+
+function stopDemo() {
+  if (demoTimer) { clearInterval(demoTimer); demoTimer = null }
+  if (demoHoldTimer) { clearTimeout(demoHoldTimer); demoHoldTimer = null }
+  demoing.value = false
+  demoSeg.value = -1
+}
+onUnmounted(stopDemo)
+
 function onDown(e) {
+  if (demoing.value) stopDemo()
   drawing.value = true
-  points.value = [pointOf(e)]
+  downPoint.value = pointOf(e)
+  points.value = [downPoint.value]
   clearCanvas()
   emit('draw')
 }
@@ -101,6 +162,15 @@ function onMove(e) {
 function onUp() {
   if (!drawing.value) return
   drawing.value = false
+  const start = downPoint.value
+  const end = points.value[points.value.length - 1]
+  const moved = start && end ? Math.hypot(end.x - start.x, end.y - start.y) : 0
+  // 轻点引导线（几乎没拖动）= 看运笔示范，不计入练习
+  if (!hasTried.value && moved < 8 && start) {
+    const g = samplePath(guidePath.value)
+    const near = g.some(([gx, gy]) => Math.hypot(start.x - gx, start.y - gy) < 24)
+    if (near) { playDemo(); return }
+  }
   if (points.value.length < 2) return
   hasTried.value = true
   // 把引导线均分三段，各看落笔点是否覆盖到
@@ -116,6 +186,7 @@ function onUp() {
   emit('result', { count: next.filter(Boolean).length, covered: next })
 }
 function redo() {
+  stopDemo()
   covered.value = [false, false, false]
   hasTried.value = false
   points.value = []
@@ -134,23 +205,23 @@ function redo() {
     <p class="bf-note">{{ brushInfo?.note || '正锋直下，线圆劲而有骨。' }}</p>
 
     <div class="bf-stage">
-      <svg v-if="!hasTried" class="bf-guide" viewBox="0 0 320 140" preserveAspectRatio="none">
-        <path :d="guidePath" />
-      </svg>
       <canvas
         ref="canvasRef" :width="W" :height="H"
         class="bf-canvas"
         @pointerdown="onDown" @pointermove="onMove"
         @pointerup="onUp" @pointerleave="onUp"
       ></canvas>
-      <span v-if="!hasTried" class="bf-tip">从起点顺着引导线描一笔</span>
+      <svg class="bf-guide" viewBox="0 0 320 140" preserveAspectRatio="none">
+        <path v-if="!hasTried && !demoing" :d="guidePath" class="bf-guide-line" />
+      </svg>
+      <span v-if="!hasTried && !demoing" class="bf-tip">点引导线看运笔 · 再从起点自己描</span>
     </div>
 
     <div class="bf-steps">
       <span
         v-for="(s, i) in steps" :key="i" class="bf-step"
-        :class="{ on: covered[i] }"
-      ><i>{{ covered[i] ? '✓' : i + 1 }}</i>{{ s }}</span>
+        :class="{ on: covered[i], preview: demoing && demoSeg >= i }"
+      ><i>{{ covered[i] ? '✓' : (demoing && demoSeg >= i ? '▶' : i + 1) }}</i>{{ s }}</span>
     </div>
     <p class="bf-feedback" :class="{ all: doneCount === 3 }">{{ feedback }}</p>
     <button type="button" class="bf-redo" @click="redo">重画一笔</button>
@@ -165,15 +236,17 @@ function redo() {
 .bf-count { margin-left: auto; font-size: 11px; color: var(--color-muted); }
 .bf-note { font-size: 12px; color: var(--color-ink-light); margin: 0 0 10px; }
 .bf-stage { position: relative; aspect-ratio: 320 / 140; border: 1px solid #d9cbb0; border-radius: var(--radius-sm); overflow: hidden; background: #faf6ee; }
-.bf-guide { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.bf-guide path { fill: none; stroke: #c9bb9f; stroke-width: 3; stroke-dasharray: 6 6; stroke-linecap: round; }
-.bf-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
-.bf-tip { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); font-size: 11px; color: #b9ae9a; pointer-events: none; }
+.bf-guide { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.bf-guide-line { fill: none; stroke: #c9bb9f; stroke-width: 3; stroke-dasharray: 6 6; stroke-linecap: round; }
+.bf-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: pointer; z-index: 1; }
+.bf-tip { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); font-size: 11px; color: #b9ae9a; pointer-events: none; z-index: 3; }
 .bf-steps { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 8px; }
-.bf-step { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--color-line); color: var(--color-muted); border-radius: 999px; padding: 4px 11px 4px 4px; font-size: 12px; }
+.bf-step { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--color-line); color: var(--color-muted); border-radius: 999px; padding: 4px 11px 4px 4px; font-size: 12px; transition: all .2s; }
 .bf-step i { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-card); border: 1px solid var(--color-line); font-size: 10px; font-style: normal; }
 .bf-step.on { border-color: #4a7a4a; color: #3d6b3d; background: #eef5ee; }
 .bf-step.on i { background: #4a7a4a; color: #fff; border-color: #4a7a4a; }
+.bf-step.preview { border-color: #b07d2b; color: #a8791f; background: #faf3e2; }
+.bf-step.preview i { background: #b07d2b; color: #fff; border-color: #b07d2b; }
 .bf-feedback { font-size: 12px; color: var(--color-ink-light); margin: 0 0 10px; line-height: 1.6; }
 .bf-feedback.all { color: #a83b2f; font-weight: 600; font-family: var(--font-serif); }
 .bf-redo { border: 1px solid var(--color-line); background: var(--color-card); color: var(--color-ink-light); border-radius: var(--radius-sm); padding: 6px 14px; font-size: 12px; cursor: pointer; }
