@@ -710,23 +710,70 @@ function drawCalloutArt(ctx, id, f, cx, cy, t) {
   ctx.restore()
 }
 
-/** 在画布上画「聚焦圈 + 右上特写窗」，让三个特点一眼看出着重在哪 */
+/** 三个特点各自的主画面落点：点 01/02/03，圆圈就分别跳到不同的笔法位置 */
+const FOCUS_SPOTS = {
+  longline: [{ x: 112, y: 158 }, { x: 220, y: 206 }, { x: 326, y: 182 }],
+  chop:     [{ x: 118, y: 166 }, { x: 224, y: 190 }, { x: 326, y: 200 }],
+  dot:      [{ x: 124, y: 186 }, { x: 318, y: 194 }, { x: 222, y: 162 }],
+  swirl:    [{ x: 116, y: 178 }, { x: 224, y: 204 }, { x: 324, y: 162 }],
+  blank:    [{ x: 322, y: 194 }, { x: 116, y: 178 }, { x: 222, y: 150 }],
+  ink:      [{ x: 118, y: 198 }, { x: 230, y: 198 }, { x: 324, y: 194 }],
+  line:     [{ x: 118, y: 176 }, { x: 224, y: 198 }, { x: 326, y: 176 }],
+  color:    [{ x: 118, y: 172 }, { x: 224, y: 196 }, { x: 324, y: 196 }],
+  composite:[{ x: 118, y: 176 }, { x: 224, y: 198 }, { x: 354, y: 96 }]
+}
+
+/** 在画布上画「独立落点 + 局部着重笔法 + 特写窗」，让三个特点一眼看出各指哪里 */
 function drawFocusOverlay(ctx, id, f, loopT) {
   const fade = clamp((loopT - 220) / 480)
   if (fade <= 0) return
   const title = props.profile?.traits?.[f]?.title || ''
   const tip = (FOCUS_TIPS[id] || FOCUS_TIPS.longline)[f] || ''
   const pulse = 1 + Math.sin(loopT / 520) * .04
-  const cx = 356, cy = 74, r = 42
-  const fx = 210, fy = 196
+  const spots = FOCUS_SPOTS[id] || FOCUS_SPOTS.longline
+  const spot = spots[f] || spots[0]
+  const fx = spot.x, fy = spot.y
+  // 落点靠右上时，特写窗自动翻到左上，避免挡住落点
+  const cx = fx > 245 && fy < 145 ? 112 : 356
+  const cy = 88, r = 42, ringR = 40 * pulse
+  const dx = cx - fx, dy = cy - fy
+  const dist = Math.hypot(dx, dy) || 1
+  const ux = dx / dist, uy = dy / dist
   ctx.save()
   ctx.globalAlpha = fade * .92
-  // 主画面上的聚焦圈与引线
-  ctx.strokeStyle = 'rgba(184,64,44,.72)'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4])
-  ctx.beginPath(); ctx.arc(fx, fy, 42 * pulse, 0, Math.PI * 2); ctx.stroke()
-  ctx.beginPath(); ctx.moveTo(fx + 28, fy - 28); ctx.lineTo(cx - 26, cy + 28); ctx.stroke()
+
+  // 1) 落点暖光 + 半透明宣纸底，直接与主画面区别开
+  const halo = ctx.createRadialGradient(fx, fy, 8, fx, fy, 58)
+  halo.addColorStop(0, 'rgba(184,64,44,.18)')
+  halo.addColorStop(1, 'rgba(184,64,44,0)')
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(fx, fy, 58, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = 'rgba(255,253,248,.62)'
+  ctx.beginPath(); ctx.arc(fx, fy, 34, 0, Math.PI * 2); ctx.fill()
+
+  // 2) 在落点处直接着重画出该特点对应的笔法示意（与右上特写呼应）
+  drawCalloutArt(ctx, id, f, fx, fy, loopT)
+
+  // 3) 落点虚线聚焦圈 + 与特点卡一致的 01/02/03 编号徽标
+  ctx.strokeStyle = 'rgba(184,64,44,.85)'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4])
+  ctx.beginPath(); ctx.arc(fx, fy, ringR, 0, Math.PI * 2); ctx.stroke()
   ctx.setLineDash([])
-  // 右上特写圆窗
+  const bx = fx - ringR * .72
+  const by = fy - ringR * .72 < 24 ? fy + ringR * .72 : fy - ringR * .72
+  ctx.fillStyle = '#b8402c'
+  ctx.beginPath(); ctx.arc(bx, by, 11, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  ctx.fillText(`0${f + 1}`, bx, by + .5)
+
+  // 4) 从落点边缘连到特写窗边缘的动态引线
+  ctx.strokeStyle = 'rgba(184,64,44,.62)'; ctx.lineWidth = 1.3; ctx.setLineDash([4, 3])
+  ctx.beginPath()
+  ctx.moveTo(fx + ux * ringR, fy + uy * ringR)
+  ctx.lineTo(cx - ux * (r + 2), cy - uy * (r + 2))
+  ctx.stroke()
+  ctx.setLineDash([])
+
+  // 5) 特写圆窗
   ctx.save()
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip()
   const bg = ctx.createRadialGradient(cx, cy, 4, cx, cy, r)
@@ -745,13 +792,17 @@ function drawFocusOverlay(ctx, id, f, loopT) {
   ctx.beginPath(); ctx.roundRect(cx - lw / 2, cy + r - 6, lw, 19, 9); ctx.fill()
   ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
   ctx.fillText(label, cx, cy + r + 4)
-  // 一句动作提示
+  // 一句动作提示：圆窗在左上时移到右侧，避免贴到画布顶边
   ctx.font = '11px sans-serif'
   const tw = ctx.measureText(tip).width + 16
+  const leftMode = cx < 200
+  const tx = leftMode ? cx + r + 10 : cx - tw / 2
+  const ty = leftMode ? cy - 10 : cy - r - 25
   ctx.fillStyle = 'rgba(255,253,248,.94)'
   ctx.strokeStyle = 'rgba(140,75,62,.35)'; ctx.lineWidth = 1
-  ctx.beginPath(); ctx.roundRect(cx - tw / 2, cy - r - 25, tw, 20, 10); ctx.fill(); ctx.stroke()
-  ctx.fillStyle = '#6d5b4c'; ctx.fillText(tip, cx, cy - r - 15)
+  ctx.beginPath(); ctx.roundRect(tx, ty, tw, 20, 10); ctx.fill(); ctx.stroke()
+  ctx.fillStyle = '#6d5b4c'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'
+  ctx.fillText(tip, tx + 8, ty + 10)
   ctx.restore()
 }
 
