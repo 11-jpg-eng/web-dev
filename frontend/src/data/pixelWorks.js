@@ -4,11 +4,15 @@
  * 玩法：把名画简化成 12x12 的"墨阶像素画"，玩家选墨色 + 图式笔刷逐格点涂，
  * 逐格比对目标墨阶得到"形似分"，笔刷与画作主图式的契合度得到"笔墨分"。
  *
+ * 内置 4 幅精修作品 + MORE_WORKS 中其余名画，覆盖网站作品里的所有图。
+ *
  * 墨阶：0=留白(纸) 1=清 2=淡 3=重 4=浓 5=焦
  * 图式笔刷：cun(皴) / dian(点) / ran(染) / blank(留白)
  *
  * 延伸知识复用 brushKnowledge.js 的 knowledgeFor(图式名)。
  */
+
+import { MORE_WORKS } from './moreWorks.js'
 
 /** 墨分五色：由淡到浓 */
 export const INKS = [
@@ -29,8 +33,8 @@ export const BRUSHES = [
 
 export const BRUSH_KEYS = BRUSHES.map((b) => b.key)
 
-/** 4 幅代表作：底稿 + 教学步骤 */
-export const WORKS = [
+/** 4 幅精修代表作：底稿 + 教学步骤 */
+const BASE_WORKS = [
   {
     id: 'fuchun',
     name: '富春山居图',
@@ -152,6 +156,9 @@ export const WORKS = [
     ]
   }
 ]
+
+/** 全部可拼作品：4 幅精修 + 其余名画（覆盖网站作品里的所有图） */
+export const WORKS = [...BASE_WORKS, ...MORE_WORKS]
 
 /** 把 pattern 字符串数组解析成二维墨阶数组（0-5） */
 export function parsePattern(pattern) {
