@@ -169,6 +169,27 @@ export function playTheaterFinish() {
   tone(783.99, t + 0.62, 1.4, { type: 'sine', gain: 0.09, attack: 0.01 })
 }
 
+/** 作者点评：画对了，清亮双音铃（宫 → 徵） */
+export function playCoachCorrect() {
+  if (!enabled) return
+  const c = ensureContext()
+  if (!c) return
+  const t = c.currentTime + 0.003
+  tone(523.25, t, 0.42, { type: 'sine', gain: 0.1, attack: 0.004 })
+  tone(783.99, t + 0.08, 0.6, { type: 'sine', gain: 0.09, attack: 0.004 })
+  tone(1567.98, t + 0.08, 0.22, { type: 'sine', gain: 0.02, attack: 0.003 })
+}
+
+/** 作者点评：画错了，温和木鱼提示（不刺耳） */
+export function playCoachWrong() {
+  if (!enabled) return
+  const c = ensureContext()
+  if (!c) return
+  const t = c.currentTime + 0.003
+  tone(329.63, t, 0.16, { type: 'triangle', gain: 0.07, attack: 0.004 })
+  tone(293.66, t + 0.11, 0.26, { type: 'sine', gain: 0.075, attack: 0.005 })
+}
+
 /** 语音开关切换提示 */
 export function playTheaterToggle(on) {
   if (!enabled) return

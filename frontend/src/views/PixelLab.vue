@@ -13,6 +13,11 @@ import ScoreRing from '@/components/ScoreRing.vue'
 import OpeningTheater from '@/components/OpeningTheater.vue'
 import { WORKS, INKS, BRUSHES, targetOf, sizeOf, scoreCells, brushTypeOf } from '@/data/pixelWorks'
 import { knowledgeFor } from '@/data/brushKnowledge'
+import { coachStroke, portraitOfWork } from '@/data/painterCoach'
+import {
+  playCoachCorrect, playCoachWrong, playTheaterClick,
+  setTheaterAudioEnabled, unlockTheaterAudio
+} from '@/utils/theaterAudio.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -95,10 +100,60 @@ const stepIndex = ref(0)
 const evaluated = ref(false)
 const cells = ref([])
 
+// ===== 作者逐笔陪练状态 =====
+const coachFeedback = ref(null)
+const coachVoiceOn = ref(true)
+const coachSfxOn = ref(true)
+let coachSpeakToken = 0
+let lastCoachAt = 0
+let lastCellKey = ''
+
 const work = computed(() => WORKS.find((w) => w.id === workId.value) || WORKS[0])
 const knowledge = computed(() => knowledgeFor(work.value.brush))
 const target = computed(() => (mode.value === 'copy' ? targetOf(workId.value) : []))
 const gridSize = computed(() => (mode.value === 'copy' ? sizeOf(work.value) : { rows: 12, cols: 12 }))
+const authorPortrait = computed(() => portraitOfWork(work.value))
+const welcomeLine = computed(() =>
+  `我是${work.value.dynasty}代${work.value.author}。这幅《${work.value.name}》以「${work.value.brush}」立骨，你落一笔，我便替你看一笔对不对。`
+)
+const defaultBrushTip = computed(() =>
+  `本画主图式「${work.value.brush}」：${knowledge.value?.points?.[0] || '墨分五色，皴点染留白各有其用。'}`
+)
+
+function stopCoachSpeech() {
+  coachSpeakToken++
+  try { window.speechSynthesis?.cancel?.() } catch { /* 忽略浏览器差异 */ }
+}
+function speakCoach(fb) {
+  if (!coachVoiceOn.value || typeof window === 'undefined' || !('speechSynthesis' in window)) return
+  const token = ++coachSpeakToken
+  try {
+    window.speechSynthesis.cancel()
+    const u = new SpeechSynthesisUtterance(`${fb.title}。${fb.ok ? fb.say : fb.advice}`)
+    u.lang = 'zh-CN'
+    u.rate = 1.04
+    u.pitch = 0.96
+    u.volume = 0.95
+    const voices = window.speechSynthesis.getVoices?.() || []
+    const zh = voices.filter((v) => /zh|cmn/i.test(v.lang))
+    const calm = zh.find((v) => /yunxi|yunjian|kangkang|男|male|成人/i.test(v.name))
+    if (calm || zh[0]) u.voice = calm || zh[0]
+    u.onerror = () => { if (token === coachSpeakToken) { /* 保持文字点评可见 */ } }
+    window.speechSynthesis.speak(u)
+  } catch { /* 语音不可用时仍有文字与音效 */ }
+}
+function toggleCoachVoice() {
+  unlockTheaterAudio()
+  coachVoiceOn.value = !coachVoiceOn.value
+  playTheaterClick()
+  if (!coachVoiceOn.value) stopCoachSpeech()
+}
+function toggleCoachSfx() {
+  unlockTheaterAudio()
+  coachSfxOn.value = !coachSfxOn.value
+  setTheaterAudioEnabled(coachSfxOn.value)
+  if (coachSfxOn.value) playTheaterClick()
+}
 
 /** 当前步骤建议的墨色/笔刷（点击步骤时同步到调色板） */
 const activeStep = computed(() => work.value.steps?.[stepIndex.value] || null)
@@ -121,6 +176,9 @@ function resetCanvas() {
   cells.value = blankCells(rows, cols)
   stepIndex.value = 0
   evaluated.value = false
+  coachFeedback.value = null
+  lastCellKey = ''
+  stopCoachSpeech()
   if (mode.value === 'copy' && work.value.steps?.[0]) {
     const s = work.value.steps[0]
     if (s.ink) ink.value = s.ink
@@ -142,19 +200,66 @@ function selectWork(id) {
   resetCanvas()
 }
 
-/** 上色：blank 笔刷=擦除，其余写入墨阶+笔刷 */
+/** 上色：blank 笔刷=擦除，其余写入墨阶+笔刷；临摹模式下由作者逐笔点评 */
 function paint(r, c) {
   if (!cells.value[r]) return
   evaluated.value = false
-  if (brush.value === 'blank') {
+  const isErase = brush.value === 'blank'
+  if (isErase) {
     cells.value[r][c] = null
   } else {
     cells.value[r][c] = { ink: Number(ink.value), brush: brush.value }
   }
+  if (mode.value !== 'copy') return
+
+  const now = Date.now()
+  const key = `${r},${c},${ink.value},${brush.value}`
+  if (key === lastCellKey && now - lastCoachAt < 600) return
+  if (now - lastCoachAt < 130) return
+  lastCellKey = key
+  lastCoachAt = now
+  unlockTheaterAudio()
+  const fb = coachStroke({
+    work: work.value, r, c, ink: ink.value, brush: brush.value,
+    stepIndex: stepIndex.value, target: target.value, isErase
+  })
+  coachFeedback.value = fb
+  if (coachSfxOn.value) {
+    if (fb.ok) playCoachCorrect()
+    else playCoachWrong()
+  }
+  speakCoach(fb)
 }
+
+/** 一键照作者说的改这一格 */
+function applyCoachFix() {
+  const fb = coachFeedback.value
+  if (!fb || fb.ok) return
+  const targetInk = fb.correctInk
+  ink.value = targetInk || '3'
+  brush.value = fb.correctBrush
+  cells.value[fb.r][fb.c] = targetInk
+    ? { ink: Number(targetInk), brush: fb.correctBrush }
+    : null
+  const inkLabel = INKS.find((i) => String(i.key) === String(targetInk))?.name || '留白'
+  const brushLabel = BRUSHES.find((b) => b.key === fb.correctBrush)?.name || '留白'
+  coachFeedback.value = {
+    ...fb,
+    ok: true,
+    tone: 'good',
+    title: '改对了，就是这个分寸',
+    say: `好，这回用「${inkLabel}」配「${brushLabel}」，正合《${work.value.name}》的笔意。记住这个手感，下一笔自己试试。`
+  }
+  if (coachSfxOn.value) playCoachCorrect()
+  speakCoach(coachFeedback.value)
+}
+
 function clearAll() {
   cells.value = blankCells(gridSize.value.rows, gridSize.value.cols)
   evaluated.value = false
+  coachFeedback.value = null
+  lastCellKey = ''
+  stopCoachSpeech()
 }
 
 const result = computed(() => scoreCells(cells.value, workId.value, brushTypeOf(work.value)))
@@ -207,7 +312,7 @@ resetCanvas()
 
 <template>
   <div class="page">
-    <header class="page-head">
+    <header v-if="stage !== 'lab'" class="page-head">
       <div>
         <h1 class="page-title">像素拼豆 · 笔墨临摹工坊</h1>
         <p class="page-subtitle">先看示例学会怎么拼，再搜一幅名画开始创作</p>
@@ -288,108 +393,189 @@ resetCanvas()
       </div>
     </section>
 
-    <!-- 阶段三：绘制（原有工坊） -->
-    <div v-else-if="stage === 'lab'" class="lab" :class="{ 'free-mode': mode === 'free' }">
-      <div class="mode-switch" role="tablist" aria-label="模式切换">
-        <button type="button" role="tab" :aria-selected="mode === 'copy'" :class="{ active: mode === 'copy' }" @click="switchMode('copy')">临摹名画</button>
-        <button type="button" role="tab" :aria-selected="mode === 'free'" :class="{ active: mode === 'free' }" @click="switchMode('free')">自由创作</button>
+    <!-- 阶段三：绚烂全屏绘制舞台 + 左侧画作作者逐笔陪练 -->
+    <div v-else-if="stage === 'lab'" class="lab lab-theater" :class="{ 'free-mode': mode === 'free' }" @pointerdown="unlockTheaterAudio">
+      <div class="lab-bg" aria-hidden="true">
+        <div class="lb-glow g1"></div>
+        <div class="lb-glow g2"></div>
+        <div class="lb-glow g3"></div>
+        <div class="lb-mountains">
+          <svg viewBox="0 0 1440 320" preserveAspectRatio="none">
+            <path d="M0 260 Q160 170 320 225 T640 200 T960 230 T1280 185 T1440 220 L1440 320 L0 320 Z" fill="rgba(212,175,110,.06)" />
+            <path d="M0 285 Q220 215 440 258 T880 245 T1440 265 L1440 320 L0 320 Z" fill="rgba(196,164,102,.09)" />
+          </svg>
+        </div>
+        <span v-for="i in 16" :key="i" class="lb-sparkle" :style="{ '--x': ((i * 41) % 96) + '%', '--y': ((i * 59) % 90) + '%', '--d': (i % 5) + 's' }"></span>
       </div>
 
-      <!-- 作品选择（临摹模式） -->
-      <div v-if="mode === 'copy'" class="work-picker" role="group" aria-label="切换临摹作品">
-        <button
-          v-for="w in WORKS"
-          :key="w.id"
-          type="button"
-          class="work-chip"
-          :class="{ active: w.id === workId }"
-          @click="selectWork(w.id)"
-        >
-          <span class="wc-name">{{ w.name }}</span>
-          <span class="wc-meta">{{ w.author }} · {{ w.brush }}</span>
-          <span v-if="bestMap[w.id]" class="wc-score">{{ bestMap[w.id] }}分</span>
-        </button>
-        <button type="button" class="gallery-link" @click="goSearch">换一幅画 →</button>
-      </div>
-
-      <div class="lab-grid">
-        <!-- 左：画板 -->
-        <section class="canvas-col">
-          <div class="canvas-card">
-            <div class="canvas-title">
-              <h2>{{ mode === 'copy' ? work.name : '我的创作' }}</h2>
-              <span class="canvas-tag">{{ mode === 'copy' ? `${work.author} · ${work.dynasty} · 主图式 ${work.brush}` : '随心落笔，不计对错' }}</span>
-            </div>
-
-            <PixelGrid
-              :cells="cells"
-              :target="target"
-              :ink="ink"
-              :brush="brush"
-              :show-guide="showGuide && mode === 'copy'"
-              @paint="paint"
-            />
-
-            <div class="canvas-tools">
-              <label v-if="mode === 'copy'" class="toggle">
-                <input type="checkbox" v-model="showGuide" /> 显示底稿提示（不会拼就开着）
-              </label>
-              <span v-else class="toggle-note">自由模式无底稿</span>
-              <button type="button" class="tool-btn" @click="clearAll">清空画布</button>
+      <div class="lab-inner">
+        <header class="lab-topbar">
+          <div class="lt-brand">
+            <span class="lt-seal">拼</span>
+            <div>
+              <b>{{ mode === 'copy' ? `临摹 · ${work.name}` : '自由创作 · 拼豆工坊' }}</b>
+              <small>{{ mode === 'copy' ? `${work.dynasty} · ${work.author} · 主图式 ${work.brush} · 你落一笔，作者点评一笔` : '随心落笔，不计对错' }}</small>
             </div>
           </div>
+          <div class="lt-actions">
+            <button type="button" class="lt-btn" @click="rewatchExample">重看示例</button>
+            <button type="button" class="lt-btn" @click="openTutorial">不会拼？看教程</button>
+            <button type="button" class="lt-btn" :title="coachVoiceOn ? '关闭作者语音点评' : '开启作者语音点评'" @click="toggleCoachVoice">
+              {{ coachVoiceOn ? '🔊 老师语音开' : '🔇 老师语音关' }}
+            </button>
+            <button type="button" class="lt-btn" :title="coachSfxOn ? '关闭音效' : '开启音效'" @click="toggleCoachSfx">
+              {{ coachSfxOn ? '🎵 音效开' : '🔕 音效关' }}
+            </button>
+          </div>
+        </header>
 
-          <PaletteBar v-model:ink="ink" v-model:brush="brush" class="palette-slot" />
-        </section>
+        <div class="lab-navrow">
+          <div class="mode-switch" role="tablist" aria-label="模式切换">
+            <button type="button" role="tab" :aria-selected="mode === 'copy'" :class="{ active: mode === 'copy' }" @click="switchMode('copy')">临摹名画</button>
+            <button type="button" role="tab" :aria-selected="mode === 'free'" :class="{ active: mode === 'free' }" @click="switchMode('free')">自由创作</button>
+          </div>
 
-        <!-- 右：步骤 + 评分 + 知识 -->
-        <aside class="side-col">
-          <template v-if="mode === 'copy'">
-            <section class="panel">
-              <h3 class="panel-title">临摹步骤 <span>点击可切换并取用笔墨</span></h3>
-              <StepGuide :steps="work.steps" :current="stepIndex" @update:current="chooseStep" />
-            </section>
+          <!-- 作品选择（临摹模式） -->
+          <div v-if="mode === 'copy'" class="work-picker" role="group" aria-label="切换临摹作品">
+            <button
+              v-for="w in WORKS"
+              :key="w.id"
+              type="button"
+              class="work-chip"
+              :class="{ active: w.id === workId }"
+              @click="selectWork(w.id)"
+            >
+              <span class="wc-name">{{ w.name }}</span>
+              <span class="wc-meta">{{ w.author }} · {{ w.brush }}</span>
+              <span v-if="bestMap[w.id]" class="wc-score">{{ bestMap[w.id] }}分</span>
+            </button>
+            <button type="button" class="gallery-link" @click="goSearch">换一幅画 →</button>
+          </div>
+        </div>
 
-            <section class="panel">
-              <div class="score-head">
-                <h3 class="panel-title">匹配度评分</h3>
-                <button type="button" class="submit-btn" :disabled="filledCount === 0" @click="submit">
-                  {{ evaluated ? '重新评分' : '完成临摹 · 评分' }}
+        <div class="lab-grid">
+          <!-- 左：这幅画的作者，逐笔陪练 -->
+          <aside class="coach-col">
+            <div class="coach-card">
+              <div class="coach-head">
+                <span class="ch-live"></span>
+                <b>作者亲自陪练</b>
+                <span class="ch-sub">{{ mode === 'copy' ? '逐笔点评' : '自由模式' }}</span>
+              </div>
+              <div class="coach-portrait" :class="{ reacting: !!coachFeedback }">
+                <div class="cp-halo"></div>
+                <img :src="authorPortrait" :alt="work.author + '肖像'" />
+                <div class="cp-nameplate">
+                  <b>{{ work.author }}</b>
+                  <span>{{ work.dynasty }}代 · 本画作者</span>
+                </div>
+              </div>
+
+              <div v-if="mode === 'copy'" class="coach-bubble" :class="'tone-' + (coachFeedback?.tone || 'idle')">
+                <div class="cb-head">
+                  <span class="cb-status">{{ coachFeedback ? (coachFeedback.ok ? '✓ 这一笔对了' : '✗ 这一笔需改') : '等你落第一笔' }}</span>
+                  <b>{{ coachFeedback?.title || `我是${work.author}` }}</b>
+                </div>
+                <p class="cb-say">{{ coachFeedback?.say || welcomeLine }}</p>
+
+                <div v-if="coachFeedback && !coachFeedback.ok" class="cb-advice">
+                  <b>✓ 正确画法</b>
+                  <p>{{ coachFeedback.advice }}</p>
+                </div>
+                <div class="cb-brush">
+                  <b>✎ 这些画笔怎么用</b>
+                  <p>{{ coachFeedback?.brushTip || defaultBrushTip }}</p>
+                </div>
+                <button v-if="coachFeedback && !coachFeedback.ok" type="button" class="cb-fix" @click="applyCoachFix">
+                  按作者说的改这一格 →
                 </button>
               </div>
-              <ScoreRing
-                :total="evaluated ? result.total : 0"
-                :shape="evaluated ? result.shape : 0"
-                :brush="evaluated ? result.brush : 0"
-                :filled="filledCount"
+              <div v-else class="coach-bubble tone-idle">
+                <div class="cb-head"><b>自由创作</b></div>
+                <p class="cb-say">不设底稿、不计对错。试试用「皴」写山石、「点」作苔痕、「染」分层次、「留白」作云雾流水。</p>
+                <div class="cb-brush"><b>✎ 画笔用法</b><p>{{ defaultBrushTip }}</p></div>
+              </div>
+            </div>
+          </aside>
+
+          <!-- 中：宣纸大画板 + 调色板 -->
+          <section class="canvas-col">
+            <div class="canvas-card">
+              <div class="canvas-title">
+                <h2>{{ mode === 'copy' ? work.name : '我的创作' }}</h2>
+                <span class="canvas-tag">{{ mode === 'copy' ? `${work.author} · ${work.dynasty} · 主图式 ${work.brush}` : '随心落笔，不计对错' }}</span>
+              </div>
+
+              <PixelGrid
+                :cells="cells"
+                :target="target"
+                :ink="ink"
+                :brush="brush"
+                :show-guide="showGuide && mode === 'copy'"
+                @paint="paint"
               />
-              <p v-if="evaluated && isNewBest" class="best-tip">🏆 刷新了这幅画的最高分！</p>
-              <p v-else-if="evaluated" class="best-tip muted">历史最佳 {{ bestMap[workId] || 0 }} 分，再接再厉</p>
-            </section>
 
-            <section class="panel tip-panel">
-              <h3 class="panel-title">不会拼？看这里</h3>
-              <p>跟着上面的「临摹步骤」一步步来，并勾选「显示底稿提示」，照着淡色底稿点涂即可。</p>
-              <button type="button" class="text-btn" @click="openTutorial">打开完整教程 →</button>
-            </section>
-          </template>
+              <div class="canvas-tools">
+                <label v-if="mode === 'copy'" class="toggle">
+                  <input type="checkbox" v-model="showGuide" /> 显示底稿提示（不会拼就开着）
+                </label>
+                <span v-else class="toggle-note">自由模式无底稿</span>
+                <button type="button" class="tool-btn" @click="clearAll">清空画布</button>
+              </div>
+            </div>
 
-          <section v-else class="panel intro-panel">
-            <h3 class="panel-title">自由创作说明</h3>
-            <p>不设底稿、不计对错。选墨色与图式笔刷，在网格上自由落笔，拼出你心中的山水意境。</p>
-            <p>试试用「皴」表现山石、「点」作苔痕、「染」分层次、「留白」作云雾流水。</p>
-            <div class="free-stat">已落笔 <b>{{ filledCount }}</b> 格</div>
+            <PaletteBar v-model:ink="ink" v-model:brush="brush" class="palette-slot" />
           </section>
 
-          <!-- 图式知识（两模式通用） -->
-          <section v-if="mode === 'copy'" class="panel knowledge-panel">
-            <h3 class="panel-title">图式知识 · {{ knowledge.type }}</h3>
-            <p class="k-line"><b>代表画家：</b>{{ knowledge.masters }}</p>
-            <p class="k-line"><b>典型作品：</b>{{ knowledge.works }}</p>
-            <p class="k-line"><b>源流：</b>{{ knowledge.origin }}</p>
-            <ul class="k-points"><li v-for="(pt, i) in knowledge.points" :key="i">{{ pt }}</li></ul>
-          </section>
-        </aside>
+          <!-- 右：步骤 + 评分 + 知识 -->
+          <aside class="side-col">
+            <template v-if="mode === 'copy'">
+              <section class="panel">
+                <h3 class="panel-title">临摹步骤 <span>点击可切换并取用笔墨</span></h3>
+                <StepGuide :steps="work.steps" :current="stepIndex" @update:current="chooseStep" />
+              </section>
+
+              <section class="panel">
+                <div class="score-head">
+                  <h3 class="panel-title">匹配度评分</h3>
+                  <button type="button" class="submit-btn" :disabled="filledCount === 0" @click="submit">
+                    {{ evaluated ? '重新评分' : '完成临摹 · 评分' }}
+                  </button>
+                </div>
+                <ScoreRing
+                  :total="evaluated ? result.total : 0"
+                  :shape="evaluated ? result.shape : 0"
+                  :brush="evaluated ? result.brush : 0"
+                  :filled="filledCount"
+                />
+                <p v-if="evaluated && isNewBest" class="best-tip">🏆 刷新了这幅画的最高分！</p>
+                <p v-else-if="evaluated" class="best-tip muted">历史最佳 {{ bestMap[workId] || 0 }} 分，再接再厉</p>
+              </section>
+
+              <section class="panel tip-panel">
+                <h3 class="panel-title">不会拼？看这里</h3>
+                <p>跟着上面的「临摹步骤」一步步来，并勾选「显示底稿提示」，照着淡色底稿点涂即可。</p>
+                <button type="button" class="text-btn" @click="openTutorial">打开完整教程 →</button>
+              </section>
+            </template>
+
+            <section v-else class="panel intro-panel">
+              <h3 class="panel-title">自由创作说明</h3>
+              <p>不设底稿、不计对错。选墨色与图式笔刷，在网格上自由落笔，拼出你心中的山水意境。</p>
+              <p>试试用「皴」表现山石、「点」作苔痕、「染」分层次、「留白」作云雾流水。</p>
+              <div class="free-stat">已落笔 <b>{{ filledCount }}</b> 格</div>
+            </section>
+
+            <!-- 图式知识（两模式通用） -->
+            <section v-if="mode === 'copy'" class="panel knowledge-panel">
+              <h3 class="panel-title">图式知识 · {{ knowledge.type }}</h3>
+              <p class="k-line"><b>代表画家：</b>{{ knowledge.masters }}</p>
+              <p class="k-line"><b>典型作品：</b>{{ knowledge.works }}</p>
+              <p class="k-line"><b>源流：</b>{{ knowledge.origin }}</p>
+              <ul class="k-points"><li v-for="(pt, i) in knowledge.points" :key="i">{{ pt }}</li></ul>
+            </section>
+          </aside>
+        </div>
       </div>
     </div>
 
@@ -554,9 +740,164 @@ resetCanvas()
 .k-points { margin: 8px 0 0; padding-left: 18px; }
 .k-points li { font-size: 12px; line-height: 1.8; color: var(--color-ink-light); }
 
+/* ===== 绚烂绘制舞台：与开场剧场统一的墨夜鎏金视觉 ===== */
+.lab-theater {
+  --color-card: rgba(255, 250, 238, .08);
+  --color-paper: rgba(255, 250, 238, .09);
+  --color-line: rgba(243, 215, 155, .26);
+  --color-ink: #f7efe0;
+  --color-ink-light: #e9dec8;
+  --color-muted: rgba(247, 239, 224, .6);
+  --color-accent: #f3d79b;
+  position: relative;
+  margin: 0 calc(50% - 50vw);
+  min-height: 100vh;
+  padding-bottom: 44px;
+  color: #f7efe0;
+  background: radial-gradient(ellipse at 18% 10%, #2d2a35 0%, #191a22 46%, #0f1118 100%);
+  overflow: hidden;
+  font-family: var(--font-sans, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif);
+}
+.lab-bg { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.lb-glow { position: absolute; border-radius: 50%; filter: blur(72px); opacity: .48; animation: thFloat 14s ease-in-out infinite; }
+.lb-glow.g1 { width: 540px; height: 540px; left: -140px; top: -160px; background: radial-gradient(circle, rgba(214,165,92,.38), transparent 70%); }
+.lb-glow.g2 { width: 600px; height: 600px; right: -150px; bottom: -200px; background: radial-gradient(circle, rgba(164,86,66,.3), transparent 70%); animation-delay: -5s; }
+.lb-glow.g3 { width: 420px; height: 420px; right: 16%; top: 2%; background: radial-gradient(circle, rgba(96,132,138,.24), transparent 70%); animation-delay: -9s; }
+.lb-mountains { position: absolute; left: 0; right: 0; bottom: 0; height: 32vh; }
+.lb-mountains svg { width: 100%; height: 100%; }
+.lb-sparkle {
+  position: absolute; left: var(--x); top: var(--y); width: 3px; height: 3px; border-radius: 50%;
+  background: #f3d79b; box-shadow: 0 0 10px #f3d79b; opacity: .2;
+  animation: thTwinkle var(--d) ease-in-out infinite;
+}
+@keyframes thFloat { 0%,100% { transform: translate(0,0); } 50% { transform: translate(28px,-22px); } }
+@keyframes thTwinkle { 0%,100% { opacity: .12; transform: scale(.7); } 50% { opacity: .85; transform: scale(1.6); } }
+
+.lab-inner { position: relative; z-index: 1; max-width: 1520px; margin: 0 auto; padding: 0 34px; }
+.lab-topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 16px 0 14px; border-bottom: 1px solid rgba(243,215,155,.16);
+}
+.lt-brand { display: flex; align-items: center; gap: 14px; }
+.lt-seal {
+  width: 40px; height: 40px; display: grid; place-items: center; flex: none;
+  font-family: var(--font-serif, serif); font-size: 21px; color: #fff;
+  background: linear-gradient(145deg, #c0533c, #8c3728); border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(192,83,60,.4);
+}
+.lt-brand b { display: block; font-family: var(--font-serif, serif); font-size: 18px; letter-spacing: 1px; color: #f6e7c8; }
+.lt-brand small { display: block; font-size: 12px; color: rgba(247,239,224,.6); margin-top: 2px; }
+.lt-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lt-btn {
+  padding: 7px 14px; font-size: 12px; color: #f3e4c8; cursor: pointer;
+  background: rgba(255,255,255,.07); border: 1px solid rgba(243,215,155,.28); border-radius: 999px;
+}
+.lt-btn:hover { background: rgba(243,215,155,.18); }
+
+.lab-navrow { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 16px 0 18px; }
+.lab-navrow .work-picker { margin-bottom: 0; flex: 1; }
+.lab-theater .mode-switch { margin-bottom: 0; background: rgba(255,255,255,.06); border: 1px solid rgba(243,215,155,.22); }
+.lab-theater .mode-switch button.active { background: linear-gradient(120deg, #f3d79b, #d6a55c); color: #231a12; }
+.lab-theater .work-chip { background: rgba(255,250,238,.07); }
+.lab-theater .work-chip.active { background: rgba(243,215,155,.16); box-shadow: 0 0 0 1px #f3d79b inset; }
+.lab-theater .wc-score { background: #c0533c; color: #fff; }
+.lab-theater .canvas-card {
+  background: linear-gradient(160deg, rgba(255,250,238,.11), rgba(255,250,238,.04));
+  border-color: rgba(243,215,155,.3);
+  box-shadow: 0 18px 50px rgba(0,0,0,.35), 0 0 40px rgba(243,215,155,.06);
+}
+.lab-theater .canvas-title h2 { color: #fff8ea; }
+.lab-theater .panel { background: rgba(255,250,238,.07); border-color: rgba(243,215,155,.24); backdrop-filter: blur(8px); }
+.lab-theater .palette-slot :deep(.ink.active),
+.lab-theater .palette-slot :deep(.brush.active) { background: rgba(243,215,155,.22); color: #f6e7c8; }
+.lab-theater .palette-slot :deep(.group h4) { color: #f3d79b; }
+.lab-theater .submit-btn { color: #231a12; background: linear-gradient(120deg, #f3d79b, #d6a55c); }
+.lab-theater .submit-btn:disabled { background: rgba(243,215,155,.15); color: rgba(247,239,224,.4); }
+.lab-theater .text-btn { color: #f3d79b; }
+.lab-theater .point-num, .lab-theater .step-no { border-color: rgba(243,215,155,.4); }
+
+.lab-grid {
+  display: grid;
+  grid-template-columns: minmax(270px, 320px) minmax(0, 1fr) minmax(260px, 310px);
+  gap: 20px; align-items: start;
+}
+
+/* 左侧：作者陪练 */
+.coach-col { min-width: 0; }
+.coach-card {
+  padding: 18px; border-radius: 18px;
+  background: linear-gradient(165deg, rgba(255,250,238,.11), rgba(255,250,238,.04));
+  border: 1px solid rgba(243,215,155,.34);
+  box-shadow: 0 18px 50px rgba(0,0,0,.35), 0 0 36px rgba(243,215,155,.08);
+}
+.coach-head { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #f3d79b; letter-spacing: 1px; }
+.coach-head b { font-family: var(--font-serif, serif); font-size: 15px; color: #f6e7c8; }
+.ch-live { width: 8px; height: 8px; border-radius: 50%; background: #e06d52; box-shadow: 0 0 10px #e06d52; animation: thTwinkle 1.6s ease-in-out infinite; }
+.ch-sub { margin-left: auto; font-size: 11px; color: rgba(247,239,224,.55); }
+.coach-portrait {
+  position: relative; width: min(180px, 65%); margin: 16px auto 18px;
+  display: flex; flex-direction: column; align-items: center;
+  transition: transform .35s ease;
+}
+.coach-portrait.reacting { transform: translateY(-3px) scale(1.02); }
+.cp-halo {
+  position: absolute; top: -8%; left: 0; width: 100%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, rgba(243,215,155,.34), rgba(214,165,92,.06) 60%, transparent 72%);
+  filter: blur(8px); animation: thHalo 4s ease-in-out infinite;
+}
+@keyframes thHalo { 0%,100% { transform: scale(1); opacity: .8; } 50% { transform: scale(1.08); opacity: 1; } }
+.coach-portrait img {
+  position: relative; width: 100%; aspect-ratio: 1 / 1.1; object-fit: cover; object-position: center 18%;
+  border-radius: 46% 46% 16px 16px; border: 2px solid rgba(243,215,155,.72); display: block;
+  box-shadow: 0 16px 36px rgba(0,0,0,.5), 0 0 28px rgba(243,215,155,.18);
+}
+.cp-nameplate {
+  position: absolute; bottom: 6%; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  display: flex; align-items: baseline; gap: 6px; padding: 5px 12px; border-radius: 999px;
+  background: rgba(20,18,22,.82); border: 1px solid rgba(243,215,155,.5);
+}
+.cp-nameplate b { font-family: var(--font-serif, serif); font-size: 15px; color: #f6e7c8; }
+.cp-nameplate span { font-size: 10px; color: #f3d79b; }
+
+.coach-bubble {
+  padding: 14px 16px; border-radius: 14px;
+  background: rgba(255,251,242,.08); border: 1px solid rgba(243,215,155,.28);
+  animation: thBubbleIn .32s ease both;
+}
+@keyframes thBubbleIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.coach-bubble.tone-good { border-color: rgba(126,196,160,.55); background: rgba(42,92,72,.28); }
+.coach-bubble.tone-warn { border-color: rgba(243,215,155,.6); background: rgba(120,88,40,.28); }
+.coach-bubble.tone-bad { border-color: rgba(224,109,82,.62); background: rgba(120,48,38,.3); }
+.cb-head { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; }
+.cb-status { font-size: 11px; letter-spacing: 1px; color: #f3d79b; font-weight: 700; }
+.tone-good .cb-status { color: #9be0ba; }
+.tone-bad .cb-status { color: #ffae96; }
+.cb-head b { font-family: var(--font-serif, serif); font-size: 16px; color: #fff8ea; }
+.cb-say { margin: 0; font-size: 13px; line-height: 1.75; color: #fbf5e8; }
+.cb-advice, .cb-brush { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(243,215,155,.24); }
+.cb-advice b, .cb-brush b { display: block; font-size: 11px; letter-spacing: 1px; color: #f3d79b; margin-bottom: 4px; }
+.cb-advice p, .cb-brush p { margin: 0; font-size: 12px; line-height: 1.7; color: rgba(247,239,224,.86); }
+.cb-fix {
+  width: 100%; margin-top: 12px; padding: 9px 12px; font-size: 12px; font-weight: 600;
+  color: #231a12; border: none; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(120deg, #f3d79b, #d6a55c);
+  box-shadow: 0 6px 18px rgba(214,165,92,.28);
+}
+.cb-fix:hover { filter: brightness(1.06); }
+
+@media (max-width: 1280px) {
+  .lab-grid { grid-template-columns: minmax(260px, 300px) minmax(0, 1fr); }
+  .side-col { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+}
 @media (max-width: 900px) {
   .lab-grid { grid-template-columns: 1fr; }
+  .side-col { grid-column: auto; display: flex; }
+  .lab-inner { padding: 0 18px; }
+  .lab-theater { margin: 0 calc(50% - 50vw); }
   .page-head { align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-glow, .lb-sparkle, .ch-live, .cp-halo { animation: none !important; }
 }
 @media (max-width: 600px) {
   .page { padding: 0 12px 40px; }
