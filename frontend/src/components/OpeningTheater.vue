@@ -341,7 +341,7 @@ onBeforeUnmount(() => { stopSpeech(); clearTimers(); clearTransTimers() })
       <div class="th-top-right">
         <span class="th-chapter-count">{{ scene.no }} <i>/</i> 0{{ scenes.length }}</span>
         <button type="button" class="th-icon-btn" @click="toggleVoice" :title="voiceOn ? '关闭语音讲解' : '开启语音讲解'">
-          {{ voiceOn ? '🔊 语音开' : '🔇 语音关' }}
+          {{ voiceOn ? '🗣 作者语音朗读 开' : '🔇 作者语音朗读 关' }}
         </button>
         <button type="button" class="th-icon-btn" @click="toggleSfx" :title="sfxOn ? '关闭音效与转场声' : '开启音效与转场声'">
           {{ sfxOn ? '🎵 音效开' : '🔕 音效关' }}

@@ -129,7 +129,11 @@ function speakCoach(fb) {
   const token = ++coachSpeakToken
   try {
     window.speechSynthesis.cancel()
-    const u = new SpeechSynthesisUtterance(`${fb.title}。${fb.ok ? fb.say : fb.advice}`)
+    const body = fb.ok
+      ? fb.say
+      : `${fb.say} ${fb.advice || ''} ${fb.brushTip ? '画笔用法：' + fb.brushTip : ''}`
+    const text = [fb.title, body].filter(Boolean).join('。')
+    const u = new SpeechSynthesisUtterance(text.trim())
     u.lang = 'zh-CN'
     u.rate = 1.04
     u.pitch = 0.96
@@ -146,7 +150,25 @@ function toggleCoachVoice() {
   unlockTheaterAudio()
   coachVoiceOn.value = !coachVoiceOn.value
   playTheaterClick()
-  if (!coachVoiceOn.value) stopCoachSpeech()
+  if (!coachVoiceOn.value) {
+    stopCoachSpeech()
+  } else {
+    // 打开开关时立刻朗读作者当前这句话，确认已生效
+    replayCoachVoice()
+  }
+}
+function replayCoachVoice() {
+  unlockTheaterAudio()
+  if (!coachVoiceOn.value) {
+    coachVoiceOn.value = true
+    playTheaterClick()
+  }
+  const fb = coachFeedback.value
+  if (fb) {
+    speakCoach(fb)
+  } else {
+    speakCoach({ title: '', ok: true, say: welcomeLine.value })
+  }
 }
 function toggleCoachSfx() {
   unlockTheaterAudio()
@@ -420,8 +442,8 @@ resetCanvas()
           <div class="lt-actions">
             <button type="button" class="lt-btn" @click="rewatchExample">重看示例</button>
             <button type="button" class="lt-btn" @click="openTutorial">不会拼？看教程</button>
-            <button type="button" class="lt-btn" :title="coachVoiceOn ? '关闭作者语音点评' : '开启作者语音点评'" @click="toggleCoachVoice">
-              {{ coachVoiceOn ? '🔊 老师语音开' : '🔇 老师语音关' }}
+            <button type="button" class="lt-btn" :title="coachVoiceOn ? '关闭作者语音朗读' : '开启作者语音朗读'" @click="toggleCoachVoice">
+              {{ coachVoiceOn ? '🗣 作者语音朗读 开' : '🔇 作者语音朗读 关' }}
             </button>
             <button type="button" class="lt-btn" :title="coachSfxOn ? '关闭音效' : '开启音效'" @click="toggleCoachSfx">
               {{ coachSfxOn ? '🎵 音效开' : '🔕 音效关' }}
@@ -460,7 +482,14 @@ resetCanvas()
               <div class="coach-head">
                 <span class="ch-live"></span>
                 <b>作者亲自陪练</b>
-                <span class="ch-sub">{{ mode === 'copy' ? '逐笔点评' : '自由模式' }}</span>
+                <button
+                  type="button"
+                  class="ch-voice-btn"
+                  :class="{ on: coachVoiceOn }"
+                  :aria-pressed="coachVoiceOn"
+                  :title="coachVoiceOn ? '关闭作者语音朗读' : '开启作者语音朗读'"
+                  @click="toggleCoachVoice"
+                >{{ coachVoiceOn ? '🔊 语音朗读 开' : '🔇 语音朗读 关' }}</button>
               </div>
               <div class="coach-portrait" :class="{ reacting: !!coachFeedback }">
                 <div class="cp-halo"></div>
@@ -486,14 +515,20 @@ resetCanvas()
                   <b>✎ 这些画笔怎么用</b>
                   <p>{{ coachFeedback?.brushTip || defaultBrushTip }}</p>
                 </div>
-                <button v-if="coachFeedback && !coachFeedback.ok" type="button" class="cb-fix" @click="applyCoachFix">
-                  按作者说的改这一格 →
-                </button>
+                <div class="cb-actions">
+                  <button v-if="coachFeedback && !coachFeedback.ok" type="button" class="cb-fix" @click="applyCoachFix">
+                    按作者说的改这一格 →
+                  </button>
+                  <button type="button" class="cb-replay" @click="replayCoachVoice">↻ 重听作者这句话</button>
+                </div>
               </div>
               <div v-else class="coach-bubble tone-idle">
                 <div class="cb-head"><b>自由创作</b></div>
                 <p class="cb-say">不设底稿、不计对错。试试用「皴」写山石、「点」作苔痕、「染」分层次、「留白」作云雾流水。</p>
                 <div class="cb-brush"><b>✎ 画笔用法</b><p>{{ defaultBrushTip }}</p></div>
+                <div class="cb-actions">
+                  <button type="button" class="cb-replay" @click="replayCoachVoice">↻ 重听作者这句话</button>
+                </div>
               </div>
             </div>
           </aside>
@@ -840,6 +875,16 @@ resetCanvas()
 .coach-head b { font-family: var(--font-serif, serif); font-size: 15px; color: #f6e7c8; }
 .ch-live { width: 8px; height: 8px; border-radius: 50%; background: #e06d52; box-shadow: 0 0 10px #e06d52; animation: thTwinkle 1.6s ease-in-out infinite; }
 .ch-sub { margin-left: auto; font-size: 11px; color: rgba(247,239,224,.55); }
+.ch-voice-btn {
+  margin-left: auto; flex: 0 0 auto; padding: 4px 10px; border-radius: 999px;
+  font-size: 11px; letter-spacing: 0; cursor: pointer; transition: all .2s ease;
+  border: 1px solid rgba(247,239,224,.28); background: rgba(255,255,255,.06); color: rgba(247,239,224,.72);
+}
+.ch-voice-btn.on {
+  border-color: rgba(243,215,155,.72); background: rgba(243,215,155,.2); color: #f6e7c8;
+  box-shadow: 0 0 14px rgba(243,215,155,.22);
+}
+.ch-voice-btn:hover { filter: brightness(1.12); }
 .coach-portrait {
   position: relative; width: min(180px, 65%); margin: 16px auto 18px;
   display: flex; flex-direction: column; align-items: center;
@@ -883,13 +928,21 @@ resetCanvas()
 .cb-advice, .cb-brush { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(243,215,155,.24); }
 .cb-advice b, .cb-brush b { display: block; font-size: 11px; letter-spacing: 1px; color: #f3d79b; margin-bottom: 4px; }
 .cb-advice p, .cb-brush p { margin: 0; font-size: 12px; line-height: 1.7; color: rgba(247,239,224,.86); }
+.cb-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .cb-fix {
-  width: 100%; margin-top: 12px; padding: 9px 12px; font-size: 12px; font-weight: 600;
+  width: 100%; padding: 9px 12px; font-size: 12px; font-weight: 600;
   color: #231a12; border: none; border-radius: 999px; cursor: pointer;
   background: linear-gradient(120deg, #f3d79b, #d6a55c);
   box-shadow: 0 6px 18px rgba(214,165,92,.28);
 }
 .cb-fix:hover { filter: brightness(1.06); }
+.cb-replay {
+  width: 100%; padding: 7px 12px; font-size: 12px; cursor: pointer;
+  color: #f3d79b; background: rgba(243,215,155,.08);
+  border: 1px solid rgba(243,215,155,.38); border-radius: 999px;
+  transition: background .2s ease;
+}
+.cb-replay:hover { background: rgba(243,215,155,.18); }
 
 @media (max-width: 1280px) {
   .lab-grid { grid-template-columns: minmax(260px, 300px) minmax(0, 1fr); }
