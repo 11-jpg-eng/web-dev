@@ -8,6 +8,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [vue()],
+    // 相对路径：部署到 GitHub Pages 子路径（/web-dev/）时静态资源也能正确加载
+    base: './',
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url))

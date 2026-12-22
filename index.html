@@ -75,6 +75,13 @@ body::before{
 }
 .start-hint::before{content:"✦";color:var(--cinnabar);font-size:12px;}
 .start-hint:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--cinnabar);background:#fff9ea;}
+.cover-pindou{
+  margin-top:14px;display:inline-flex;align-items:center;gap:8px;
+  padding:8px 20px;border:2px solid var(--cinnabar);background:#fff;
+  color:var(--cinnabar);font-size:13px;letter-spacing:1px;text-decoration:none;
+  box-shadow:3px 3px 0 var(--cinnabar);transition:transform .15s,box-shadow .15s;
+}
+.cover-pindou:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--cinnabar);}
 /* 关卡导航面板 */
 .nav-overlay{
   position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;
@@ -91,6 +98,13 @@ body::before{
 .nav-panel-head small{display:block;font-size:10px;letter-spacing:3px;color:var(--ink-soft);margin-top:4px;}
 .nav-close{width:34px;height:34px;background:var(--cinnabar);color:#fff;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;flex-shrink:0;}
 .nav-close:hover{background:var(--ink);}
+.pindou-entry{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:18px;border:2px solid var(--cinnabar);border-radius:8px;background:#fff;text-decoration:none;color:var(--ink);transition:transform .15s ease,box-shadow .15s ease;}
+.pindou-entry:hover{transform:translateY(-2px);box-shadow:3px 4px 0 var(--cinnabar);}
+.pe-icon{font-size:26px;color:var(--cinnabar);}
+.pe-text{display:flex;flex-direction:column;gap:2px;flex:1;}
+.pe-text b{font-family:var(--font-serif);font-size:17px;letter-spacing:2px;}
+.pe-text small{font-size:11px;color:#7a6f5f;}
+.pe-arrow{font-size:13px;color:var(--cinnabar);font-weight:600;}
 .nav-group{margin-bottom:20px;}
 .nav-group-title{font-size:13px;letter-spacing:3px;color:var(--ink-soft);margin-bottom:10px;border-left:4px solid var(--jade);padding-left:9px;}
 .nav-group:nth-of-type(2) .nav-group-title{border-color:var(--cinnabar);}
@@ -167,6 +181,7 @@ body::before{
     <div class="title-sub"><span>数字赏析平台</span></div>
   </div>
   <div class="start-hint" onclick="openNav()">关卡导航 · 选择关卡</div>
+  <a class="cover-pindou" href="lab/#/pixel-lab">◈ 拼豆工坊 · 搜一幅画开始拼 →</a>
 </div>
 
 <div class="parade" id="parade"></div>
@@ -183,6 +198,11 @@ body::before{
       <div><h3>关卡导航</h3><small>LEVEL SELECT · 点击进入对应关卡</small></div>
       <div class="nav-close" onclick="closeNav()">×</div>
     </div>
+    <a class="pindou-entry" href="lab/#/pixel-lab">
+      <span class="pe-icon">◈</span>
+      <span class="pe-text"><b>拼豆工坊</b><small>先看示例 → 搜索选画 → 动手拼 → 有教程</small></span>
+      <span class="pe-arrow">进入 →</span>
+    </a>
     <div id="navGroups"></div>
   </div>
 </div>
