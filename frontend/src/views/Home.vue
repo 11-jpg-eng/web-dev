@@ -63,10 +63,13 @@ const routes = [
     en: 'APPRECIATE',
     items: [
       { to: '/painters', no: '01', title: '文人群体', desc: '认识画家与他们的故事', tag: '人物',
+        art: '/images/p23.png', artName: '泼墨仙人图',
         icon: 'M16 6a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z M8 28c0-5 3.6-8 8-8s8 3 8 8' },
       { to: '/paintings', no: '02', title: '传世作品', desc: '细看名迹的构图与细节', tag: '名画',
+        art: '/images/p1.png', artName: '富春山居图',
         icon: 'M4 6h24v20H4z M7 22l6-7 4 4 4-6 4 5' },
       { to: '/brush', no: '03', title: '笔墨图式', desc: '读懂线条、皴法与留白', tag: '图式',
+        art: '/images/p15.png', artName: '墨竹图',
         icon: 'M16 4c-4 6-7 10-7 14a7 7 0 0 0 14 0c0-4-3-8-7-14Z' }
     ]
   },
@@ -75,10 +78,13 @@ const routes = [
     en: 'CREATE',
     items: [
       { to: '/learn', no: '04', title: '跟着学画', desc: '分步演示，再亲手试笔', tag: '分步学画',
+        art: '/images/p13.png', artName: '早春图',
         icon: 'M5 7h9a3 3 0 0 1 3 3v16a3 3 0 0 0-3-3H5z M27 7h-9a3 3 0 0 0-3 3v16a3 3 0 0 1 3-3h9z' },
       { to: '/pixel-lab', no: '05', title: '拼豆工坊', desc: '用墨色拼珠临一幅名画', tag: '拼画',
+        art: '/images/p49.png', artName: '白云红树图',
         icon: 'M5 5h8v8H5z M19 5h8v8h-8z M5 19h8v8H5z M19 19h8v8h-8z' },
       { to: '/levels', no: '06', title: '图式闯关', desc: '描红跟画，实时纠错', tag: '描红闯关',
+        art: '/images/p39.png', artName: '庐山高图',
         icon: 'M9 4h14v24H9z M13 10h6 M13 16h6 M13 22h4' }
     ]
   }
@@ -260,15 +266,22 @@ function onHeroMove(e) {
           </div>
           <div class="stage-grid">
             <router-link v-for="m in r.items" :key="m.to" :to="m.to" class="stage-card" @click="markVisited(m.to)">
-              <span class="stage-no">{{ m.no }}</span>
-              <span class="stage-tag">{{ m.tag }}</span>
-              <span v-if="visited.includes(m.to)" class="stage-stamp">已打卡</span>
-              <span class="stage-icon" aria-hidden="true">
-                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path :d="m.icon" /></svg>
-              </span>
-              <h4>{{ m.title }}</h4>
-              <p>{{ m.desc }}</p>
-              <span class="stage-go">进入 <i>→</i></span>
+              <div class="stage-visual">
+                <img :src="m.art" :alt="m.artName" loading="lazy" />
+                <span class="stage-veil"></span>
+                <span class="stage-no">{{ m.no }}</span>
+                <span class="stage-tag">{{ m.tag }}</span>
+                <span class="stage-art-name">{{ m.artName }}</span>
+                <span v-if="visited.includes(m.to)" class="stage-stamp">已打卡</span>
+                <span class="stage-icon" aria-hidden="true">
+                  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path :d="m.icon" /></svg>
+                </span>
+              </div>
+              <div class="stage-info">
+                <h4>{{ m.title }}</h4>
+                <p>{{ m.desc }}</p>
+                <span class="stage-go">进入 <i>→</i></span>
+              </div>
             </router-link>
           </div>
         </div>
@@ -715,16 +728,16 @@ function onHeroMove(e) {
 }
 .stage-card {
   position: relative;
-  display: block;
-  padding: 22px 24px 18px;
+  display: flex;
+  flex-direction: column;
   background: #fffdf8;
   border: 1px solid #e2d7c5;
   border-radius: 10px;
-  box-shadow: 0 3px 0 rgba(140, 75, 62, .08), 0 8px 22px rgba(60, 50, 35, .04);
+  box-shadow: 0 3px 0 rgba(140, 75, 62, .08), 0 8px 22px rgba(60, 50, 35, .05);
   text-decoration: none;
   color: inherit;
   overflow: hidden;
-  transition: transform .22s, box-shadow .22s, border-color .22s;
+  transition: transform .24s, box-shadow .24s, border-color .24s;
   animation: cardIn .5s ease both;
 }
 .stage-grid .stage-card:nth-child(2) { animation-delay: .08s; }
@@ -740,82 +753,137 @@ function onHeroMove(e) {
   right: -42px; bottom: -42px;
   width: 150px; height: 150px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(140, 75, 62, .1) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(140, 75, 62, .12) 0%, transparent 70%);
   opacity: 0;
   transition: opacity .3s, transform .3s;
+  pointer-events: none;
+  z-index: 2;
 }
 .stage-card:hover {
-  transform: translateY(-5px);
+  transform: translateY(-6px);
   border-color: #b98a76;
-  box-shadow: 0 6px 0 rgba(140, 75, 62, .12), 0 14px 30px rgba(60, 50, 35, .1);
+  box-shadow: 0 6px 0 rgba(140, 75, 62, .12), 0 16px 32px rgba(60, 50, 35, .12);
 }
 .stage-card:hover::before { opacity: 1; transform: scale(1.3); }
+
+/* 真迹画面区 */
+.stage-visual {
+  position: relative;
+  height: 164px;
+  overflow: hidden;
+  background: #efe8dc;
+}
+.stage-visual img {
+  display: block;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  filter: sepia(.14) saturate(.82) contrast(.96);
+  transition: transform .7s cubic-bezier(.2,.7,.3,1), filter .5s;
+}
+.stage-card:hover .stage-visual img { transform: scale(1.08); filter: sepia(.04) saturate(1) contrast(1); }
+.stage-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(246,241,232,.38) 0%, rgba(246,241,232,.02) 36%, rgba(255,253,248,.45) 78%, #fffdf8 100%);
+  transition: opacity .4s;
+  pointer-events: none;
+}
+.stage-card:hover .stage-veil { opacity: .62; }
 .stage-no {
-  display: inline-block;
+  position: absolute;
+  left: 12px; top: 12px;
+  z-index: 2;
   font-family: var(--font-serif);
   font-size: 13px;
   font-weight: 600;
   color: var(--color-accent);
   letter-spacing: 1px;
   padding: 2px 9px;
-  border: 1px solid rgba(140, 75, 62, .35);
+  background: rgba(255, 253, 248, .9);
+  border: 1px solid rgba(140, 75, 62, .32);
   border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(40, 30, 20, .08);
 }
 .stage-tag {
-  float: right;
+  position: absolute;
+  right: 12px; top: 12px;
+  z-index: 2;
   font-size: 11px;
-  color: var(--color-muted);
-  background: #f4eee3;
+  color: #6d5b4c;
+  background: rgba(255, 253, 248, .88);
   padding: 3px 9px;
   border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(40, 30, 20, .08);
+}
+.stage-art-name {
+  position: absolute;
+  left: 14px; bottom: 9px;
+  z-index: 2;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: #5c5045;
+  background: rgba(255, 253, 248, .78);
+  padding: 2px 8px;
+  border-radius: 3px;
 }
 .stage-stamp {
   position: absolute;
-  right: 14px;
-  bottom: 14px;
+  right: 14px; top: 46px;
+  z-index: 3;
   font-family: var(--font-serif);
   font-size: 11px;
   letter-spacing: 1px;
   color: #b8402c;
+  background: rgba(255, 253, 248, .82);
   border: 1.5px solid #b8402c;
   border-radius: 3px;
   padding: 2px 6px;
   transform: rotate(-9deg);
-  opacity: .85;
+  opacity: .9;
   animation: stampPop .35s cubic-bezier(.2,1.5,.4,1) both;
 }
 @keyframes stampPop {
   from { opacity: 0; transform: scale(1.7) rotate(-18deg); }
-  to { opacity: .85; transform: scale(1) rotate(-9deg); }
+  to { opacity: .9; transform: scale(1) rotate(-9deg); }
 }
 .stage-icon {
+  position: absolute;
+  right: 12px; bottom: 8px;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px; height: 48px;
-  margin: 18px 0 12px;
+  width: 34px; height: 34px;
   border-radius: 50%;
-  background: #f6f1e8;
+  background: rgba(246, 241, 232, .9);
   color: #8c4b3e;
+  border: 1px solid rgba(140, 75, 62, .2);
   transition: background .22s, transform .22s;
 }
-.stage-icon svg { width: 26px; height: 26px; }
-.stage-card:hover .stage-icon { background: #ecdfd2; transform: rotate(-6deg) scale(1.06); }
-.stage-card h4 {
-  margin: 0 0 6px;
+.stage-icon svg { width: 19px; height: 19px; }
+.stage-card:hover .stage-icon { background: #ecdfd2; transform: rotate(-6deg) scale(1.08); }
+
+/* 卡片信息区 */
+.stage-info {
+  position: relative;
+  flex: 1;
+  padding: 10px 22px 18px;
+}
+.stage-info h4 {
+  margin: 0 0 5px;
   font-family: var(--font-serif);
   font-size: 20px;
   font-weight: 600;
 }
-.stage-card p {
-  margin: 0 0 24px;
+.stage-info p {
+  margin: 0 0 14px;
   color: var(--color-ink-light);
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 .stage-go {
-  position: absolute;
-  left: 24px; bottom: 18px;
   font-size: 13px;
   color: var(--color-accent);
 }
