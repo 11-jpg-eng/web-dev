@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import InkScholarGuide from '@/components/InkScholarGuide.vue'
 import { narrationFor, NARRATION_STAGES, questFor } from '@/data/brushNarration'
 import {
-  GUIDE_TRACKS, PRACTICE_INVITES, pointOnTrack, evaluateStroke
+  GUIDE_TRACKS, PRACTICE_INVITES, PRACTICE_WORDS, pointOnTrack, evaluateStroke
 } from '@/data/brushCoach'
 
 /**
@@ -40,6 +40,13 @@ const guideOn = ref(false)       // 画布显示运笔引导虚线
 const guideActive = ref(false)   // 用户落笔中，引导自动变淡
 const coachLine = ref('')        // 小墨童插话（邀请 / 点评），优先于讲解句
 const coachStage = ref('')       // 终极试炼 / 试炼点评 / 试炼中
+// 点苔：三个亮圈要一个个亲手点亮
+const dotLit = ref([false, false, false])
+const dotTimes = [0, 0, 0]
+function resetDots() {
+  dotLit.value = [false, false, false]
+  dotTimes[0] = dotTimes[1] = dotTimes[2] = 0
+}
 // 不讲解时，画面自播的起笔/行笔/收锋/落印对应第 2~5 关
 const drawLineIndex = computed(() => Math.min(STAGE_NAMES.length - 1, stageIndex.value + 1))
 const showingIndex = computed(() => (narrating.value ? lineIndex.value : drawLineIndex.value))
@@ -57,6 +64,10 @@ const guideTalking = computed(() => narrating.value || coachSpeaking.value)
 const guideTrack = computed(() => GUIDE_TRACKS[props.profile?.id] || GUIDE_TRACKS.longline)
 const hint = computed(() => {
   if (practice.value && cleared.value) return '🏅 试炼通关！再画一笔还能刷新招式'
+  if (practice.value && guideOn.value && guideTrack.value.kind === 'dots') {
+    const rest = dotLit.value.filter((x) => !x).length
+    return `🎯 终极试炼：在亮圈里啪、啪、啪点亮（还剩 ${rest} 个）`
+  }
   if (practice.value && guideOn.value) return `🎯 终极试炼：${guideTrack.value.tip}`
   if (tried.value > 0) return `已出招 ${tried.value} 次 · 换个方向或快慢再玩玩`
   return '按住笔，在纸上拖一笔试试 ✍'
@@ -212,6 +223,7 @@ function resetCoach() {
   guideActive.value = false
   coachLine.value = ''
   coachStage.value = ''
+  resetDots()
   safeCancelSpeech()
 }
 function stopNarration() { resetCoach() }
@@ -936,36 +948,447 @@ function drawFocusOverlay(ctx, id, f, loopT) {
   ctx.restore()
 }
 
-function paintUserStrokes(ctx) {
-  const id = props.profile?.id
-  userStrokes.forEach((st) => {
-    if (st.length < 2) {
-      ctx.fillStyle = id === 'dot' ? 'rgba(38,42,48,.6)' : 'rgba(140,75,62,.45)'
-      ctx.beginPath(); ctx.arc(st[0].x, st[0].y, id === 'dot' ? 4 : 2.5, 0, Math.PI * 2); ctx.fill()
-      return
+function prand(seed) {
+  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453
+  return x - Math.floor(x)
+}
+function denseStroke(st, maxSeg = 6) {
+  const out = []
+  for (let i = 0; i < st.length; i++) {
+    const p = st[i]
+    if (i === 0) { out.push({ x: p.x, y: p.y, t: p.t || 0 }); continue }
+    const q = st[i - 1]
+    const d = Math.hypot(p.x - q.x, p.y - q.y)
+    const n = Math.max(1, Math.ceil(d / maxSeg))
+    for (let k = 1; k <= n; k++) {
+      const f = k / n
+      out.push({
+        x: q.x + (p.x - q.x) * f,
+        y: q.y + (p.y - q.y) * f,
+        t: (q.t || 0) + ((p.t || 0) - (q.t || 0)) * f
+      })
     }
+  }
+  return out
+}
+function strokeLen(pts) {
+  let len = 0
+  for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y)
+  return len
+}
+function ribbonPath(ctx, pts, widths) {
+  const left = [], right = []
+  for (let i = 0; i < pts.length; i++) {
+    const prev = pts[Math.max(0, i - 1)]
+    const next = pts[Math.min(pts.length - 1, i + 1)]
+    const dx = next.x - prev.x, dy = next.y - prev.y
+    const l = Math.hypot(dx, dy) || 1
+    const nx = -dy / l, ny = dx / l
+    const w = (widths[i] ?? widths[widths.length - 1] ?? 2) / 2
+    left.push([pts[i].x + nx * w, pts[i].y + ny * w])
+    right.push([pts[i].x - nx * w, pts[i].y - ny * w])
+  }
+  ctx.beginPath()
+  ctx.moveTo(left[0][0], left[0][1])
+  for (let i = 1; i < left.length; i++) ctx.lineTo(left[i][0], left[i][1])
+  for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1])
+  ctx.closePath()
+}
+function fillRibbon(ctx, pts, widths, fill) {
+  if (!pts.length) return
+  if (pts.length === 1) {
+    ctx.fillStyle = fill
+    ctx.beginPath(); ctx.arc(pts[0].x, pts[0].y, Math.max(1.4, (widths[0] || 4) / 2), 0, Math.PI * 2); ctx.fill()
+    return
+  }
+  ribbonPath(ctx, pts, widths)
+  ctx.fillStyle = fill
+  ctx.fill()
+}
+function softBlob(ctx, x, y, r, alpha, rgb = '36,40,46') {
+  const g = ctx.createRadialGradient(x, y, 1, x, y, r)
+  g.addColorStop(0, `rgba(${rgb},${alpha})`)
+  g.addColorStop(.55, `rgba(${rgb},${alpha * .5})`)
+  g.addColorStop(1, `rgba(${rgb},0)`)
+  ctx.fillStyle = g
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill()
+}
+/** 不规则墨点：水晕外圈 + 参差墨团 + 中心浓墨 + 边缘墨星 */
+function drawInkBlob(ctx, cx, cy, r, alpha) {
+  softBlob(ctx, cx, cy, r * 2, alpha * .16)
+  const n = 12
+  const a0 = prand(cx * .07 + cy * .03) * Math.PI * 2
+  ctx.beginPath()
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (i / n) * Math.PI * 2
+    const rr = r * (.76 + prand(cx * .13 + i * 1.7 + cy * .05) * .42)
+    const x = cx + Math.cos(a) * rr
+    const y = cy + Math.sin(a) * rr * .92
+    if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y)
+  }
+  ctx.closePath()
+  ctx.fillStyle = `rgba(34,38,44,${alpha})`
+  ctx.fill()
+  ctx.fillStyle = `rgba(22,26,32,${alpha * .45})`
+  ctx.beginPath(); ctx.ellipse(cx - r * .14, cy - r * .1, r * .5, r * .4, -.3, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = `rgba(34,38,44,${alpha * .55})`
+  for (let i = 0; i < 5; i++) {
+    const a = prand(cx * .05 + i * 2.3 + cy * .07) * Math.PI * 2
+    const d = r * (1.3 + prand(cy * .03 + i * 1.1) * .75)
+    ctx.beginPath(); ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d * .9, .7 + prand(i + cx * .02) * 1.1, 0, Math.PI * 2); ctx.fill()
+  }
+}
+function paintUserStrokes(ctx) {
+  const id = props.profile?.id || 'longline'
+  userStrokes.forEach((st, idx) => {
+    if (!st || !st.length) return
     ctx.save()
-    ctx.strokeStyle = id === 'color' ? 'rgba(140,110,80,.45)' : id === 'ink' ? 'rgba(38,42,48,.22)' : 'rgba(140,75,62,.6)'
     ctx.lineCap = 'round'; ctx.lineJoin = 'round'
-    for (let i = 1; i < st.length; i++) {
-      const speed = Math.hypot(st[i].x - st[i - 1].x, st[i].y - st[i - 1].y)
-      ctx.lineWidth = id === 'chop' ? 6 : Math.max(1.5, Math.min(8, 6 - speed * 0.4))
-      ctx.beginPath(); ctx.moveTo(st[i - 1].x, st[i - 1].y); ctx.lineTo(st[i].x, st[i].y); ctx.stroke()
+    const p = denseStroke(st, id === 'ink' ? 9 : 5)
+    if (id === 'dot') {
+      const len = strokeLen(st)
+      if (len >= 42) {
+        p.forEach((q, i) => { if (i % 2 === 0) drawInkBlob(ctx, q.x, q.y, 3 + prand(i + q.x) * 2.6, .5) })
+      } else {
+        const p0 = st[0], p1 = st[st.length - 1]
+        const dur = Math.max(0, (p1.t || 0) - (p0.t || 0))
+        const r = 6.2 + Math.min(4, dur / 90) + Math.min(2.5, Math.hypot(p1.x - p0.x, p1.y - p0.y) * .25)
+        drawInkBlob(ctx, p0.x, p0.y, r, .88)
+      }
+    } else if (id === 'chop') {
+      const n = p.length
+      if (n === 1) fillRibbon(ctx, p, [8], 'rgba(34,38,44,.6)')
+      else {
+        const w = p.map((_, i) => { const u = i / (n - 1); return Math.max(2.4, 14 * (1 - u * .7) + Math.sin(u * Math.PI) * 3) })
+        fillRibbon(ctx, p, w, 'rgba(36,40,46,.64)')
+        ctx.strokeStyle = 'rgba(250,244,232,.24)'; ctx.lineWidth = 1.2
+        ctx.beginPath()
+        for (let i = 2; i < n - 1; i++) {
+          const prev = p[Math.max(0, i - 1)], next = p[Math.min(n - 1, i + 1)]
+          const dx = next.x - prev.x, dy = next.y - prev.y, l = Math.hypot(dx, dy) || 1
+          const off = w[i] * .22 * Math.sin(i * .5)
+          const x = p[i].x - dy / l * off, y = p[i].y + dx / l * off
+          if (i === 2) ctx.moveTo(x, y); else ctx.lineTo(x, y)
+        }
+        ctx.stroke()
+        const e = p[n - 1]
+        ctx.fillStyle = 'rgba(34,38,44,.5)'
+        for (let i = 0; i < 3; i++) {
+          const a = prand(e.x * .1 + i + e.y * .03) * Math.PI * 2
+          ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * (5 + i * 2), e.y + Math.sin(a) * (5 + i * 2), 1.1 + i * .3, 0, Math.PI * 2); ctx.fill()
+        }
+      }
+    } else if (id === 'longline') {
+      const n = p.length
+      if (n === 1) fillRibbon(ctx, p, [3.6], 'rgba(42,46,52,.55)')
+      else {
+        const w = p.map((_, i) => { const u = i / (n - 1); return 1.4 + Math.pow(Math.sin(Math.PI * u), .8) * 5.0 })
+        fillRibbon(ctx, p, w, 'rgba(40,44,50,.55)')
+        for (const base of [-1.7, 0.2, 1.8]) {
+          ctx.strokeStyle = 'rgba(250,246,236,.32)'; ctx.lineWidth = .75
+          ctx.beginPath()
+          for (let i = 1; i < n; i++) {
+            const prev = p[Math.max(0, i - 1)], next = p[Math.min(n - 1, i + 1)]
+            const dx = next.x - prev.x, dy = next.y - prev.y, l = Math.hypot(dx, dy) || 1
+            const off = base + Math.sin(i * .55 + base) * .6
+            const x = p[i].x - dy / l * off, y = p[i].y + dx / l * off
+            if (i === 1) ctx.moveTo(x, y); else ctx.lineTo(x, y)
+          }
+          ctx.stroke()
+        }
+        // 收尾散锋
+        const e = p[n - 1], b = p[Math.max(0, n - 5)]
+        const ang = Math.atan2(e.y - b.y, e.x - b.x)
+        ctx.strokeStyle = 'rgba(40,44,50,.35)'; ctx.lineWidth = 1.2
+        for (const d of [-.32, 0, .32]) {
+          ctx.beginPath(); ctx.moveTo(e.x, e.y)
+          ctx.lineTo(e.x + Math.cos(ang + d) * 9, e.y + Math.sin(ang + d) * 9); ctx.stroke()
+        }
+      }
+    } else if (id === 'swirl') {
+      const n = p.length
+      if (n === 1) fillRibbon(ctx, p, [4], 'rgba(46,54,62,.55)')
+      else {
+        for (let i = 0; i < n; i += 4) softBlob(ctx, p[i].x, p[i].y, 20, .09, '72,86,96')
+        const w = p.map((_, i) => { const u = i / (n - 1); return 2 + Math.pow(Math.sin(Math.PI * u), .6) * 4.4 })
+        fillRibbon(ctx, p, w, 'rgba(46,54,62,.62)')
+        const e = p[n - 1], b = p[Math.max(0, n - 4)]
+        const ang = Math.atan2(e.y - b.y, e.x - b.x)
+        ctx.strokeStyle = 'rgba(46,54,62,.58)'; ctx.lineWidth = 2.2
+        ctx.beginPath()
+        for (let i = 0; i <= 30; i++) {
+          const t = i / 30
+          const a = ang + t * Math.PI * 2.1
+          const r = 8 * (1 - t * .82)
+          const x = e.x + Math.cos(a) * r
+          const y = e.y + Math.sin(a) * r
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y)
+        }
+        ctx.stroke()
+      }
+    } else if (id === 'blank') {
+      const n = p.length
+      if (n === 1) fillRibbon(ctx, p, [3], 'rgba(40,44,50,.7)')
+      else {
+        const w = p.map((_, i) => 2.1 + Math.sin((i / (n - 1)) * Math.PI) * .9)
+        fillRibbon(ctx, p, w, 'rgba(40,44,50,.8)')
+        ctx.strokeStyle = 'rgba(40,44,50,.3)'; ctx.lineWidth = 1
+        ctx.beginPath()
+        p.forEach((q, i) => {
+          const off = Math.sin(i * .4) * 1.2
+          if (i) ctx.lineTo(q.x, q.y + off); else ctx.moveTo(q.x, q.y + off)
+        })
+        ctx.stroke()
+      }
+    } else if (id === 'ink') {
+      const n = p.length
+      if (n === 1) {
+        softBlob(ctx, p[0].x, p[0].y, 26, .2)
+        drawInkBlob(ctx, p[0].x, p[0].y, 7, .5)
+      } else {
+        for (let i = 0; i < n; i += 2) softBlob(ctx, p[i].x, p[i].y, 24 + prand(i) * 12, .085)
+        const w = p.map((_, i) => 9 + Math.pow(Math.sin((i / (n - 1)) * Math.PI), .5) * 8)
+        fillRibbon(ctx, p, w, 'rgba(32,36,42,.13)')
+        for (let i = 3; i < n; i += 7) {
+          softBlob(ctx, p[i].x + (prand(i) - .5) * 14, p[i].y + (prand(i + 2) - .5) * 14, 15 + prand(i + 5) * 9, .2)
+        }
+        // 偶尔一颗浓墨核，像墨没化开的墨疙瘩
+        for (let i = 6; i < n; i += 13) {
+          softBlob(ctx, p[i].x + (prand(i) - .5) * 8, p[i].y + (prand(i + 3) - .5) * 8, 5 + prand(i + 1) * 4, .32)
+        }
+      }
+    } else if (id === 'line') {
+      const n = p.length
+      if (n === 1) fillRibbon(ctx, p, [3.4], 'rgba(36,40,46,.8)')
+      else {
+        const w = p.map((q, i) => {
+          const prev = p[Math.max(0, i - 1)], next = p[Math.min(n - 1, i + 1)]
+          const d = Math.hypot(next.x - prev.x, next.y - prev.y)
+          const dt = Math.max(10, Math.abs((next.t || 0) - (prev.t || 0)))
+          const sp = d / dt
+          const u = i / (n - 1)
+          const taper = Math.min(1, Math.pow(Math.sin(Math.min(1, u * 1.06 + .03) * Math.PI), .35))
+          return Math.max(1.1, (5.4 - Math.min(3.8, sp * 3.4)) * taper)
+        })
+        fillRibbon(ctx, p, w, 'rgba(36,40,46,.86)')
+        ctx.strokeStyle = 'rgba(255,252,244,.2)'; ctx.lineWidth = .8
+        ctx.beginPath(); p.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.stroke()
+      }
+    } else if (id === 'color') {
+      const cols = ['176,108,72', '72,118,128', '108,132,96']
+      const c = cols[idx % cols.length]
+      const n = p.length
+      const base = p.map((_, i) => { const u = n > 1 ? i / (n - 1) : .5; return 14 + Math.pow(Math.sin(Math.PI * u), .6) * 9 })
+      fillRibbon(ctx, p, base.map((w) => w * 1.3), `rgba(${c},.09)`)
+      fillRibbon(ctx, p, base, `rgba(${c},.19)`)
+      fillRibbon(ctx, p, base.map((w) => w * .62), `rgba(${c},.12)`)
+    } else if (id === 'composite') {
+      const n = p.length
+      if (n === 1) fillRibbon(ctx, p, [6], 'rgba(32,36,42,.75)')
+      else {
+        const w = p.map((_, i) => {
+          const u = i / (n - 1)
+          if (u < .14) return 5.5 + Math.sin((u / .14) * Math.PI) * 3
+          if (u < .8) return 3.2 + Math.sin(((u - .14) / .66) * Math.PI) * 1.8
+          return Math.max(1, 4.8 - ((u - .8) / .2) * 3.8)
+        })
+        fillRibbon(ctx, p, w, 'rgba(32,36,42,.84)')
+        ctx.fillStyle = 'rgba(32,36,42,.8)'
+        ctx.beginPath(); ctx.ellipse(p[0].x, p[0].y, 4.4, 3.6, .5, 0, Math.PI * 2); ctx.fill()
+        const e = p[n - 1]
+        ctx.save(); ctx.translate(e.x + 12, e.y - 12); ctx.rotate(-.08)
+        ctx.fillStyle = 'rgba(184,64,44,.82)'; ctx.fillRect(-6, -6, 12, 12)
+        ctx.fillStyle = 'rgba(255,250,240,.92)'; ctx.font = 'bold 7px serif'
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('印', 0, .5)
+        ctx.restore()
+      }
     }
     ctx.restore()
   })
 }
 
-/** 画布上的运笔引导：流动虚线 + 起笔红圈 + 顺路游动的小笔尖（点苔则是三个脉动亮圈） */
+function sampleTrackPoints(track, n = 12) {
+  const pts = track.pts || []
+  if (!pts.length) return []
+  const segs = []
+  let total = 0
+  for (let i = 1; i < pts.length; i++) {
+    const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])
+    segs.push(d)
+    total += d
+  }
+  const out = []
+  for (let k = 0; k <= n; k++) {
+    const target = total * k / n
+    let acc = 0, j = 0
+    while (j < segs.length - 1 && acc + segs[j] < target) { acc += segs[j]; j++ }
+    const f = segs[j] ? Math.max(0, Math.min(1, (target - acc) / segs[j])) : 0
+    const a = pts[j], b = pts[j + 1] || a
+    out.push({ x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f })
+  }
+  return out
+}
+
+/** 引导层的「笔法预览影」：先让你看见这一笔会画成什么形状（长线 / 斧劈面 / 卷云 / 留白框 / 墨晕 / 线描 / 色带 / 题字印） */
+function drawGhostTarget(ctx, id, track, now) {
+  if (!track || track.kind === 'dots' || !track.pts?.length) return
+  const pts = track.pts.map(([x, y]) => ({ x, y }))
+  const pulse = .82 + Math.sin(now / 520) * .18
+  ctx.save()
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+  if (id === 'longline') {
+    for (const off of [-9, -3, 3, 9]) {
+      ctx.strokeStyle = `rgba(54,62,68,${.09 + .04 * pulse})`
+      ctx.lineWidth = 3.2
+      ctx.beginPath()
+      pts.forEach((q, i) => {
+        const x = q.x + Math.sin(i * 1.3 + off) * 1.5
+        const y = q.y + off
+        if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y)
+      })
+      ctx.stroke()
+    }
+  } else if (id === 'chop') {
+    const sp = sampleTrackPoints(track, 10)
+    const w = sp.map((_, i) => 26 - (i / 10) * 15)
+    fillRibbon(ctx, sp, w, `rgba(54,60,66,${.10 + .04 * pulse})`)
+    const e = sp[sp.length - 1], b = sp[sp.length - 3]
+    const ang = Math.atan2(e.y - b.y, e.x - b.x)
+    ctx.strokeStyle = `rgba(140,75,62,${.35 + .15 * pulse})`
+    ctx.lineWidth = 2
+    for (const d of [-.42, 0, .42]) {
+      ctx.beginPath(); ctx.moveTo(e.x, e.y)
+      ctx.lineTo(e.x + Math.cos(ang + d) * 22, e.y + Math.sin(ang + d) * 22); ctx.stroke()
+    }
+    ctx.strokeStyle = 'rgba(54,60,66,.16)'; ctx.lineWidth = 1.2
+    for (let i = 1; i < sp.length - 1; i += 2) {
+      const q = sp[i]
+      ctx.beginPath(); ctx.moveTo(q.x - 14, q.y + 16); ctx.lineTo(q.x + 10, q.y - 14); ctx.stroke()
+    }
+  } else if (id === 'swirl') {
+    const sp = sampleTrackPoints(track, 26)
+    for (let i = 0; i < sp.length; i += 3) softBlob(ctx, sp[i].x, sp[i].y, 24, .07 * pulse, '72,86,96')
+    const w = sp.map((_, i) => 4 + Math.sin((i / 26) * Math.PI) * 3)
+    fillRibbon(ctx, sp, w, `rgba(72,86,96,${.13 + .04 * pulse})`)
+    ctx.strokeStyle = `rgba(140,75,62,${.3 + .15 * pulse})`; ctx.lineWidth = 1.4
+    for (const k of [0.18, 0.45, 0.72]) {
+      const q = sp[Math.floor(k * 26)]
+      ctx.beginPath(); ctx.arc(q.x, q.y, 12, .4, Math.PI * 1.7); ctx.stroke()
+    }
+  } else if (id === 'blank') {
+    ctx.strokeStyle = `rgba(44,48,54,${.2 + .08 * pulse})`; ctx.lineWidth = 3
+    ctx.beginPath()
+    pts.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)))
+    ctx.stroke()
+    // 留白区虚线框：提醒这里一笔都不用画
+    ctx.strokeStyle = `rgba(140,120,100,${.26 + .1 * pulse})`; ctx.lineWidth = 1.2
+    ctx.setLineDash([5, 5])
+    ctx.beginPath(); ctx.roundRect(282, 108, 154, 122, 10); ctx.stroke()
+    ctx.setLineDash([])
+    ctx.fillStyle = `rgba(140,120,100,${.5 + .15 * pulse})`
+    ctx.font = 'bold 12px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+    ctx.fillText('留白区 · 不用画', 359, 168)
+    ctx.strokeStyle = `rgba(140,120,100,${.28 + .1 * pulse})`; ctx.lineWidth = 1.2
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath()
+      ctx.moveTo(314, 190 + i * 10)
+      ctx.quadraticCurveTo(340, 184 + i * 10, 366, 190 + i * 10)
+      ctx.quadraticCurveTo(392, 196 + i * 10, 408, 190 + i * 10)
+      ctx.stroke()
+    }
+  } else if (id === 'ink') {
+    const sp = sampleTrackPoints(track, 20)
+    for (let i = 0; i < sp.length; i += 2) softBlob(ctx, sp[i].x, sp[i].y, 30 + (i % 3) * 4, .085 * pulse, '44,50,58')
+    const w = sp.map((_, i) => 14 + Math.sin((i / 20) * Math.PI) * 8)
+    fillRibbon(ctx, sp, w, `rgba(44,50,58,${.10 + .04 * pulse})`)
+    for (let i = 2; i < sp.length; i += 5) {
+      const q = sp[i]
+      ctx.fillStyle = `rgba(44,50,58,${.22 + .1 * pulse})`
+      ctx.beginPath(); ctx.ellipse(q.x + 6, q.y - 12 - (i % 2) * 4, 2.2, 3, 0, 0, Math.PI * 2); ctx.fill()
+    }
+  } else if (id === 'line') {
+    const sp = sampleTrackPoints(track, 24)
+    const w = sp.map((_, i) => 2.2 + Math.abs(Math.sin((i / 24) * Math.PI * 2.5)) * 4.4)
+    fillRibbon(ctx, sp, w, `rgba(44,48,54,${.14 + .04 * pulse})`)
+    for (const k of [0.16, 0.52, 0.82]) {
+      const q = sp[Math.floor(k * 24)]
+      ctx.strokeStyle = `rgba(140,75,62,${.32 + .16 * pulse})`; ctx.lineWidth = 1.2
+      ctx.setLineDash([3, 3])
+      ctx.beginPath(); ctx.arc(q.x, q.y, 7, 0, Math.PI * 2); ctx.stroke()
+      ctx.setLineDash([])
+    }
+  } else if (id === 'color') {
+    const sp = sampleTrackPoints(track, 18)
+    const w = sp.map((_, i) => 18 + Math.sin((i / 18) * Math.PI) * 10)
+    fillRibbon(ctx, sp, w.map((x) => x * 1.25), 'rgba(108,132,96,.09)')
+    fillRibbon(ctx, sp, w, 'rgba(72,118,128,.10)')
+    fillRibbon(ctx, sp, w.map((x) => x * .7), 'rgba(176,108,72,.08)')
+    const cols = ['176,108,72', '72,118,128', '108,132,96']
+    cols.forEach((c, i) => {
+      ctx.fillStyle = `rgba(${c},.75)`
+      ctx.beginPath(); ctx.arc(sp[0].x + 8 + i * 14, sp[0].y - 32, 5, 0, Math.PI * 2); ctx.fill()
+    })
+  } else if (id === 'composite') {
+    const sp = sampleTrackPoints(track, 16)
+    const w = sp.map((_, i) => {
+      const u = i / 16
+      if (u < .15) return 6 + Math.sin((u / .15) * Math.PI) * 3
+      if (u < .8) return 3.4 + Math.sin(((u - .15) / .65) * Math.PI) * 2
+      return 4.5 - ((u - .8) / .2) * 3.5
+    })
+    fillRibbon(ctx, sp, w, `rgba(44,48,54,${.14 + .05 * pulse})`)
+    const e = sp[sp.length - 1]
+    ctx.save(); ctx.translate(e.x + 10, e.y - 10); ctx.rotate(-.08)
+    ctx.fillStyle = `rgba(184,64,44,${.3 + .2 * pulse})`; ctx.fillRect(-5, -5, 10, 10)
+    ctx.restore()
+  }
+  // 方法小标签
+  const label = PRACTICE_WORDS[id] || ''
+  if (label) {
+    const p0 = pts[0]
+    ctx.font = 'bold 10px sans-serif'
+    const tw = ctx.measureText(label).width + 16
+    const lx = Math.max(8, Math.min(480 - tw - 8, p0.x - 6))
+    const ly = Math.max(8, p0.y - 42)
+    ctx.fillStyle = 'rgba(255,253,248,.88)'
+    ctx.strokeStyle = `rgba(140,75,62,${.25 + .15 * pulse})`; ctx.lineWidth = 1
+    ctx.beginPath(); ctx.roundRect(lx, ly, tw, 18, 9); ctx.fill(); ctx.stroke()
+    ctx.fillStyle = '#8c4b3e'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+    ctx.fillText(label, lx + tw / 2, ly + 9)
+  }
+  ctx.restore()
+}
+
+/** 画布上的运笔引导：按笔法显示不同的目标影 + 流动虚线；点苔则是三个要亲手点亮的亮圈 */
 function drawGuideTrack(ctx, now) {
   if (!guideOn.value) return
+  const id = props.profile?.id || 'longline'
   const track = guideTrack.value
   const fade = guideActive.value ? 0.3 : 1
   ctx.save()
   ctx.globalAlpha = fade
+  drawGhostTarget(ctx, id, track, now)
   if (track.kind === 'dots') {
     track.dots.forEach(([x, y], i) => {
+      const lit = !!dotLit.value[i]
       const beat = (Math.sin(now / 430 + i * 1.15) + 1) / 2
+      if (lit) {
+        drawInkBlob(ctx, x, y, 8.8, .9)
+        ctx.strokeStyle = 'rgba(184,64,44,.9)'; ctx.lineWidth = 1.8
+        ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.stroke()
+        // 小勾角标：这一点已点亮
+        ctx.fillStyle = '#b8402c'
+        ctx.beginPath(); ctx.arc(x + 13, y - 11, 6, 0, Math.PI * 2); ctx.fill()
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 8px sans-serif'
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('✓', x + 13, y - 10.5)
+        const age = now - dotTimes[i]
+        if (age >= 0 && age < 520) {
+          const sp = age / 520
+          ctx.strokeStyle = `rgba(184,64,44,${(1 - sp) * .7})`; ctx.lineWidth = 2.2
+          ctx.beginPath(); ctx.arc(x, y, 14 + sp * 22, 0, Math.PI * 2); ctx.stroke()
+        }
+        return
+      }
       const rr = 13 + beat * 5
       ctx.strokeStyle = 'rgba(184,64,44,.62)'; ctx.lineWidth = 1.8
       ctx.setLineDash([4, 4]); ctx.lineDashOffset = -now / 42
@@ -973,8 +1396,8 @@ function drawGuideTrack(ctx, now) {
       ctx.setLineDash([])
       ctx.fillStyle = `rgba(184,64,44,${.14 + beat * .16})`
       ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill()
-      ctx.fillStyle = 'rgba(38,42,48,.8)'
-      ctx.beginPath(); ctx.ellipse(x, y, 4.6, 3.8, -.3, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = `rgba(60,64,70,${.2 + beat * .12})`
+      ctx.beginPath(); ctx.ellipse(x, y, 4.4, 3.6, -.3, 0, Math.PI * 2); ctx.fill()
       ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
       ctx.fillText(String(i + 1), x, y + .5)
@@ -1134,6 +1557,11 @@ function onDown(e) {
     jumpToStage(Math.max(0, Math.min(STAGE_NAMES.length - 1, idx)))
     return
   }
+  // 点苔三个圈全亮后再落笔：重开一轮
+  if (guideTrack.value.kind === 'dots' && dotLit.value.every(Boolean)) {
+    resetDots()
+    guideOn.value = true
+  }
   canvas.value?.setPointerCapture?.(e.pointerId)
   drawing = true
   curUser = [{ ...p, t: performance.now() }]
@@ -1166,9 +1594,12 @@ function onUp() {
   const stroke = curUser
   curUser = null
   if (!stroke || !stroke.length) return
-  const minPts = guideTrack.value.kind === 'dots' ? 1 : 2
-  if (stroke.length < minPts) return
-  const pts = stroke.map(({ x, y }) => ({ x, y }))
+  if (guideTrack.value.kind === 'dots') {
+    finishDotTap(stroke)
+    return
+  }
+  if (stroke.length < 2) return
+  const pts = stroke.map(({ x, y, t }) => ({ x, y, t }))
   const dur = (stroke[stroke.length - 1].t || 0) - (stroke[0].t || 0)
   tried.value += 1
   emit('try-stroke', tried.value)
@@ -1181,9 +1612,67 @@ function onUp() {
   cleared.value = res.tier === 'good'
   coachStage.value = res.tier === 'good' ? '试炼通关' : '试炼点评'
   coachLine.value = res.line
-  guideOn.value = res.tier !== 'good' || guideTrack.value.kind === 'dots'
+  guideOn.value = res.tier !== 'good'
   speakCoach(res.line)
   if (!playing.value) kickRender()
+}
+/** 点苔：每一颗都要点进亮圈，三颗全亮才通关；拖成线或点偏都会给出专属提示 */
+function finishDotTap(stroke) {
+  const len = strokeLen(stroke)
+  const start = stroke[0], end = stroke[stroke.length - 1]
+  const now = performance.now()
+  tried.value += 1
+  emit('try-stroke', tried.value)
+  const showRes = (tier, mark, line, x, y) => {
+    rewards.push({ x, y, label: mark, tier, t0: now })
+    if (rewards.length > 4) rewards.shift()
+    practice.value = true
+    cleared.value = tier === 'good'
+    coachStage.value = tier === 'good' ? '试炼通关' : '试炼点评'
+    coachLine.value = line
+    speakCoach(line)
+    if (!playing.value) kickRender()
+  }
+  if (len >= 42) {
+    guideOn.value = true
+    showRes('retry', '再试', '哈哈，你把墨点拖成线啦～点苔要轻轻点一下就好，盯住那三个亮圈！', end.x, end.y)
+    return
+  }
+  const dots = guideTrack.value.dots || []
+  let hit = -1, best = 999
+  dots.forEach(([x, y], i) => {
+    if (dotLit.value[i]) return
+    const d = Math.hypot(start.x - x, start.y - y)
+    if (d < best) { best = d; hit = i }
+  })
+  if (hit >= 0 && best <= 44) {
+    dotLit.value[hit] = true
+    dotTimes[hit] = now
+    const litCount = dotLit.value.filter(Boolean).length
+    const all = dots.length > 0 && litCount >= dots.length
+    if (all) {
+      guideOn.value = false
+      const line = tried.value % 2
+        ? '咚！三个墨点全被你点亮啦——聚散有致，整座山一下提神了，试炼通关！'
+        : '啪、啪、啪！聚散苔点全亮，这一手真精神，徽章到手～'
+      showRes('good', '妙', line, start.x, start.y)
+    } else {
+      guideOn.value = true
+      const line = `咚！第 ${litCount} 个点亮啦～还有 ${dots.length - litCount} 个亮圈等着你点！`
+      showRes('ok', '咚', line, start.x, start.y)
+    }
+    return
+  }
+  guideOn.value = true
+  let nearLit = false
+  dots.forEach(([x, y], i) => { if (dotLit.value[i] && Math.hypot(start.x - x, start.y - y) <= 36) nearLit = true })
+  if (nearLit) {
+    showRes('retry', '再试', '这一点已经亮过啦～去点还没亮的那几个圈，一个个来！', start.x, start.y)
+  } else if (best <= 70) {
+    showRes('retry', '再试', '就偏了一点点～瞄准朱红亮圈中心，轻轻点下去！', start.x, start.y)
+  } else {
+    showRes('retry', '再试', '哎哟，点到圈外啦～轻轻点进朱红亮圈里，啪一下就行！', start.x, start.y)
+  }
 }
 function replayDemo() {
   resetCoach()
