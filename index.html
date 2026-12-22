@@ -3,297 +3,435 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>中国文人画数字赏析平台</title>
+<title>中国文人画 · 数字赏析游戏</title>
 <style>
 :root{
-  --paper:#f3e9d2;--paper-2:#e9dcc0;--ink:#2b2b2b;--ink-soft:#4a453d;
-  --cinnabar:#b8402c;--gold:#c9a24b;--gold-light:#e8cf8a;
-  --jade:#6f8e7d;--line:rgba(43,43,43,.18);
+  --bg:#0a1428;--bg2:#132240;--bg3:#0e1a33;
+  --gold:#ffd166;--gold2:#f4a261;--cin:#e63946;--jade:#2ec4a6;
+  --paper:#f8f4e6;--muted:#9fb0cc;--line:rgba(255,209,102,.28);
 }
 *{margin:0;padding:0;box-sizing:border-box;}
 html,body{height:100%;}
 body{
   font-family:"STKaiti","KaiTi","Kaiti SC","楷体",serif;
-  background:var(--paper);color:var(--ink);overflow:hidden;position:relative;
+  background:radial-gradient(1200px 700px at 50% -10%,#1d335c 0%,var(--bg2) 40%,var(--bg) 100%);
+  color:var(--paper);overflow:hidden;position:relative;
 }
-body::before{
-  content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
-  background-image:
-    radial-gradient(circle at 20% 30%,rgba(120,100,60,.05) 0,transparent 40%),
-    radial-gradient(circle at 80% 70%,rgba(120,100,60,.05) 0,transparent 45%),
-    repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(90,70,40,.02) 4px);
-  mix-blend-mode:multiply;
-}
-.hud{
-  display:flex;align-items:center;justify-content:space-between;
-  border-bottom:2px solid var(--ink);padding:22px 40px 10px;position:relative;z-index:5;
-}
-.hud-left{display:flex;align-items:center;gap:14px;}
-.brand-seal{
-  width:42px;height:42px;background:var(--cinnabar);color:#fff;
-  display:flex;align-items:center;justify-content:center;
-  font-size:13px;line-height:1.05;text-align:center;border-radius:3px;
-  box-shadow:2px 2px 0 rgba(0,0,0,.25);letter-spacing:1px;
-}
-.brand-title{font-size:19px;font-weight:bold;letter-spacing:3px;}
-.brand-sub{font-size:11px;color:var(--ink-soft);letter-spacing:4px;margin-top:2px;}
-.hud-right{display:flex;align-items:center;gap:26px;font-size:13px;letter-spacing:1px;}
-.hud-stat{display:flex;align-items:center;gap:7px;}
-.hud-stat b{font-size:16px;color:var(--cinnabar);}
-.bar{width:150px;height:9px;border:1.5px solid var(--ink);border-radius:5px;overflow:hidden;background:#fff8e8;}
-.bar>i{display:block;height:100%;width:8%;background:linear-gradient(90deg,var(--jade),var(--gold));}
-.mountains{position:absolute;left:0;right:0;bottom:0;height:58%;z-index:0;opacity:.9;pointer-events:none;}
-.mountains svg{width:100%;height:100%;}
-.cloud{position:absolute;z-index:1;opacity:.5;pointer-events:none;white-space:nowrap;color:#fff;font-size:60px;filter:blur(1px);}
-.c1{top:24%;left:-30%;animation:drift 34s linear infinite;}
-.c2{top:40%;left:-60%;animation:drift 48s linear infinite;opacity:.35;font-size:90px;}
-@keyframes drift{from{transform:translateX(0);}to{transform:translateX(200vw);}}
-.petal{position:absolute;top:-20px;z-index:2;pointer-events:none;opacity:.75;}
-.cover-main{position:relative;z-index:3;height:calc(100% - 90px);display:flex;flex-direction:column;align-items:center;justify-content:center;}
-.title-wrap{text-align:center;margin-top:-6%;}
-.title-main{display:flex;gap:.12em;justify-content:center;flex-wrap:wrap;}
-.title-main span{
-  display:inline-block;font-size:clamp(46px,8vw,104px);line-height:1;font-weight:bold;
-  color:var(--gold);
-  text-shadow:2px 3px 0 var(--ink),4px 6px 0 rgba(184,64,44,.35),0 0 22px rgba(201,162,75,.5);
-  -webkit-text-stroke:1px var(--ink);animation:float 4s ease-in-out infinite;
-}
-.title-main span:nth-child(2n){animation-delay:.4s;}
-.title-main span:nth-child(3n){animation-delay:.8s;}
-.title-sub{display:flex;gap:.5em;justify-content:center;margin-top:16px;}
-.title-sub span{
-  font-size:clamp(20px,3.4vw,40px);letter-spacing:.35em;color:var(--ink);
-  text-shadow:1px 2px 0 rgba(255,255,255,.6);animation:float 5s ease-in-out infinite;
-}
-.title-sub span:nth-child(2n){animation-delay:.6s;}
-@keyframes float{0%,100%{transform:translateY(0) rotate(-1deg);}50%{transform:translateY(-14px) rotate(1deg);}}
-.start-hint{
-  margin-top:26px;display:inline-flex;align-items:center;gap:10px;
-  padding:9px 26px;border:2px solid var(--ink);background:var(--paper-2);
-  font-size:15px;letter-spacing:3px;box-shadow:4px 4px 0 var(--ink);
-  cursor:pointer;user-select:none;transition:transform .15s,box-shadow .15s;
-}
-.start-hint::before{content:"✦";color:var(--cinnabar);font-size:12px;}
-.start-hint:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--cinnabar);background:#fff9ea;}
-.cover-pindou{
-  margin-top:14px;display:inline-flex;align-items:center;gap:8px;
-  padding:8px 20px;border:2px solid var(--cinnabar);background:#fff;
-  color:var(--cinnabar);font-size:13px;letter-spacing:1px;text-decoration:none;
-  box-shadow:3px 3px 0 var(--cinnabar);transition:transform .15s,box-shadow .15s;
-}
-.cover-pindou:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--cinnabar);}
-/* 关卡导航面板 */
-.nav-overlay{
-  position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;
-  background:rgba(43,43,43,.55);backdrop-filter:blur(3px);
-}
-.nav-overlay.show{display:flex;animation:fadeIn .3s ease;}
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
-.nav-panel{
-  background:var(--paper);border:3px solid var(--ink);box-shadow:8px 8px 0 rgba(184,64,44,.55);
-  padding:26px 30px;max-width:780px;width:92%;max-height:86vh;overflow-y:auto;
-}
-.nav-panel-head{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:18px;}
-.nav-panel-head h3{font-size:25px;letter-spacing:6px;}
-.nav-panel-head small{display:block;font-size:10px;letter-spacing:3px;color:var(--ink-soft);margin-top:4px;}
-.nav-close{width:34px;height:34px;background:var(--cinnabar);color:#fff;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;flex-shrink:0;}
-.nav-close:hover{background:var(--ink);}
-.pindou-entry{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:18px;border:2px solid var(--cinnabar);border-radius:8px;background:#fff;text-decoration:none;color:var(--ink);transition:transform .15s ease,box-shadow .15s ease;}
-.pindou-entry:hover{transform:translateY(-2px);box-shadow:3px 4px 0 var(--cinnabar);}
-.pe-icon{font-size:26px;color:var(--cinnabar);}
-.pe-text{display:flex;flex-direction:column;gap:2px;flex:1;}
-.pe-text b{font-family:var(--font-serif);font-size:17px;letter-spacing:2px;}
-.pe-text small{font-size:11px;color:#7a6f5f;}
-.pe-arrow{font-size:13px;color:var(--cinnabar);font-weight:600;}
-.nav-group{margin-bottom:20px;}
-.nav-group-title{font-size:13px;letter-spacing:3px;color:var(--ink-soft);margin-bottom:10px;border-left:4px solid var(--jade);padding-left:9px;}
-.nav-group:nth-of-type(2) .nav-group-title{border-color:var(--cinnabar);}
-.nav-group:nth-of-type(3) .nav-group-title{border-color:var(--gold);}
-.nav-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
-.nav-card{
-  border:1.5px solid var(--ink);background:#fff9ea;padding:12px 6px;cursor:pointer;
-  box-shadow:3px 3px 0 var(--ink);transition:transform .15s,box-shadow .15s,background .15s;text-align:center;min-width:0;
-}
-.nav-card:hover{transform:translateY(-4px) rotate(-1deg);box-shadow:5px 7px 0 var(--cinnabar);background:#fff;}
-.nc-no{font-size:11px;color:var(--cinnabar);letter-spacing:1px;}
-.nc-name{font-size:14px;font-weight:bold;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.parade{
-  position:absolute;left:0;right:0;bottom:0;height:250px;z-index:3;
-  display:flex;align-items:flex-end;justify-content:center;gap:6px;
-  padding:0 20px;pointer-events:none;overflow:hidden;
-}
-.parade .unit{
-  display:flex;align-items:flex-end;justify-content:center;
-  animation:bob 3.2s ease-in-out infinite;filter:drop-shadow(0 6px 4px rgba(0,0,0,.18));
-}
-.parade .unit:nth-child(even){animation-delay:.8s;}
-.parade .unit:nth-child(3n){animation-delay:1.6s;}
-@keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);}}
-.parade svg{display:block;}
-.bottom-nav{
-  position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;
-  justify-content:space-between;font-size:12px;color:var(--ink-soft);
-  letter-spacing:2px;padding:8px 40px 10px;pointer-events:none;
-}
-@media (max-width:700px){
-  .hud{padding:14px 18px 8px;}
-  .hud-right{gap:10px;font-size:11px;}
-  .bar{width:80px;}
-  .cover-main{height:calc(100% - 78px);}
-  .parade{height:180px;}
-  .bottom-nav{padding:6px 18px 8px;}
-  .nav-cards{grid-template-columns:repeat(2,1fr);}
-  .nav-panel{padding:18px;}
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.star{position:absolute;border-radius:50%;background:#fff;opacity:.6;animation:twinkle 3s ease-in-out infinite;}
+@keyframes twinkle{0%,100%{opacity:.15;transform:scale(.8)}50%{opacity:.9;transform:scale(1.3)}}
+body::after{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.05;
+  background-image:repeating-linear-gradient(0deg,transparent,transparent 3px,#fff 4px);}
+.scene{position:absolute;inset:0;z-index:2;display:none;flex-direction:column;padding:20px 34px;}
+.scene.active{display:flex;animation:sceneIn .55s ease both;}
+@keyframes sceneIn{from{opacity:0;transform:translateY(18px) scale(.99);}to{opacity:1;transform:none;}}
+.hud{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:12px;border-bottom:1px solid var(--line);z-index:6;}
+.hud-l{display:flex;align-items:center;gap:12px;}
+.logo{width:40px;height:40px;border:2px solid var(--gold);color:var(--gold);display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:12px;line-height:1.05;text-align:center;box-shadow:0 0 14px rgba(255,209,102,.4);}
+.hud-title{font-size:17px;letter-spacing:3px;color:var(--gold);}
+.hud-sub{font-size:10px;letter-spacing:3px;color:var(--muted);margin-top:2px;}
+.hud-r{display:flex;align-items:center;gap:18px;font-size:14px;}
+.coin{color:var(--gold);font-weight:bold;}
+.pill{border:1px solid var(--line);border-radius:20px;padding:5px 14px;color:var(--muted);}
+.btn-ghost{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--paper);font-family:inherit;font-size:13px;letter-spacing:2px;padding:7px 16px;border-radius:6px;cursor:pointer;transition:.2s;}
+.btn-ghost:hover{border-color:var(--gold);color:var(--gold);box-shadow:0 0 14px rgba(255,209,102,.3);}
+.btn{border:1.5px solid var(--gold);background:linear-gradient(135deg,rgba(255,209,102,.18),rgba(244,162,97,.08));color:var(--gold);font-family:inherit;font-size:15px;letter-spacing:3px;padding:11px 30px;border-radius:8px;cursor:pointer;transition:.25s;box-shadow:0 0 0 rgba(255,209,102,0);}
+.btn:hover{transform:translateY(-3px);box-shadow:0 8px 26px rgba(255,209,102,.35);background:rgba(255,209,102,.25);}
+.btn.cin{border-color:var(--cin);color:#ffb3ba;background:rgba(230,57,70,.16);}
+.btn.cin:hover{box-shadow:0 8px 26px rgba(230,57,70,.4);}
+.btn.jade{border-color:var(--jade);color:#9ff0dc;background:rgba(46,196,166,.14);}
+.btn.jade:hover{box-shadow:0 8px 26px rgba(46,196,166,.4);}
+#scene-splash{align-items:center;justify-content:center;text-align:center;}
+.splash-glow{position:absolute;top:16%;left:50%;transform:translateX(-50%);width:720px;height:420px;background:radial-gradient(ellipse,rgba(255,209,102,.18),transparent 70%);pointer-events:none;}
+.splash-tag{font-size:13px;letter-spacing:8px;color:var(--jade);margin-bottom:14px;text-transform:uppercase;}
+.splash-title{font-size:clamp(48px,9vw,116px);font-weight:bold;line-height:1.05;letter-spacing:.08em;background:linear-gradient(180deg,#fff7dc,var(--gold) 55%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 18px rgba(255,209,102,.35));position:relative;}
+.splash-title small{display:block;font-size:clamp(16px,2.6vw,30px);letter-spacing:.5em;margin-top:12px;background:none;-webkit-text-fill-color:var(--paper);color:var(--paper);filter:none;}
+.splash-en{font-size:11px;letter-spacing:6px;color:var(--muted);margin-top:14px;}
+.stand-line{position:absolute;left:0;right:0;bottom:15%;display:flex;align-items:flex-end;justify-content:center;gap:14px;padding:0 20px;z-index:3;}
+.stand{position:relative;width:112px;height:190px;cursor:pointer;transition:.3s;animation:standIn .8s ease both,floatY 4s ease-in-out infinite;}
+@keyframes standIn{from{opacity:0;transform:translateY(60px);}to{opacity:1;transform:none;}}
+@keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.stand img{width:100%;height:100%;object-fit:cover;object-position:center 18%;border-radius:56px 56px 10px 10px;border:2px solid var(--gold);box-shadow:0 0 22px rgba(255,209,102,.4),inset 0 -40px 40px rgba(10,20,40,.85);-webkit-mask-image:linear-gradient(180deg,#000 0 78%,transparent 100%);mask-image:linear-gradient(180deg,#000 0 78%,transparent 100%);}
+.stand:hover{transform:translateY(-14px) scale(1.06);z-index:5;}
+.stand:hover img{border-color:var(--cin);box-shadow:0 0 34px rgba(230,57,70,.65);}
+.stand .nm{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:13px;color:var(--gold);text-shadow:0 2px 6px #000;letter-spacing:2px;}
+.splash-cta{position:absolute;bottom:5%;z-index:4;}
+.enter-btn{font-size:18px;padding:14px 46px;animation:pulse 2.4s ease-in-out infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,209,102,.45)}50%{box-shadow:0 0 0 16px rgba(255,209,102,0)}}
+.hub-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;z-index:3;}
+.hub-title{font-size:clamp(28px,4vw,46px);letter-spacing:12px;color:var(--gold);margin-bottom:8px;text-shadow:0 0 24px rgba(255,209,102,.4);}
+.hub-sub{color:var(--muted);letter-spacing:4px;font-size:13px;margin-bottom:38px;}
+.hub-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;max-width:1100px;width:100%;}
+.portal{position:relative;border:1.5px solid var(--line);border-radius:14px;padding:26px 20px 24px;background:linear-gradient(160deg,rgba(255,209,102,.08),rgba(20,40,80,.55));cursor:pointer;transition:.3s;text-align:center;overflow:hidden;min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.portal::before{content:"";position:absolute;top:-60%;left:-60%;width:80%;height:80%;background:radial-gradient(circle,rgba(255,209,102,.22),transparent 70%);transition:.4s;opacity:0;}
+.portal:hover{transform:translateY(-10px);border-color:var(--gold);box-shadow:0 18px 40px rgba(0,0,0,.5),0 0 30px rgba(255,209,102,.25);}
+.portal:hover::before{opacity:1;top:-30%;left:-30%;}
+.portal .ico{font-size:52px;line-height:1;margin-bottom:16px;filter:drop-shadow(0 4px 12px rgba(0,0,0,.5));}
+.portal h3{font-size:23px;letter-spacing:4px;color:var(--paper);margin-bottom:10px;}
+.portal p{font-size:12px;color:var(--muted);line-height:1.7;letter-spacing:1px;}
+.portal .go{position:absolute;bottom:14px;font-size:11px;color:var(--gold);letter-spacing:2px;opacity:.7;}
+.portal.c1 .ico{color:var(--gold);}.portal.c2 .ico{color:var(--jade);}.portal.c3 .ico{color:#ff9e80;}.portal.c4 .ico{color:#c792ea;}
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0 18px;z-index:3;}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font-family:inherit;font-size:12px;letter-spacing:2px;padding:6px 16px;border-radius:20px;cursor:pointer;transition:.2s;}
+.chip:hover,.chip.on{border-color:var(--gold);color:var(--gold);background:rgba(255,209,102,.12);}
+.scroll-area{flex:1;overflow-y:auto;z-index:3;padding:4px 6px 24px;}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:16px;}
+.pcard{border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;transition:.25s;background:linear-gradient(160deg,rgba(255,209,102,.06),rgba(20,40,80,.4));}
+.pcard:hover{transform:translateY(-7px);border-color:var(--gold);box-shadow:0 12px 28px rgba(0,0,0,.5);}
+.pcard .ph{height:150px;background:#0e1a33;overflow:hidden;}
+.pcard .ph img{width:100%;height:100%;object-fit:cover;object-position:center 15%;transition:.4s;}
+.pcard:hover .ph img{transform:scale(1.08);}
+.pcard .pb{padding:10px 8px 12px;text-align:center;}
+.pcard .pn{font-size:16px;color:var(--paper);letter-spacing:2px;}
+.pcard .pd{font-size:11px;color:var(--gold2);margin-top:4px;}
+.pcard .pc{font-size:10px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.detail-wrap{flex:1;display:flex;gap:36px;align-items:center;justify-content:center;z-index:3;padding-bottom:20px;overflow-y:auto;}
+.detail-portrait{width:min(34vw,320px);flex-shrink:0;}
+.detail-portrait img{width:100%;border-radius:18px;border:2px solid var(--gold);box-shadow:0 0 40px rgba(255,209,102,.3);}
+.detail-info{max-width:600px;}
+.detail-dyn{display:inline-block;border:1px solid var(--jade);color:var(--jade);font-size:12px;letter-spacing:3px;padding:4px 14px;border-radius:16px;}
+.detail-info h2{font-size:clamp(36px,5vw,58px);letter-spacing:8px;color:var(--gold);margin:14px 0 4px;text-shadow:0 0 22px rgba(255,209,102,.35);}
+.detail-cat{font-size:15px;color:var(--gold2);letter-spacing:3px;margin-bottom:18px;}
+.detail-info .bio{font-size:15px;line-height:2;color:var(--paper);opacity:.9;text-align:justify;}
+.detail-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px;}
+.learn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;}
+.tech-card{border:1px solid var(--line);border-radius:12px;padding:20px;cursor:pointer;transition:.25s;background:linear-gradient(160deg,rgba(46,196,166,.08),rgba(20,40,80,.4));}
+.tech-card:hover{transform:translateY(-6px);border-color:var(--jade);box-shadow:0 12px 26px rgba(46,196,166,.2);}
+.tech-glyph{font-size:46px;color:var(--jade);text-align:center;margin-bottom:12px;filter:drop-shadow(0 0 12px rgba(46,196,166,.4));}
+.tech-card h3{font-size:20px;letter-spacing:3px;color:var(--paper);text-align:center;}
+.tech-card p{font-size:12px;color:var(--muted);line-height:1.8;margin-top:10px;}
+.steps-box{margin-top:20px;border:1px solid var(--line);border-radius:12px;padding:18px 22px;background:rgba(0,0,0,.2);}
+.steps-box h4{color:var(--gold);letter-spacing:3px;margin-bottom:12px;font-size:16px;}
+.step{display:flex;gap:12px;align-items:flex-start;margin:8px 0;font-size:14px;line-height:1.7;}
+.step b{color:var(--jade);font-size:16px;}
+.pixel-layout{flex:1;display:flex;gap:30px;align-items:center;justify-content:center;z-index:3;overflow-y:auto;padding-bottom:18px;}
+.pixel-board{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;width:min(52vw,420px);aspect-ratio:1;background:#0e1a33;padding:8px;border:2px solid var(--line);border-radius:10px;}
+.px{border-radius:2px;cursor:pointer;transition:background .15s;background:#efe7d2;}
+.px:hover{outline:1px solid var(--gold);}
+.pixel-side{display:flex;flex-direction:column;gap:14px;max-width:320px;}
+.pixel-side h3{color:var(--gold);letter-spacing:4px;font-size:22px;}
+.ink-row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0;}
+.ink{width:34px;height:34px;border-radius:6px;border:2px solid transparent;cursor:pointer;transition:.2s;}
+.ink.on{border-color:var(--gold);transform:scale(1.12);box-shadow:0 0 12px rgba(255,209,102,.5);}
+.brush-row{display:flex;gap:8px;flex-wrap:wrap;}
+.brush{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--paper);font-family:inherit;font-size:13px;padding:6px 12px;border-radius:6px;cursor:pointer;}
+.brush.on{border-color:var(--jade);color:var(--jade);}
+.pixel-score{font-size:15px;color:var(--muted);line-height:1.8;}
+.pixel-score b{color:var(--gold);font-size:22px;}
+.level-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px;}
+.lv-card{border:1.5px solid var(--line);border-radius:12px;padding:18px;cursor:pointer;transition:.25s;background:linear-gradient(160deg,rgba(230,57,70,.1),rgba(20,40,80,.4));text-align:center;position:relative;}
+.lv-card:hover{transform:translateY(-7px);border-color:var(--cin);box-shadow:0 12px 28px rgba(230,57,70,.25);}
+.lv-card.done{border-color:var(--jade);background:linear-gradient(160deg,rgba(46,196,166,.12),rgba(20,40,80,.4));}
+.lv-num{font-size:13px;color:var(--gold);letter-spacing:2px;}
+.lv-name{font-size:19px;color:var(--paper);margin:10px 0 6px;letter-spacing:2px;}
+.lv-tag{font-size:11px;color:var(--muted);}
+.lv-badge{position:absolute;top:8px;right:10px;color:var(--jade);font-size:16px;}
+.quiz-box{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:3;gap:22px;}
+.quiz-q{font-size:clamp(20px,3vw,30px);letter-spacing:4px;color:var(--paper);text-align:center;}
+.quiz-img{max-width:260px;max-height:300px;border-radius:14px;border:2px solid var(--gold);box-shadow:0 0 30px rgba(255,209,102,.3);}
+.opts{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;max-width:620px;width:100%;}
+.opt{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--paper);font-family:inherit;font-size:17px;letter-spacing:2px;padding:14px;border-radius:10px;cursor:pointer;transition:.2s;}
+.opt:hover{border-color:var(--gold);background:rgba(255,209,102,.12);}
+.opt.right{border-color:var(--jade);background:rgba(46,196,166,.22);color:#bafff0;}
+.opt.wrong{border-color:var(--cin);background:rgba(230,57,70,.22);color:#ffc9cf;}
+.quiz-fb{font-size:20px;letter-spacing:3px;min-height:28px;}
+.quiz-fb.ok{color:var(--jade);}.quiz-fb.no{color:var(--cin);}
+.wipe{position:fixed;inset:0;z-index:99;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(255,209,102,.9),rgba(230,57,70,.6) 40%,rgba(10,20,40,.98) 75%);transform:scale(0);border-radius:50%;transition:transform .5s cubic-bezier(.6,0,.4,1);}
+.wipe.go{transform:scale(1.6);}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}::-webkit-scrollbar-track{background:transparent}
+@media(max-width:760px){
+  .scene{padding:14px 16px;}
+  .hub-grid{grid-template-columns:repeat(2,1fr);}
+  .stand{width:74px;height:130px;}
+  .stand-line{gap:6px;bottom:22%;}
+  .detail-wrap{flex-direction:column;gap:16px;}
+  .detail-portrait{width:60vw;}
+  .pixel-layout{flex-direction:column;}
+  .pixel-board{width:86vw;}
 }
 </style>
 </head>
 <body>
+<div id="stars"></div>
 
-<div class="hud">
-  <div class="hud-left">
-    <div class="brand-seal">文人<br>画韵</div>
-    <div>
-      <div class="brand-title">中国文人画数字赏析平台</div>
-      <div class="brand-sub">DIGITAL APPRECIATION OF LITERATI PAINTING</div>
+<section class="scene active" id="scene-splash">
+  <div class="splash-glow"></div>
+  <div style="position:relative;z-index:4;margin-top:2%;">
+    <div class="splash-tag">Digital Literati Painting · 雅集启幕</div>
+    <div class="splash-title">中国文人画<small>数字赏析平台</small></div>
+    <div class="splash-en">A JOURNEY THROUGH INK &amp; SCHOLARS</div>
+  </div>
+  <div class="stand-line" id="standLine"></div>
+  <div class="splash-cta"><button class="btn enter-btn" onclick="go('hub')">进入雅集 ▶</button></div>
+</section>
+
+<section class="scene" id="scene-hub">
+  <div class="hud">
+    <div class="hud-l"><div class="logo">文人<br>画韵</div><div><div class="hud-title">雅集 · 主界面</div><div class="hud-sub">选择一处，开启你的笔墨之旅</div></div></div>
+    <div class="hud-r"><span class="pill">图鉴 <b id="hubCollect" style="color:var(--gold)">0</b>/64</span><span class="coin">✦ <b id="hubCoin">0</b></span><button class="btn-ghost" onclick="go('splash')">返回封面</button></div>
+  </div>
+  <div class="hub-body">
+    <div class="hub-title">墨 海 寻 踪</div>
+    <div class="hub-sub">FOUR GATES · 四门任选</div>
+    <div class="hub-grid">
+      <div class="portal c1" onclick="go('gallery')"><div class="ico">🖼️</div><h3>画家与作品</h3><p>64 位文人真容与图式，逐一收藏<br>点开可看生平与代表作</p><span class="go">进入图鉴 →</span></div>
+      <div class="portal c2" onclick="go('learn')"><div class="ico">🖌️</div><h3>学作画</h3><p>皴、点、染、留白<br>跟大师学笔墨图式</p><span class="go">开始学习 →</span></div>
+      <div class="portal c3" onclick="go('pixel')"><div class="ico">🧩</div><h3>拼豆工坊</h3><p>12×12 墨阶像素画<br>亲手点涂名画墨阶</p><span class="go">进入工坊 →</span></div>
+      <div class="portal c4" onclick="go('game')"><div class="ico">⚔️</div><h3>闯关</h3><p>十二关看图识画家<br>过关赢得雅集币</p><span class="go">开始闯关 →</span></div>
     </div>
   </div>
-  <div class="hud-right">
-    <div class="hud-stat">赏析进度 <div class="bar"><i></i></div> <b>0/12</b></div>
-    <div class="hud-stat">✦ 雅集币 <b>0</b></div>
+</section>
+
+<section class="scene" id="scene-gallery">
+  <div class="hud">
+    <div class="hud-l"><div class="logo">图鉴</div><div><div class="hud-title">画家与作品 · 图式</div><div class="hud-sub">64 位文人 · 点击真容查看图式</div></div></div>
+    <div class="hud-r"><span class="coin">✦ <b id="galCoin">0</b></span><button class="btn-ghost" onclick="go('hub')">主菜单</button><button class="btn-ghost" onclick="go('splash')">封面</button></div>
   </div>
-</div>
+  <div class="filter-bar" id="dynastyBar"></div>
+  <div class="scroll-area"><div class="gallery-grid" id="galleryGrid"></div></div>
+</section>
 
-<div class="mountains">
-  <svg viewBox="0 0 1440 400" preserveAspectRatio="none">
-    <path d="M0 400 L0 300 Q120 210 240 280 Q360 150 480 250 Q600 120 720 230 Q840 170 960 260 Q1080 130 1200 240 Q1320 190 1440 270 L1440 400 Z" fill="#8a9a8c" opacity=".35"/>
-    <path d="M0 400 L0 340 Q160 270 300 330 Q440 230 580 320 Q720 220 860 310 Q1000 250 1140 330 Q1280 260 1440 340 L1440 400 Z" fill="#5f7266" opacity=".45"/>
-    <path d="M0 400 L0 380 Q200 340 400 375 Q600 330 800 372 Q1000 335 1200 375 Q1320 350 1440 378 L1440 400 Z" fill="#3f4f45" opacity=".55"/>
-  </svg>
-</div>
-<div class="cloud c1">☁ ☁ ☁</div>
-<div class="cloud c2">☁ ☁</div>
-
-<div class="cover-main">
-  <div class="title-wrap">
-    <div class="title-main">
-      <span>中</span><span>国</span><span>文</span><span>人</span><span>画</span>
+<section class="scene" id="scene-painter">
+  <div class="hud">
+    <div class="hud-l"><div class="logo">真容</div><div><div class="hud-title" id="pDetailHud">画家图式</div><div class="hud-sub">图式 · 生平 · 代表作</div></div></div>
+    <div class="hud-r"><button class="btn-ghost" onclick="go('gallery')">返回图鉴</button><button class="btn-ghost" onclick="go('hub')">主菜单</button></div>
+  </div>
+  <div class="detail-wrap">
+    <div class="detail-portrait"><img id="pDetailImg" alt="画家肖像"></div>
+    <div class="detail-info">
+      <span class="detail-dyn" id="pDetailDyn">朝代</span>
+      <h2 id="pDetailName">画家</h2>
+      <div class="detail-cat" id="pDetailCat">头衔</div>
+      <div class="bio" id="pDetailBio">生平简介</div>
+      <div class="detail-actions">
+        <button class="btn jade" onclick="go('learn')">学他的笔法 →</button>
+        <button class="btn cin" onclick="go('game')">去闯关检验 →</button>
+        <button class="btn" onclick="go('pixel')">拼豆工坊 →</button>
+      </div>
     </div>
-    <div class="title-sub"><span>数字赏析平台</span></div>
   </div>
-  <div class="start-hint" onclick="openNav()">关卡导航 · 选择关卡</div>
-  <a class="cover-pindou" href="lab/#/pixel-lab">◈ 拼豆工坊 · 搜一幅画开始拼 →</a>
-</div>
+</section>
 
-<div class="parade" id="parade"></div>
+<section class="scene" id="scene-learn">
+  <div class="hud">
+    <div class="hud-l"><div class="logo">学画</div><div><div class="hud-title">学作画 · 笔墨图式</div><div class="hud-sub">点选图式，看画法步骤</div></div></div>
+    <div class="hud-r"><button class="btn-ghost" onclick="go('gallery')">画家图鉴</button><button class="btn-ghost" onclick="go('hub')">主菜单</button></div>
+  </div>
+  <div class="scroll-area">
+    <div class="learn-grid" id="techGrid"></div>
+    <div class="steps-box" id="stepsBox"><h4>笔墨图式 · 选择上方任一种查看画法</h4><div class="step"><b>一</b><span>中国画以“笔墨图式”立形：皴写肌理、点提神采、染分层次、留白寄意。</span></div></div>
+    <div style="display:flex;gap:12px;margin-top:20px;justify-content:center;"><button class="btn jade" onclick="go('pixel')">去拼豆工坊练习 →</button><button class="btn cin" onclick="go('game')">去闯关检验 →</button></div>
+  </div>
+</section>
 
-<div class="bottom-nav">
-  <span>卷一 · 墨起</span>
-  <span>数字人文 · 文化传承</span>
-</div>
-
-<!-- 关卡导航面板 -->
-<div class="nav-overlay" id="navOverlay" onclick="if(event.target===this)closeNav()">
-  <div class="nav-panel">
-    <div class="nav-panel-head">
-      <div><h3>关卡导航</h3><small>LEVEL SELECT · 点击进入对应关卡</small></div>
-      <div class="nav-close" onclick="closeNav()">×</div>
+<section class="scene" id="scene-pixel">
+  <div class="hud">
+    <div class="hud-l"><div class="logo">工坊</div><div><div class="hud-title">拼豆工坊 · 墨阶像素画</div><div class="hud-sub">选墨色，点涂 12×12 画板，临摹名画墨阶</div></div></div>
+    <div class="hud-r"><span class="coin">✦ <b id="pixCoin">0</b></span><button class="btn-ghost" onclick="go('learn')">学作画</button><button class="btn-ghost" onclick="go('hub')">主菜单</button></div>
+  </div>
+  <div class="pixel-layout">
+    <div class="pixel-board" id="pixelBoard"></div>
+    <div class="pixel-side">
+      <h3>墨分五色</h3>
+      <div style="font-size:12px;color:var(--muted);letter-spacing:1px;">选一种墨色，再点画板格子</div>
+      <div class="ink-row" id="inkRow"></div>
+      <div style="font-size:12px;color:var(--muted);letter-spacing:1px;margin-top:6px;">笔刷图式</div>
+      <div class="brush-row" id="brushRow"></div>
+      <div class="pixel-score">目标：<b>富春山居图</b> 墨阶<br>完成度：<b id="pixPct">0%</b></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn jade" onclick="submitPixel()">提交评分</button>
+        <button class="btn-ghost" onclick="clearPixel()">清空</button>
+        <button class="btn-ghost" onclick="go('game')">去闯关 →</button>
+      </div>
     </div>
-    <a class="pindou-entry" href="lab/#/pixel-lab">
-      <span class="pe-icon">◈</span>
-      <span class="pe-text"><b>拼豆工坊</b><small>先看示例 → 搜索选画 → 动手拼 → 有教程</small></span>
-      <span class="pe-arrow">进入 →</span>
-    </a>
-    <div id="navGroups"></div>
   </div>
-</div>
+</section>
+
+<section class="scene" id="scene-game">
+  <div class="hud">
+    <div class="hud-l"><div class="logo">闯关</div><div><div class="hud-title">闯关 · 雅集试炼</div><div class="hud-sub">看图识画家，十二关递进</div></div></div>
+    <div class="hud-r"><span class="coin">✦ <b id="gameCoin">0</b></span><button class="btn-ghost" onclick="go('pixel')">拼豆工坊</button><button class="btn-ghost" onclick="go('hub')">主菜单</button></div>
+  </div>
+  <div class="scroll-area"><div class="level-grid" id="levelGrid"></div></div>
+</section>
+
+<section class="scene" id="scene-quiz">
+  <div class="hud">
+    <div class="hud-l"><div class="logo">试炼</div><div><div class="hud-title" id="quizHud">第 1 关</div><div class="hud-sub">看图识画家</div></div></div>
+    <div class="hud-r"><button class="btn-ghost" onclick="go('game')">关卡地图</button></div>
+  </div>
+  <div class="quiz-box">
+    <div class="quiz-q" id="quizQ">这是哪位画家的真容？</div>
+    <img class="quiz-img" id="quizImg" alt="画家肖像">
+    <div class="opts" id="quizOpts"></div>
+    <div class="quiz-fb" id="quizFb"></div>
+    <button class="btn cin" id="quizNext" style="display:none" onclick="nextQuestion()">下一关 →</button>
+  </div>
+</section>
+
+<div class="wipe" id="wipe"></div>
 
 <script>
-const COLORS=['#8a9a6b','#7f9a8e','#6f9479','#7a8b7f','#9a8b7a','#8a8f7a','#7f948a','#9a8f7f','#7a808c','#9a907a','#7f9a86','#8a8a7d'];
-function scholarSVG(robe,pose,s){
-  s=s||1;let arms='';
-  if(pose==='scroll') arms=`<rect x="16" y="96" width="34" height="9" rx="4" fill="#e8dcc0" stroke="#8b6f47" stroke-width="1.5"/><circle cx="16" cy="100.5" r="5" fill="#c9a24b"/><circle cx="50" cy="100.5" r="5" fill="#c9a24b"/>`;
-  else if(pose==='fan') arms=`<path d="M46 104 Q64 78 82 104 Q64 96 46 104 Z" fill="#e8dcc0" stroke="#b8402c" stroke-width="1.5"/><line x1="64" y1="100" x2="64" y2="120" stroke="#8b6f47" stroke-width="3"/>`;
-  else if(pose==='point') arms=`<path d="M78 100 L96 84" stroke="${robe}" stroke-width="9" stroke-linecap="round"/>`;
-  else arms=`<path d="M20 106 L16 130 M84 106 L88 130" stroke="${robe}" stroke-width="9" stroke-linecap="round"/>`;
-  return `<svg width="${52*s}" height="${150*s}" viewBox="0 0 100 160">
-    <ellipse cx="50" cy="152" rx="34" ry="5" fill="rgba(0,0,0,.12)"/>
-    <path d="M50 54 Q26 68 22 150 L78 150 Q74 68 50 54 Z" fill="${robe}" stroke="#2b2b2b" stroke-width="1.5"/>
-    <path d="M50 54 L50 150" stroke="#f3e9d2" stroke-width="1.5" opacity=".6"/>
-    <path d="M38 60 Q50 78 62 60" stroke="#f3e9d2" stroke-width="1.5" fill="none" opacity=".5"/>
-    <rect x="30" y="104" width="40" height="6" fill="#8b6f47" opacity=".85"/>
-    ${arms}
-    <circle cx="50" cy="34" r="16" fill="#e6cba6" stroke="#2b2b2b" stroke-width="1.2"/>
-    <path d="M38 34 q5 -4 10 0 M52 34 q5 -4 10 0" stroke="#2b2b2b" stroke-width="1.4" fill="none"/>
-    <path d="M46 44 q4 8 8 0" stroke="#2b2b2b" stroke-width="1.3" fill="none"/>
-    <ellipse cx="50" cy="19" rx="14" ry="5" fill="#3a3a3a"/>
-    <path d="M40 18 Q50 6 60 18 Z" fill="#3a3a3a"/>
-    <rect x="36" y="17" width="28" height="3" fill="#2b2b2b"/>
-  </svg>`;
+const PAINTERS = [{"hid":1,"name":"王维","dynasty":"唐","category":"文人画之祖","intro":"诗中有画，画中有诗，被后世尊为文人画之祖。","img":"frontend/public/portraits/p1.jpg"},{"hid":2,"name":"苏轼","dynasty":"北宋","category":"文人画理论奠基者","intro":"以书法入画，主张\"论画以形似，见与儿童邻\"。","img":"frontend/public/portraits/p2.jpg"},{"hid":3,"name":"黄公望","dynasty":"元","category":"元四家之首","intro":"元四家之首，以《富春山居图》写尽江南山水气韵。","img":"frontend/public/portraits/p3.jpg"},{"hid":4,"name":"倪瓒","dynasty":"元","category":"元四家之一","intro":"画风疏简淡远，以\"一河两岸\"构图与留白著称。","img":"frontend/public/portraits/p4.jpg"},{"hid":6,"name":"郑虔","dynasty":"唐代","category":"山水诗书","intro":"与王维同时，工诗善画山水，时人并称其诗、书、画为“郑虔三绝”。","img":"frontend/public/portraits/p6.png"},{"hid":7,"name":"张璪","dynasty":"唐代","category":"山水松石","intro":"唐代水墨山水代表，提出“外师造化，中得心源”创作理念，影响后世文人画。","img":"frontend/public/portraits/p7.png"},{"hid":8,"name":"王洽","dynasty":"唐代","category":"泼墨山水","intro":"首创泼墨山水技法，乘醉以墨泼洒随形造景，开写意山水表现之先声。","img":"frontend/public/portraits/p8.png"},{"hid":9,"name":"荆浩","dynasty":"五代・后梁","category":"北方山水","intro":"北方山水派宗师，著《笔法记》，山水皴染兼备，代表作《匡庐图》。","img":"frontend/public/portraits/p9.png"},{"hid":10,"name":"关仝","dynasty":"五代・后梁","category":"北方山水","intro":"荆浩传人，与荆浩并称“荆关”，山水峻拔苍劲，代表作《关山行旅图》。","img":"frontend/public/portraits/p10.png"},{"hid":11,"name":"董源","dynasty":"五代・南唐","category":"江南山水","intro":"江南山水派开山，水墨平淡幽深，代表作《潇湘图》《夏山图》。","img":"frontend/public/portraits/p11.png"},{"hid":12,"name":"巨然","dynasty":"五代宋初","category":"江南山水","intro":"董源传人，绘江南山峦苍郁润秀，与董源并称“董巨”。","img":"frontend/public/portraits/p12.png"},{"hid":13,"name":"赵干","dynasty":"五代・南唐","category":"山水风物","intro":"南唐画院画家，善绘江南水岸风光，代表作《江行初雪图》。","img":"frontend/public/portraits/p13.png"},{"hid":14,"name":"卫贤","dynasty":"五代・南唐","category":"界画山水","intro":"擅长界画与人物山水，笔法坚凝，代表作《闸口盘车图》。","img":"frontend/public/portraits/p14.png"},{"hid":16,"name":"文同","dynasty":"北宋","category":"墨竹","intro":"以浓淡墨色写竹枝叶，形神兼备，创“湖州竹派”，开启文人墨竹一脉。","img":"frontend/public/portraits/p16.png"},{"hid":17,"name":"米芾","dynasty":"北宋","category":"云山写意","intro":"创“米点山水”，以横点积染云山，笔墨写意洒脱。","img":"frontend/public/portraits/p17.jpg"},{"hid":18,"name":"李公麟","dynasty":"北宋","category":"白描人物鞍马","intro":"以白描见长，线描精工，人物鞍马兼擅，代表作《五马图》。","img":"frontend/public/portraits/p18.jpg"},{"hid":19,"name":"郭熙","dynasty":"北宋","category":"全景山水","intro":"北方山水大家，著《林泉高致》，提出“三远”构图法，代表作《早春图》。","img":"frontend/public/portraits/p19.png"},{"hid":20,"name":"米友仁","dynasty":"北宋末南宋初","category":"云山写意","intro":"米芾之子，继承发展米点山水，善绘朦胧云山，世称“小米”。","img":"frontend/public/portraits/p20.png"},{"hid":21,"name":"王诜","dynasty":"北宋","category":"山水楼阁","intro":"北宋贵族文人画家，山水兼融青绿与水墨，代表作《渔村小雪图》。","img":"frontend/public/portraits/p21.png"},{"hid":22,"name":"晁补之","dynasty":"北宋","category":"山水墨竹","intro":"“苏门四学士”之一，善画山水墨竹，笔墨气韵闲逸。","img":"frontend/public/portraits/p22.jpg"},{"hid":23,"name":"杨无咎","dynasty":"北宋","category":"墨梅","intro":"创文人墨梅新风，以淡墨写梅枝，清劲雅致，影响后世墨梅流派。","img":"frontend/public/portraits/p23.png"},{"hid":24,"name":"赵令穰","dynasty":"北宋","category":"平远小景","intro":"北宋宗室画家，多绘郊野湖塘平远小景，笔墨清丽富有诗意。","img":"frontend/public/portraits/p24.png"},{"hid":25,"name":"李唐","dynasty":"南宋","category":"山水人物","intro":"南宋四家之首，由北宋全景转向南宋简括山水，代表作《万壑松风图》。","img":"frontend/public/portraits/p25.png"},{"hid":26,"name":"马远","dynasty":"南宋","category":"边角山水","intro":"人称“马一角”，构图偏侧一角，山水清润，代表作《踏歌图》。","img":"frontend/public/portraits/p26.png"},{"hid":27,"name":"夏圭","dynasty":"南宋","category":"边角山水","intro":"人称“夏半边”，水墨苍劲，与马远并称“马夏”，代表作《溪山清远图》。","img":"frontend/public/portraits/p27.png"},{"hid":28,"name":"梁楷","dynasty":"南宋","category":"减笔人物","intro":"减笔人物画代表，笔墨简括传神，代表作《泼墨仙人图》。","img":"frontend/public/portraits/p28.png"},{"hid":29,"name":"刘松年","dynasty":"南宋","category":"山水人物","intro":"南宋四家之一，山水精工典雅，兼擅人物，世称“暗门刘”。","img":"frontend/public/portraits/p29.png"},{"hid":30,"name":"牧溪","dynasty":"南宋","category":"禅意山水花鸟","intro":"南宋禅僧画家，笔墨简淡纵逸，开禅意画先河，对日本画影响深远。","img":"frontend/public/portraits/p30.png"},{"hid":31,"name":"赵伯骕","dynasty":"南宋","category":"青绿山水","intro":"南宋宗室画家，青绿山水兼具精工与士气，代表作《万松金阙图》。","img":"frontend/public/portraits/p31.png"},{"hid":32,"name":"赵孟頫","dynasty":"元代","category":"文人画理论・山水竹石","intro":"倡“古意”与“书画同源”，扭转南宋院体习气，为元代文人画奠基人。","img":"frontend/public/portraits/p32.jpg"},{"hid":33,"name":"钱选","dynasty":"宋元之际","category":"花鸟山水","intro":"由宋入元，主张求“士气”，花鸟山水清润雅逸，代表作《浮玉山居图》。","img":"frontend/public/portraits/p33.png"},{"hid":34,"name":"高克恭","dynasty":"元代","category":"云山山水","intro":"元代色目文人画家，融合米氏云山与董巨笔法，笔墨苍润华滋。","img":"frontend/public/portraits/p34.jpg"},{"hid":36,"name":"吴镇","dynasty":"元代","category":"元四家・山水墨竹","intro":"山水墨竹兼善，笔墨苍润，多写渔父隐逸之意，代表作《渔父图》。","img":"frontend/public/portraits/p36.png"},{"hid":38,"name":"王蒙","dynasty":"元代","category":"元四家・山水","intro":"山水构图繁密、皴法苍郁，代表作《青卞隐居图》。","img":"frontend/public/portraits/p38.png"},{"hid":39,"name":"王冕","dynasty":"元代","category":"墨梅花鸟","intro":"元代墨梅大家，以胭脂作没骨梅，兼善竹石，诗书画兼具。","img":"frontend/public/portraits/p39.png"},{"hid":40,"name":"柯九思","dynasty":"元代","category":"墨竹","intro":"精于书画鉴定，以书法笔意写竹，主张“写干用篆法，枝用草书法”。","img":"frontend/public/portraits/p40.png"},{"hid":41,"name":"曹知白","dynasty":"元代","category":"山水","intro":"元代江南文人画家，山水师法郭熙与董巨，笔墨清疏寒寂。","img":"frontend/public/portraits/p41.png"},{"hid":42,"name":"方从义","dynasty":"元代","category":"写意山水","intro":"元代道士画家，山水纵逸不拘形似，笔墨淋漓富有禅道意趣。","img":"frontend/public/portraits/p42.png"},{"hid":43,"name":"盛懋","dynasty":"元代","category":"山水人物","intro":"元代职业文人画家，山水人物兼工，笔墨精整，深受时人喜爱。","img":"frontend/public/portraits/p43.png"},{"hid":44,"name":"沈周","dynasty":"明代","category":"吴门画派・山水","intro":"吴门画派领袖，山水苍润浑厚，为明四家之一，代表作《庐山高图》。","img":"frontend/public/portraits/p44.jpg"},{"hid":45,"name":"文徵明","dynasty":"明代","category":"吴门画派・山水兰竹","intro":"沈周传人，山水精工细秀，兼善兰竹，为明四家之一。","img":"frontend/public/portraits/p45.jpg"},{"hid":46,"name":"唐寅","dynasty":"明代","category":"山水人物","intro":"明四家之一，山水人物兼擅，笔墨灵秀俊逸，代表作《落霞孤鹜图》。","img":"frontend/public/portraits/p46.jpg"},{"hid":47,"name":"徐渭","dynasty":"明代","category":"大写意花鸟","intro":"大写意花鸟宗师，笔墨纵逸，代表作《墨葡萄图》《杂花图卷》。","img":"frontend/public/portraits/p47.jpg"},{"hid":48,"name":"董其昌","dynasty":"明代","category":"山水理论","intro":"倡“南北宗”说，讲求笔墨士气，对后世文人画影响深远。","img":"frontend/public/portraits/p48.jpg"},{"hid":49,"name":"陈淳","dynasty":"明代","category":"大写意花鸟","intro":"与徐渭并称“青藤白阳”，花鸟写意疏爽闲逸，开明代写意花鸟新风。","img":"frontend/public/portraits/p49.png"},{"hid":50,"name":"仇英","dynasty":"明代","category":"山水人物","intro":"明四家之一，工笔青绿山水与人物皆精，笔墨妍丽而有士气。","img":"frontend/public/portraits/p50.jpg"},{"hid":51,"name":"陈洪绶","dynasty":"明代","category":"人物花鸟","intro":"晚明人物画大家，造型古拙奇崛，线条遒劲，代表作《屈子行吟图》。","img":"frontend/public/portraits/p51.jpg"},{"hid":52,"name":"文彭","dynasty":"明代","category":"墨竹兰石","intro":"文徵明长子，精篆刻书法，写兰竹兼具金石笔意，开文人篆刻新风。","img":"frontend/public/portraits/p52.jpg"},{"hid":53,"name":"李流芳","dynasty":"明代","category":"山水墨竹","intro":"晚明文人画家，山水师法元人，笔墨简逸，兼工诗书篆刻。","img":"frontend/public/portraits/p53.jpg"},{"hid":54,"name":"蓝瑛","dynasty":"明代","category":"山水","intro":"浙派后期大家，创武林画派，山水融合南北宗，笔墨苍劲雄浑。","img":"frontend/public/portraits/p54.png"},{"hid":55,"name":"朱耷","dynasty":"清初","category":"写意花鸟山水","intro":"明宗室遗民，笔墨凝练冷逸，花鸟造型奇崛，寓意深远。","img":"frontend/public/portraits/p55.jpg"},{"hid":56,"name":"石涛","dynasty":"清初","category":"山水","intro":"主张“笔墨当随时代”，山水纵横恣肆，著《苦瓜和尚画语录》。","img":"frontend/public/portraits/p56.jpg"},{"hid":57,"name":"弘仁","dynasty":"清初","category":"黄山山水","intro":"新安画派代表，山水冷寂清瘦，善写黄山松石。","img":"frontend/public/portraits/p57.png"},{"hid":58,"name":"郑燮","dynasty":"清代","category":"墨竹兰石","intro":"以诗书画三绝写兰竹石，笔致瘦劲挺拔，代表作《竹石图》。","img":"frontend/public/portraits/p58.png"},{"hid":59,"name":"髡残","dynasty":"清初","category":"山水","intro":"清初四僧之一，山水构图繁密，笔墨苍莽荒率，意境幽深。","img":"frontend/public/portraits/p59.png"},{"hid":60,"name":"王时敏","dynasty":"清初","category":"山水","intro":"清初四王之首，娄东画派开创者，师法元人，笔墨苍润醇正。","img":"frontend/public/portraits/p60.jpg"},{"hid":61,"name":"王原祁","dynasty":"清代","category":"山水","intro":"王时敏之孙，娄东画派核心，重笔墨结构，以“笔底金刚杵”著称。","img":"frontend/public/portraits/p61.jpg"},{"hid":62,"name":"恽寿平","dynasty":"清代","category":"没骨花鸟","intro":"常州画派开创者，没骨花鸟明艳清雅，山水亦超逸，与四王并称“四王吴恽”。","img":"frontend/public/portraits/p62.jpg"},{"hid":63,"name":"龚贤","dynasty":"清初","category":"山水","intro":"金陵八家之首，善用积墨法写山水，层次深厚，意境沉郁静谧。","img":"frontend/public/portraits/p63.png"},{"hid":64,"name":"金农","dynasty":"清代","category":"花鸟梅竹","intro":"扬州八怪之首，书画皆富金石气，尤擅墨梅，风格古拙奇奥。","img":"frontend/public/portraits/p64.png"},{"hid":65,"name":"梅清","dynasty":"清代","category":"黄山画派","intro":"黄山画派代表画家，擅绘黄山奇松怪石云海，笔墨纵逸清脱。","img":"frontend/public/portraits/p65.png"},{"hid":66,"name":"虚谷","dynasty":"清代","category":"海上画派","intro":"晚清海上画派名家，笔墨苍劲冷峭，造型别致富有生趣。","img":"frontend/public/portraits/p66.png"},{"hid":67,"name":"李鱓","dynasty":"清代","category":"扬州八怪","intro":"扬州八怪之一，花鸟纵逸洒脱，水墨淋漓，富有天趣。","img":"frontend/public/portraits/p67.png"},{"hid":68,"name":"罗聘","dynasty":"清代","category":"扬州八怪","intro":"扬州八怪之一，擅画人物花鸟，造型奇崛，意趣横生。","img":"frontend/public/portraits/p68.jpg"}];
+const STAND_IDS = [1,2,3,4,6,10,12,17,22,26,32,44];
+let S = loadState();
+function loadState(){
+  try{const s=JSON.parse(localStorage.getItem('wenhua_game')||'{}');
+    return {coins:s.coins||0,collected:new Set(s.collected||[]),cleared:new Set(s.cleared||[])};
+  }catch(e){return {coins:0,collected:new Set(),cleared:new Set()};}
 }
-function paintingSVG(color,s){
-  s=s||1;
-  return `<svg width="${58*s}" height="${130*s}" viewBox="0 0 70 160">
-    <line x1="35" y1="2" x2="35" y2="14" stroke="#8b6f47" stroke-width="1.5"/>
-    <rect x="8" y="14" width="54" height="6" rx="3" fill="#6b4f2a"/>
-    <rect x="12" y="20" width="46" height="120" fill="#efe4c8" stroke="#2b2b2b" stroke-width="1"/>
-    <path d="M12 110 Q25 78 38 104 Q50 82 58 100 L58 140 L12 140 Z" fill="${color}" opacity=".75"/>
-    <path d="M12 128 Q28 108 44 126 Q52 116 58 124 L58 140 L12 140 Z" fill="#4f5f54" opacity=".7"/>
-    <path d="M18 60 q6 -14 12 0 q-6 6 -12 0" fill="#8a9a8c" opacity=".5"/>
-    <circle cx="48" cy="46" r="7" fill="#b8402c" opacity=".7"/>
-    <line x1="44" y1="56" x2="50" y2="80" stroke="#2b2b2b" stroke-width="1" opacity=".4"/>
-    <rect x="6" y="140" width="58" height="7" rx="3" fill="#6b4f2a"/>
-  </svg>`;
+function saveState(){localStorage.setItem('wenhua_game',JSON.stringify({coins:S.coins,collected:[...S.collected],cleared:[...S.cleared]}));}
+function addCoins(n){S.coins+=n;saveState();refreshHUD();}
+function refreshHUD(){
+  ['hubCoin','galCoin','pixCoin','gameCoin'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=S.coins;});
+  const hc=document.getElementById('hubCollect');if(hc)hc.textContent=S.collected.size;
 }
-function buildParade(){
-  const box=document.getElementById('parade');
-  const robes=['#4a5a52','#6b6353','#5a4f47','#6a5a48','#4f5a63','#63534a','#556052','#6b5d4a','#4a5650','#5f5347','#54604f','#6a6152'];
-  const poses=['scroll','fan','back','point'];let html='';
-  for(let i=0;i<12;i++){
-    html+=`<div class="unit">${scholarSVG(robes[i],poses[i%4],1.02)}</div>`;
-    if(i%2===0) html+=`<div class="unit">${paintingSVG(COLORS[i],.98)}</div>`;
-  }
-  box.innerHTML=html;
+let currentScene='splash';
+function go(name){
+  const w=document.getElementById('wipe');
+  w.classList.remove('go');void w.offsetWidth;w.classList.add('go');
+  setTimeout(()=>{
+    document.querySelectorAll('.scene').forEach(s=>s.classList.remove('active'));
+    document.getElementById('scene-'+name).classList.add('active');
+    currentScene=name;
+    if(['hub','gallery','pixel','game'].indexOf(name)>=0)refreshHUD();
+    if(name==='gallery')renderGallery(currentDynasty);
+    if(name==='game')renderLevels();
+    window.scrollTo(0,0);
+  },380);
+  setTimeout(()=>w.classList.remove('go'),900);
 }
-function buildPetals(){
-  for(let i=0;i<18;i++){
-    const p=document.createElement('div');p.className='petal';p.textContent='✿';
-    p.style.left=Math.random()*100+'vw';p.style.fontSize=(10+Math.random()*12)+'px';
-    p.style.color=Math.random()>.5?'#d98b8b':'#e0b0a0';
-    p.style.animation=`fall ${7+Math.random()*8}s linear ${Math.random()*6}s infinite`;
-    document.body.appendChild(p);
-  }
-  const st=document.createElement('style');
-  st.textContent='@keyframes fall{0%{transform:translateY(-20px) rotate(0);opacity:0}10%{opacity:.8}100%{transform:translateY(105vh) rotate(360deg);opacity:0}}';
-  document.head.appendChild(st);
-}
-
-/* ===== 关卡导航 ===== */
-const NAV_LEVELS=[
-  {n:1,name:'清明上河图',g:0},{n:2,name:'富春山居图',g:0},{n:3,name:'千里江山图',g:0},
-  {n:4,name:'溪山行旅图',g:0},{n:5,name:'墨梅图',g:0},
-  {n:6,name:'苏轼',g:1},{n:7,name:'王维',g:1},{n:8,name:'唐寅',g:1},{n:9,name:'八大山人',g:1},
-  {n:10,name:'唐·画中有诗',g:2},{n:11,name:'宋·格物致知',g:2},{n:12,name:'元明清·写意风流',g:2}
-];
-const NAV_GROUPS=['名画赏析','文人介绍','朝代脉络'];
-function buildNav(){
-  let html='';
-  NAV_GROUPS.forEach((g,gi)=>{
-    const items=NAV_LEVELS.filter(l=>l.g===gi);
-    html+=`<div class="nav-group"><div class="nav-group-title">${g}</div><div class="nav-cards">`;
-    items.forEach(l=>{
-      html+=`<div class="nav-card" onclick="goLevel(${l.n})"><div class="nc-no">第 ${String(l.n).padStart(2,'0')} 关</div><div class="nc-name">${l.name}</div></div>`;
-    });
-    html+='</div></div>';
+(function(){
+  const box=document.getElementById('stars');
+  let h='';for(let i=0;i<90;i++){
+    const x=Math.random()*100,y=Math.random()*100,s=Math.random()*2+1,d=(Math.random()*3).toFixed(1);
+    h+='<i class="star" style="left:'+x+'%;top:'+y+'%;width:'+s+'px;height:'+s+'px;animation-delay:'+d+'s"></i>';
+  }box.innerHTML=h;
+})();
+(function(){
+  const box=document.getElementById('standLine');
+  STAND_IDS.forEach((id,i)=>{
+    const p=PAINTERS.find(x=>x.hid===id);if(!p)return;
+    const d=document.createElement('div');d.className='stand';
+    d.style.animationDelay=(i*0.09)+'s,'+(i*0.4)+'s';
+    d.innerHTML='<img src="'+p.img+'" alt="'+p.name+'"><div class="nm">'+p.name+'</div>';
+    d.onclick=function(){openPainter(id);};
+    box.appendChild(d);
   });
-  document.getElementById('navGroups').innerHTML=html;
+})();
+let currentDynasty='全部';
+function renderDynastyBar(){
+  const dyns=['全部','唐','五代','北宋','南宋','元','明','清'];
+  document.getElementById('dynastyBar').innerHTML=dyns.map(d=>'<div class="chip '+(d===currentDynasty?'on':'')+'" onclick="filterDyn(\''+d+'\')">'+d+'</div>').join('');
 }
-function openNav(){document.getElementById('navOverlay').classList.add('show');}
-function closeNav(){document.getElementById('navOverlay').classList.remove('show');}
-function goLevel(n){location.href='index-full.html?level='+n;}
-
-buildParade();
-buildPetals();
-buildNav();
+function filterDyn(d){currentDynasty=d;renderDynastyBar();renderGallery(d);}
+function renderGallery(dyn){
+  const grid=document.getElementById('galleryGrid');
+  let list=PAINTERS;
+  if(dyn!=='全部')list=PAINTERS.filter(p=>p.dynasty&&(p.dynasty.indexOf(dyn)>=0||dyn.indexOf(p.dynasty)>=0));
+  grid.innerHTML=list.map(p=>'<div class="pcard" onclick="openPainter('+p.hid+')"><div class="ph"><img src="'+p.img+'" alt="'+p.name+'" loading="lazy"></div><div class="pb"><div class="pn">'+p.name+'</div><div class="pd">'+p.dynasty+'</div><div class="pc">'+p.category+'</div></div></div>').join('');
+}
+function openPainter(id){
+  const p=PAINTERS.find(x=>x.hid===id);if(!p)return;
+  if(!S.collected.has(id)){S.collected.add(id);addCoins(2);saveState();}
+  document.getElementById('pDetailHud').textContent=p.name+' · 图式';
+  document.getElementById('pDetailImg').src=p.img;
+  document.getElementById('pDetailDyn').textContent=p.dynasty;
+  document.getElementById('pDetailName').textContent=p.name;
+  document.getElementById('pDetailCat').textContent=p.category||'文人画家';
+  document.getElementById('pDetailBio').textContent=p.intro||'（生平资料整理中）';
+  go('painter');
+}
+const TECHS=[
+  {g:'〰',name:'皴',desc:'中锋长线写山石肌理，披麻、斧劈、折带诸法，见笔见骨。',steps:['中锋落笔，顺势拖出长线','循山石走向层层叠加','浓淡相间，留出飞白']},
+  {g:'•••',name:'点',desc:'卧笔点染，表现苔草烟岚，米点、点苔，醒画传神。',steps:['笔锋卧倒，轻重落点','疏密聚散，随势而生','浓墨点苔，提振精神']},
+  {g:'◍',name:'染',desc:'水墨晕染，分出层次明暗，干湿相生，气韵生动。',steps:['淡墨铺底，水分饱满','由浅入深，多次分染','交界处自然过渡']},
+  {g:'□',name:'留白',desc:'计白当黑，无画处皆成妙境，是中国画的灵魂。',steps:['经营位置，预留空白','以虚代实，藏景于无','题款钤印，补白成章']},
+  {g:'𠃊',name:'勾',desc:'以线立形，勾勒轮廓，骨法用笔，形神兼备。',steps:['意在笔先，定其大纲','中锋勾勒，线条浑厚','提按顿挫，富有节奏']},
+  {g:'❋',name:'皴擦',desc:'干笔擦扫，苍茫浑厚，与皴法相生，增山石质感。',steps:['笔含少量墨，侧锋擦扫','顺纹理轻拂','与皴染互破，层次丰富']}
+];
+(function(){
+  document.getElementById('techGrid').innerHTML=TECHS.map((t,i)=>'<div class="tech-card" onclick="showTech('+i+')"><div class="tech-glyph">'+t.g+'</div><h3>'+t.name+'</h3><p>'+t.desc+'</p></div>').join('');
+})();
+function showTech(i){
+  const t=TECHS[i];
+  document.getElementById('stepsBox').innerHTML='<h4>'+t.g+' '+t.name+' · 画法步骤</h4>'+t.steps.map((s,k)=>'<div class="step"><b>'+(['一','二','三','四'][k]||(k+1))+'</b><span>'+s+'</span></div>').join('');
+}
+const INKS=[{n:'留白',c:'#efe7d2'},{n:'清墨',c:'#ded8ca'},{n:'淡墨',c:'#b8b1a1'},{n:'重墨',c:'#857e6f'},{n:'浓墨',c:'#524d44'},{n:'焦墨',c:'#24221f'}];
+const BRUSHES=['皴','点','染','留白'];
+let curInk=0,curBrush=0;
+const N=12;
+const TARGET=(()=>{const a=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  let v=0;const ridge=3+Math.round(2*Math.sin(x*0.7)+1.5*Math.sin(x*1.9));
+  if(y>ridge)v=1;if(y>ridge+2)v=2;if(y>ridge+4)v=3;if(y>=N-2)v=4;
+  if((x*7+y*3)%13===0)v=Math.max(0,v-1);
+  a.push(v);
+}return a;})();
+(function(){
+  const board=document.getElementById('pixelBoard');
+  for(let i=0;i<N*N;i++){const d=document.createElement('div');d.className='px';d.dataset.i=i;d.onclick=function(){paintPx(i);};board.appendChild(d);}
+  document.getElementById('inkRow').innerHTML=INKS.map((k,i)=>'<div class="ink '+(i===0?'on':'')+'" style="background:'+k.c+'" title="'+k.n+'" onclick="pickInk('+i+')"></div>').join('');
+  document.getElementById('brushRow').innerHTML=BRUSHES.map((b,i)=>'<div class="brush '+(i===0?'on':'')+'" onclick="pickBrush('+i+')">'+b+'</div>').join('');
+})();
+function pickInk(i){curInk=i;document.querySelectorAll('.ink').forEach((e,k)=>e.classList.toggle('on',k===i));}
+function pickBrush(i){curBrush=i;document.querySelectorAll('.brush').forEach((e,k)=>e.classList.toggle('on',k===i));}
+function paintPx(i){const el=document.querySelector('.px[data-i="'+i+'"]');el.style.background=INKS[curInk].c;el.dataset.v=curInk;}
+function clearPixel(){document.querySelectorAll('.px').forEach(e=>{e.style.background='';delete e.dataset.v;});document.getElementById('pixPct').textContent='0%';}
+function submitPixel(){
+  let score=0;
+  document.querySelectorAll('.px').forEach(e=>{
+    const v=e.dataset.v?parseInt(e.dataset.v):0;
+    const tv=TARGET[parseInt(e.dataset.i)];
+    const mine=v===0?0:Math.min(4,v);
+    if(mine===tv)score++;
+  });
+  const pct=Math.round(score/(N*N)*100);
+  document.getElementById('pixPct').textContent=pct+'%';
+  if(pct>=60&&!S.cleared.has('pixel')){S.cleared.add('pixel');addCoins(10);}
+  else saveState();
+  alert('墨阶临摹完成度 '+pct+'%\n'+(pct>=60?'笔法精进！获得 10 雅集币 ✦':'再接再厉，试试对齐远山淡、近山浓的墨阶'));
+}
+const LEVEL_NAMES=['诗画之祖','士人画','元四家','写意风流','吴门才子','八大遗民','青绿千里','雨点溪山','墨梅清气','米氏云山','白眼向天','画坛创新'];
+function renderLevels(){
+  document.getElementById('levelGrid').innerHTML=LEVEL_NAMES.map((nm,i)=>{
+    const id=i+1,done=S.cleared.has('lv'+id);
+    return '<div class="lv-card '+(done?'done':'')+'" onclick="startQuiz('+id+')">'+(done?'<div class="lv-badge">✓</div>':'')+'<div class="lv-num">第 '+String(id).padStart(2,'0')+' 关</div><div class="lv-name">'+nm+'</div><div class="lv-tag">'+(done?'已通关 +10✦':'看图识画家')+'</div></div>';
+  }).join('');
+}
+let quizLevel=1,quizAnswer=null,quizLocked=false;
+function startQuiz(id){
+  quizLevel=id;quizLocked=false;quizAnswer=null;
+  const ids=[1,2,3,4,6,10,12,17,22,26,32,44];
+  const correctId=ids[(id-1)%ids.length];
+  const p=PAINTERS.find(x=>x.hid===correctId)||PAINTERS[0];
+  quizAnswer=p.name;
+  document.getElementById('quizHud').textContent='第 '+id+' 关 · '+LEVEL_NAMES[id-1];
+  document.getElementById('quizQ').textContent='这是哪位画家的真容？';
+  document.getElementById('quizImg').src=p.img;
+  const pool=PAINTERS.filter(x=>x.name!==p.name).sort(()=>Math.random()-.5).slice(0,3);
+  const opts=[p.name].concat(pool.map(x=>x.name)).sort(()=>Math.random()-.5);
+  document.getElementById('quizOpts').innerHTML=opts.map(o=>'<div class="opt" onclick="answer(this,\''+o+'\')">'+o+'</div>').join('');
+  document.getElementById('quizFb').textContent='';document.getElementById('quizFb').className='quiz-fb';
+  document.getElementById('quizNext').style.display='none';
+  go('quiz');
+}
+function answer(el,name){
+  if(quizLocked)return;quizLocked=true;
+  const fb=document.getElementById('quizFb');
+  if(name===quizAnswer){
+    el.classList.add('right');fb.textContent='答对了！✦ +10';fb.className='quiz-fb ok';
+    if(!S.cleared.has('lv'+quizLevel)){S.cleared.add('lv'+quizLevel);addCoins(10);}
+    else saveState();
+    document.getElementById('quizNext').style.display='inline-block';
+  }else{
+    el.classList.add('wrong');fb.textContent='不对，正确答案是 '+quizAnswer;fb.className='quiz-fb no';
+    document.querySelectorAll('.opt').forEach(o=>{if(o.textContent===quizAnswer)o.classList.add('right');});
+    document.getElementById('quizNext').style.display='inline-block';
+  }
+}
+function nextQuestion(){if(quizLevel<12)startQuiz(quizLevel+1);else go('game');}
+renderDynastyBar();
+refreshHUD();
 </script>
 </body>
 </html>
