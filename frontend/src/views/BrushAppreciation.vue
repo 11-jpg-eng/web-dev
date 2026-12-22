@@ -178,39 +178,6 @@ watch(activeLid, () => {
   centerActive()
 })
 
-/** 真迹寻笔：放大镜跟着鼠标，在名画上找笔法 */
-const lensOn = ref(false)
-const lensX = ref(50)
-const lensY = ref(50)
-const frameW = ref(140)
-const frameH = ref(100)
-const LENS_R = 32
-const LENS_SCALE = 2.4
-function onFrameMove(e) {
-  const r = e.currentTarget?.getBoundingClientRect?.()
-  if (!r) return
-  frameW.value = r.width
-  frameH.value = r.height
-  lensX.value = Math.min(96, Math.max(4, ((e.clientX - r.left) / r.width) * 100))
-  lensY.value = Math.min(96, Math.max(4, ((e.clientY - r.top) / r.height) * 100))
-  lensOn.value = true
-}
-function onFrameLeave() { lensOn.value = false }
-const lensStyle = computed(() => {
-  const w = frameW.value
-  const h = frameH.value
-  const sx = (lensX.value / 100) * w * LENS_SCALE - LENS_R
-  const sy = (lensY.value / 100) * h * LENS_SCALE - LENS_R
-  const url = relatePainting.value?.img_url
-  return {
-    left: lensX.value + '%',
-    top: lensY.value + '%',
-    backgroundImage: url ? `url("${url}")` : 'none',
-    backgroundSize: `${w * LENS_SCALE}px ${h * LENS_SCALE}px`,
-    backgroundPosition: `${-sx}px ${-sy}px`
-  }
-})
-
 const route = useRoute()
 const router = useRouter()
 function applyFocus(list) {
@@ -395,22 +362,20 @@ loadList()
                   :density="effDensity" :dots="effDots" :whitespace="effWhitespace"
                   :focus="focus" @try-stroke="triedCount = $event" />
 
-                <!-- 真迹寻笔：放大镜跟着鼠标在名画上找笔法 -->
+                <!-- 对照真迹：直接点开名画大图，对照当前笔法 -->
                 <section v-if="relatePainting || relatePainting === null && detail.relate_pid" class="real-link">
-                  <div class="real-frame" :class="{ zooming: lensOn }"
-                    @click="detail.relate_pid && (activePid = detail.relate_pid)"
-                    @mousemove="onFrameMove" @mouseenter="onFrameMove" @mouseleave="onFrameLeave">
+                  <button type="button" class="real-frame"
+                    :aria-label="relatePainting ? `打开真迹《${relatePainting.name}》对照` : '打开真迹对照'"
+                    @click="detail.relate_pid && (activePid = detail.relate_pid)">
                     <img v-if="relatePainting?.img_url" :src="relatePainting.img_url" :alt="relatePainting.name" />
                     <span v-else class="real-empty">名迹</span>
-                    <span class="seek-ring" aria-hidden="true"></span>
-                    <span v-if="relatePainting?.img_url" class="lens" :class="{ on: lensOn }" :style="lensStyle" aria-hidden="true"></span>
-                    <span class="seek-tag" aria-hidden="true">{{ lensOn ? '放大找笔中' : '寻笔中' }}</span>
-                  </div>
+                    <span class="real-badge" aria-hidden="true">真迹</span>
+                  </button>
                   <div class="real-text">
-                    <h3>去真迹里找找它</h3>
-                    <p v-if="relatePainting">在画上滑一滑放大找找，再点开《{{ relatePainting.name }}》对照「{{ profile.traits[0].title }}」。</p>
-                    <p v-else>对照这幅名作，看看这种笔法落在哪里。</p>
-                    <button v-if="detail.relate_pid" type="button" @click="activePid = detail.relate_pid">打开这幅作品 →</button>
+                    <h3>对照真迹看一看</h3>
+                    <p v-if="relatePainting">看《{{ relatePainting.name }}》里「{{ profile.traits[0].title }}」落在哪儿，点开大图慢慢对照。</p>
+                    <p v-else>打开相关名作，对照「{{ profile.traits[0].title }}」。</p>
+                    <button v-if="detail.relate_pid" type="button" @click="activePid = detail.relate_pid">打开《{{ relatePainting?.name || '真迹' }}》对照 →</button>
                   </div>
                 </section>
               </div>
@@ -1075,45 +1040,27 @@ loadList()
 .trait-text strong { font-family: var(--font-serif); font-size: 13.5px; line-height: 1.35; }
 .trait-note { font-style: normal; font-size: 11px; color: var(--color-ink-light); line-height: 1.55; }
 
-/* 真迹寻笔：放大镜 */
+/* 对照真迹：点缩略图或按钮打开名画大图 */
 .real-link {
   display: flex; align-items: center; gap: 16px; padding: 13px 16px;
   border: 1px solid #e2d7c5; border-radius: 10px; background: #faf6ef;
 }
 .real-frame {
-  position: relative; flex: none; width: 140px; height: 100px; cursor: zoom-in;
+  position: relative; flex: none; width: 152px; height: 104px; padding: 0; cursor: pointer;
   overflow: hidden; border-radius: 6px; border: 1px solid #e2d7c5; background: #f3ecdf;
+  appearance: none; transition: border-color .22s, box-shadow .22s, transform .22s;
 }
-.real-frame img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
-.real-frame:hover img { transform: scale(1.03); }
+.real-frame:hover, .real-frame:focus-visible {
+  border-color: #b98a76; transform: translateY(-2px); box-shadow: 0 5px 14px rgba(60, 50, 35, .12); outline: none;
+}
+.real-frame img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .45s ease; }
+.real-frame:hover img, .real-frame:focus-visible img { transform: scale(1.08); }
 .real-empty { display: grid; place-items: center; width: 100%; height: 100%; font-family: var(--font-serif); color: var(--color-muted); }
-.lens {
-  position: absolute; width: 64px; height: 64px; border-radius: 50%;
-  transform: translate(-50%, -50%) scale(.4); opacity: 0; pointer-events: none;
-  border: 2px solid rgba(255, 253, 248, .92);
-  box-shadow: 0 4px 14px rgba(40, 35, 30, .35), 0 0 0 1px rgba(140, 75, 62, .5);
-  background-repeat: no-repeat; z-index: 3;
-  transition: opacity .18s, transform .22s cubic-bezier(.2, 1.2, .4, 1);
+.real-badge {
+  position: absolute; left: 6px; top: 6px; font-family: var(--font-serif); font-size: 10px; color: #fff9f2;
+  background: rgba(184, 64, 44, .9); padding: 1px 5px; border-radius: 3px; pointer-events: none;
+  box-shadow: 0 1px 4px rgba(60, 30, 20, .25);
 }
-.lens.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-.seek-ring {
-  position: absolute; left: 22%; top: 24%; width: 46px; height: 46px; border-radius: 50%;
-  border: 2px dashed rgba(184, 64, 44, .85); box-shadow: 0 0 0 3px rgba(255, 253, 248, .55);
-  animation: seekMove 6s ease-in-out infinite; pointer-events: none; transition: opacity .2s;
-}
-.real-frame.zooming .seek-ring { opacity: .35; }
-@keyframes seekMove {
-  0%, 100% { transform: translate(0, 0) scale(.92); }
-  25% { transform: translate(38px, 14px) scale(1.15); }
-  55% { transform: translate(16px, 34px) scale(.85); }
-  80% { transform: translate(52px, 26px) scale(1.05); }
-}
-.seek-tag {
-  position: absolute; right: 5px; top: 5px; font-size: 10px; color: #fff;
-  background: rgba(140, 75, 62, .85); padding: 2px 6px; border-radius: 3px; pointer-events: none;
-  animation: tagBlink 2.4s ease-in-out infinite;
-}
-@keyframes tagBlink { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 .real-text h3 { font-family: var(--font-serif); font-size: 15px; color: var(--color-accent); margin: 0 0 6px; }
 .real-text p { margin: 0 0 8px; font-size: 12.5px; color: var(--color-ink-light); line-height: 1.6; }
 .real-text button {
@@ -1161,7 +1108,7 @@ loadList()
 }
 @media (prefers-reduced-motion: reduce) {
   .petal-wrap, .petal, .float-ink, .wave-line, .water-drop, .drop-ring, .boat, .boat-bob, .boat-wake,
-  .cloud, .bird, .wing-flap, .ink-dust, .mt-1, .mt-2, .seek-ring,
+  .cloud, .bird, .wing-flap, .ink-dust, .mt-1, .mt-2,
   .ripple, .ink-drop, .sway-boat, .tc-live, .story-ico,
   .title-ch, .title-stroke-path, .hero-card, .hero-char, .analogy-bar, .analogy,
   .action-chip, .hero-seal, .hero-seal-wrap, .dice, .draw-line, .pop-dot, .chop-sweep {
