@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch, computed, onUnmounted } from 'vue'
+import { ref, watch, computed, onMounted, onUnmounted } from 'vue'
 import LoadingMask from './LoadingMask.vue'
 import EmptyTip from './EmptyTip.vue'
 import { getPainting } from '@/api/business'
@@ -13,6 +13,12 @@ const props = defineProps({
 const emit = defineEmits(['close'])
 
 const expanded = ref(false)
+const animate = ref(true)
+const loaded = ref(false)
+const reduceMotion = ref(false)
+const px = ref(0)
+const py = ref(0)
+
 const { data, showLoading, empty, error, run } = useRequestState(() =>
   withCache(`painting:${props.pid}`, () => getPainting(props.pid))
 )
@@ -52,10 +58,29 @@ function lockBody(locked) {
   document.body.style.overflow = locked ? 'hidden' : ''
 }
 
+function onFrameMove(e) {
+  if (!animate.value || reduceMotion.value) return
+  const r = e.currentTarget.getBoundingClientRect()
+  px.value = ((e.clientX - r.left) / r.width - 0.5) * -12
+  py.value = ((e.clientY - r.top) / r.height - 0.5) * -12
+}
+
+function onFrameLeave() {
+  px.value = 0
+  py.value = 0
+}
+
+onMounted(() => {
+  reduceMotion.value = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false
+})
+
 watch(
   () => [props.visible, props.pid],
   ([visible, pid]) => {
     expanded.value = false
+    loaded.value = false
+    px.value = 0
+    py.value = 0
     if (visible && pid) {
       run()
       window.addEventListener('keydown', onKeydown)
@@ -93,9 +118,34 @@ onUnmounted(() => {
             />
             <EmptyTip v-else-if="empty" message="暂无该作品信息" />
             <div v-else-if="data" class="content">
-              <div class="frame">
-                <img v-if="data.img_url" v-lazy="data.img_url" :alt="data.name" class="hero" />
-                <span v-else class="no-image">图片暂缺</span>
+              <div
+                class="frame"
+                :class="{ 'is-moving': animate && !reduceMotion && loaded }"
+                :style="{ '--px': px + 'px', '--py': py + 'px' }"
+                @mousemove="onFrameMove"
+                @mouseleave="onFrameLeave"
+              >
+                <button
+                  type="button"
+                  class="motion-toggle"
+                  :aria-pressed="animate"
+                  @click="animate = !animate"
+                >{{ animate ? '❚❚ 静态观赏' : '▶ 动态观赏' }}</button>
+                <div :key="data.pid" class="canvas" :class="{ unroll: loaded }">
+                  <div class="parallax">
+                    <img
+                      v-if="data.img_url"
+                      :src="data.img_url"
+                      :alt="data.name"
+                      class="hero"
+                      @load="loaded = true"
+                      @error="loaded = true"
+                    />
+                    <span v-else class="no-image">图片暂缺</span>
+                    <div class="mist mist-a"></div>
+                    <div class="mist mist-b"></div>
+                  </div>
+                </div>
               </div>
 
               <div class="info">
@@ -185,6 +235,27 @@ onUnmounted(() => {
   box-shadow: var(--shadow-card);
   background: #eee9df;
   min-height: 320px;
+  overflow: hidden;
+}
+
+.canvas {
+  position: relative;
+  overflow: hidden;
+}
+
+.canvas.unroll {
+  animation: unroll 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes unroll {
+  from { clip-path: inset(0 50% 0 50%); opacity: 0.35; }
+  to { clip-path: inset(0 0 0 0); opacity: 1; }
+}
+
+.parallax {
+  position: relative;
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0);
+  transition: transform 0.5s ease-out;
 }
 
 .hero {
@@ -192,6 +263,82 @@ onUnmounted(() => {
   height: auto;
   max-height: 70vh;
   object-fit: contain;
+  display: block;
+}
+
+.frame.is-moving .hero {
+  animation: breathe 18s ease-in-out infinite;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1.015) translate(0, 0); }
+  50% { transform: scale(1.065) translate(-1.2%, -0.8%); }
+}
+
+.mist {
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+.frame.is-moving .mist { opacity: 1; }
+
+.mist-a {
+  background:
+    radial-gradient(ellipse 55% 35% at 30% 40%, rgba(255, 250, 238, 0.55), transparent 70%),
+    radial-gradient(ellipse 45% 30% at 75% 65%, rgba(255, 250, 238, 0.4), transparent 70%);
+  mix-blend-mode: screen;
+  animation: driftA 24s ease-in-out infinite alternate;
+}
+
+.mist-b {
+  background: radial-gradient(ellipse 40% 30% at 60% 25%, rgba(80, 70, 55, 0.12), transparent 72%);
+  mix-blend-mode: multiply;
+  animation: driftB 30s ease-in-out infinite alternate;
+}
+
+@keyframes driftA {
+  0% { transform: translate3d(-6%, -2%, 0) scale(1); }
+  100% { transform: translate3d(7%, 4%, 0) scale(1.08); }
+}
+
+@keyframes driftB {
+  0% { transform: translate3d(5%, 3%, 0); }
+  100% { transform: translate3d(-6%, -4%, 0); }
+}
+
+.motion-toggle {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 3;
+  border: 1px solid rgba(140, 75, 62, 0.35);
+  background: rgba(250, 246, 238, 0.9);
+  color: var(--color-accent);
+  font-family: var(--font-serif);
+  font-size: 12px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.motion-toggle:hover {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas.unroll,
+  .frame.is-moving .hero,
+  .mist-a,
+  .mist-b { animation: none; }
+  .parallax { transition: none; }
 }
 
 .no-image {

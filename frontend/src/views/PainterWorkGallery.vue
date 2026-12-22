@@ -7,6 +7,7 @@ import PaintingInfo from '@/components/PaintingInfo.vue'
 import GalleryQuiz from '@/components/GalleryQuiz.vue'
 import { getPainterList, getPaintingList } from '@/api/business'
 import { withCache } from '@/utils/cache'
+import { anecdoteOf } from '@/data/painterAnecdotes'
 
 /**
  * 画家与作品合并赏析页
@@ -64,7 +65,8 @@ const groups = computed(() => {
     .map((p) => {
       const works = worksByPainter.value.get(String(p.hid)) || []
       if (!kw) return { painter: p, works }
-      const hitPainter = [p.name, p.dynasty, p.category, p.keywords, p.intro]
+      const anecdote = anecdoteOf(p.hid)
+      const hitPainter = [p.name, p.dynasty, p.category, p.keywords, p.intro, anecdote?.tag, anecdote?.text]
         .some((v) => String(v || '').toLowerCase().includes(kw))
       const hitWorks = works.filter((w) =>
         [w.name, w.theme, w.keywords].some((v) => String(v || '').toLowerCase().includes(kw))
@@ -86,7 +88,7 @@ function openBio(hid) {
     <header class="g-head">
       <div>
         <h1 class="page-title">画家与作品</h1>
-        <p class="page-subtitle">画家肖像与传世名作同屏对照，看完还能来一场趣味问答</p>
+        <p class="page-subtitle">画家肖像与传世名作同屏对照，每人附一则画史趣事，看完还能来一场趣味问答</p>
       </div>
       <button type="button" class="quiz-entry" @click="showQuiz = true">
         <span class="quiz-icon">✦</span>
@@ -132,6 +134,11 @@ function openBio(hid) {
               <p class="category">{{ g.painter.category || '' }}</p>
               <p class="p-intro">{{ g.painter.intro || '' }}</p>
             </div>
+          </div>
+
+          <div v-if="anecdoteOf(g.painter.hid)" class="anecdote">
+            <span class="an-tag">✦ {{ anecdoteOf(g.painter.hid).tag }}</span>
+            <p class="an-text">{{ anecdoteOf(g.painter.hid).text }}</p>
           </div>
 
           <div class="works">
@@ -312,6 +319,31 @@ function openBio(hid) {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.anecdote {
+  margin: 0 16px 12px;
+  padding: 9px 12px 10px;
+  background: linear-gradient(90deg, #f7efe2 0%, #fbf7ef 100%);
+  border-left: 3px solid var(--color-accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.an-tag {
+  display: inline-block;
+  font-family: var(--font-serif);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-accent);
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+
+.an-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--color-ink-light);
 }
 
 .works { border-top: 1px solid var(--color-line); padding: 12px 16px 16px; }
