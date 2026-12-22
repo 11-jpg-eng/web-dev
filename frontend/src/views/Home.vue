@@ -430,71 +430,11 @@ function onHeroMove(e) {
       </div>
     </section>
 
-    <div class="container body-container">
-      <!-- ===== 游戏式选关面板：六个入口，各出现一次 ===== -->
-      <section id="paths" class="section reveal" v-if="hubStage === 'hub'">
-        <header class="section-head">
-          <span class="section-index">01</span>
-          <h2>选择板块</h2>
-          <span class="path-line"></span>
-          <span class="section-note">已解锁 {{ visited.length }} / 6 关</span>
-        </header>
-
-        <div v-for="r in routes" :key="r.name" class="route-group">
-          <div class="route-head">
-            <span class="route-dot"></span>
-            <h3>{{ r.name }}</h3>
-            <span class="route-en">{{ r.en }}</span>
-            <span class="route-progress">{{ visitedIn(r.items) }} / {{ r.items.length }}</span>
-          </div>
-          <div class="stage-grid">
-            <router-link v-for="m in r.items" :key="m.to" :to="m.to" class="stage-card" @click="markVisited(m.to)">
-              <div class="stage-visual">
-                <img :src="m.art" :alt="m.artName" loading="lazy" />
-                <span class="stage-veil"></span>
-                <span class="stage-no">{{ m.no }}</span>
-                <span class="stage-tag">{{ m.tag }}</span>
-                <span class="stage-art-name">{{ m.artName }}</span>
-                <span v-if="visited.includes(m.to)" class="stage-stamp">已打卡</span>
-                <span class="stage-icon" aria-hidden="true">
-                  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path :d="m.icon" /></svg>
-                </span>
-              </div>
-              <div class="stage-info">
-                <h4>{{ m.title }}</h4>
-                <p>{{ m.desc }}</p>
-                <span class="stage-go">进入 <i>→</i></span>
-              </div>
-            </router-link>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===== 名迹一览：纯观赏，不设重复入口 ===== -->
-      <section class="section reveal" v-if="featured.length">
-        <header class="section-head">
-          <span class="section-index">02</span>
-          <h2>名迹一览</h2>
-          <span class="path-line"></span>
-          <span class="gallery-count">第 {{ galleryPage + 1 }} 组 · 共 {{ allPaintings.length }} 幅</span>
-          <button type="button" class="gallery-more" @click="nextGallery">换一批 ↻</button>
-        </header>
-        <div class="gallery-strip">
-          <figure v-for="p in featured" :key="p.pid + '-' + galleryPage" class="gallery-item">
-            <img v-if="p.img_url" :src="p.img_url" :alt="p.name" />
-            <figcaption>
-              <strong>{{ p.name }}</strong>
-              <span>{{ p.theme || '山水' }}</span>
-            </figcaption>
-          </figure>
-        </div>
-      </section>
-    </div>
   </div>
 </template>
 
 <style scoped>
-.home { padding-bottom: 64px; }
+.home { padding-bottom: 0; }
 .container {
   max-width: var(--page-max);
   margin: 0 auto;
@@ -1163,9 +1103,9 @@ function onHeroMove(e) {
 /* ===== 游戏化开场 ===== */
 .game-hero {
   position: relative;
-  margin: 0 0 48px;
+  margin: 0;
   padding: 0 0 30px;
-  min-height: 720px;
+  min-height: 100vh;
   background: radial-gradient(ellipse 120% 80% at 50% 12%, #1c2b4a 0%, #101a30 45%, #080d1c 100%);
   border-bottom: 1px solid rgba(255, 209, 102, .25);
   overflow: hidden;
@@ -1258,8 +1198,8 @@ function onHeroMove(e) {
 /* ===== 游戏大厅 Hub ===== */
 .game-hint { margin-top: 16px; font-size: 13px; color: #8fa9cc; letter-spacing: 2px; }
 .hub-hall {
-  position: relative; margin: 0 0 48px; padding: 0 0 44px;
-  min-height: 760px; overflow: hidden; color: #e8eef8;
+  position: relative; margin: 0; padding: 0 0 44px;
+  min-height: 100vh; overflow: hidden; color: #e8eef8;
   background: radial-gradient(ellipse 120% 80% at 50% 8%, #1a2b4d 0%, #0f1b33 45%, #070c19 100%);
   border-bottom: 1px solid rgba(255, 209, 102, .25);
 }
