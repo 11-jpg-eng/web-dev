@@ -73,14 +73,9 @@ const route = useRoute()
   flex: 1;
 }
 
-/* 首页：导航与页脚适配宣纸色，和全宽卷首连成一体（仅首页生效） */
+/* 首页：游戏式主界面，隐藏顶部栏（选项与首页入口重复）；页脚适配宣纸色 */
 .is-home .site-header {
-  background: #f6f1e8;
-}
-.is-home .nav a.router-link-exact-active {
-  color: #a13a28;
-  border-bottom: 2px solid #a13a28;
-  padding-bottom: 2px;
+  display: none;
 }
 .is-home :deep(.copy-footer) {
   background: #f6f1e8;

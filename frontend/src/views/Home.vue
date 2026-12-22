@@ -21,38 +21,71 @@ function observeReveals() {
   }
   document.querySelectorAll('.reveal:not(.revealed)').forEach((el) => revealObserver.observe(el))
 }
+const VISIT_KEY = 'ink-home-visited-v1'
+const visited = ref([])
 onMounted(() => {
   run()
   observeReveals()
+  try {
+    const saved = JSON.parse(localStorage.getItem(VISIT_KEY) || '[]')
+    if (Array.isArray(saved)) visited.value = saved
+  } catch (_) {}
 })
 onBeforeUnmount(() => { if (revealObserver) revealObserver.disconnect() })
 
-const featured = computed(() => {
+function markVisited(to) {
+  if (visited.value.includes(to)) return
+  visited.value.push(to)
+  try { localStorage.setItem(VISIT_KEY, JSON.stringify(visited.value)) } catch (_) {}
+}
+function visitedIn(items) {
+  return items.filter(m => visited.value.includes(m.to)).length
+}
+
+const allPaintings = computed(() => {
   const d = data.value
-  const list = Array.isArray(d) ? d : Array.isArray(d?.list) ? d.list : []
-  return list.slice(0, 4)
+  return Array.isArray(d) ? d : Array.isArray(d?.list) ? d.list : Array.isArray(d?.data) ? d.data : []
 })
+const galleryPage = ref(0)
+const featured = computed(() => {
+  const list = allPaintings.value
+  if (!list.length) return []
+  const start = (galleryPage.value * 4) % list.length
+  return Array.from({ length: Math.min(4, list.length) }, (_, i) => list[(start + i) % list.length])
+})
+function nextGallery() { galleryPage.value++ }
 watch(featured, () => nextTick(observeReveals))
 
-/* ===== 模块：两大主推 + 四个常规 ===== */
-const modules = [
-  { to: '/painters', no: '壹', title: '文人群体', desc: '观其生平，察其思想，识一代文人风骨。', mark: '人',
-    icon: 'M16 6a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z M8 28c0-5 3.6-8 8-8s8 3 8 8' },
-  { to: '/paintings', no: '贰', title: '传世作品', desc: '以画框观名迹，细读构图、题跋与评析。', mark: '画',
-    icon: 'M4 6h24v20H4z M7 22l6-7 4 4 4-6 4 5' },
-  { to: '/brush', no: '叁', title: '笔墨图式', desc: '析线条疏密、点簇聚散与留白之境。', mark: '墨',
-    icon: 'M16 4c-4 6-7 10-7 14a7 7 0 0 0 14 0c0-4-3-8-7-14Z' },
-  { to: '/learn', no: '肆', title: '跟着学画', desc: '选一幅名迹，分步看它画成，再亲手试笔。', mark: '学',
-    icon: 'M5 7h9a3 3 0 0 1 3 3v16a3 3 0 0 0-3-3H5z M27 7h-9a3 3 0 0 0-3 3v16a3 3 0 0 1 3-3h9z',
-    tag: '分步学画 · 亲手试笔' },
-  { to: '/pixel-lab', no: '伍', title: '拼豆工坊', desc: '以墨为珠、以皴点染为笔，拼临一幅名画。', mark: '拼',
-    icon: 'M5 5h8v8H5z M19 5h8v8h-8z M5 19h8v8H5z M19 19h8v8h-8z' },
-  { to: '/levels', no: '陆', title: '图式闯关', desc: '以笔墨图式为笔，逐格临摹名迹，闯关习得画法。', mark: '关',
-    icon: 'M9 4h14v24H9z M13 10h6 M13 16h6 M13 22h4',
-    tag: '描红跟画 · 实时纠错' }
+/* ===== 游戏式关卡：每个入口只出现一次，分赏析 / 动手两条路线 ===== */
+const routes = [
+  {
+    name: '赏析路线',
+    en: 'APPRECIATE',
+    items: [
+      { to: '/painters', no: '01', title: '文人群体', desc: '认识画家与他们的故事', tag: '人物',
+        icon: 'M16 6a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z M8 28c0-5 3.6-8 8-8s8 3 8 8' },
+      { to: '/paintings', no: '02', title: '传世作品', desc: '细看名迹的构图与细节', tag: '名画',
+        icon: 'M4 6h24v20H4z M7 22l6-7 4 4 4-6 4 5' },
+      { to: '/brush', no: '03', title: '笔墨图式', desc: '读懂线条、皴法与留白', tag: '图式',
+        icon: 'M16 4c-4 6-7 10-7 14a7 7 0 0 0 14 0c0-4-3-8-7-14Z' }
+    ]
+  },
+  {
+    name: '动手路线',
+    en: 'CREATE',
+    items: [
+      { to: '/learn', no: '04', title: '跟着学画', desc: '分步演示，再亲手试笔', tag: '分步学画',
+        icon: 'M5 7h9a3 3 0 0 1 3 3v16a3 3 0 0 0-3-3H5z M27 7h-9a3 3 0 0 0-3 3v16a3 3 0 0 1 3-3h9z' },
+      { to: '/pixel-lab', no: '05', title: '拼豆工坊', desc: '用墨色拼珠临一幅名画', tag: '拼画',
+        icon: 'M5 5h8v8H5z M19 5h8v8h-8z M5 19h8v8H5z M19 19h8v8h-8z' },
+      { to: '/levels', no: '06', title: '图式闯关', desc: '描红跟画，实时纠错', tag: '描红闯关',
+        icon: 'M9 4h14v24H9z M13 10h6 M13 16h6 M13 22h4' }
+    ]
+  }
 ]
-const majorPaths = [modules[3], modules[5]]
-const minorPaths = [modules[0], modules[1], modules[2], modules[4]]
+function enterGame() {
+  document.getElementById('paths')?.scrollIntoView({ behavior: 'smooth' })
+}
 
 /* ===== 水墨动态元素 ===== */
 const titleChars = '一纸山水　千年文心'.split('')
@@ -201,89 +234,63 @@ function onHeroMove(e) {
             在留白与皴擦之间，读懂中国文人画的气韵与精神。
           </p>
           <div class="actions">
-            <router-link to="/painters" class="btn primary">开始赏析</router-link>
-            <router-link to="/paintings" class="btn ghost">浏览名迹</router-link>
+            <button type="button" class="btn primary" @click="enterGame">进入画卷 <i>→</i></button>
           </div>
         </div>
         <div class="seal" aria-hidden="true">文<br />心</div>
       </div>
-
-      <!-- 卷首底部快捷导览条 -->
-      <div class="hero-dock">
-        <div class="container dock-inner">
-          <a href="#featured" class="dock-link"><span class="dock-no">01</span>精选名迹<i>→</i></a>
-          <a href="#paths" class="dock-link"><span class="dock-no">02</span>探索板块<i>→</i></a>
-          <router-link to="/levels" class="dock-link"><span class="dock-no">03</span>直接闯关<i>→</i></router-link>
-        </div>
-      </div>
     </section>
 
     <div class="container body-container">
-      <!-- ===== 焦点展区：大图 + 侧列 ===== -->
-      <section id="featured" class="section reveal" v-if="featured.length">
+      <!-- ===== 游戏式选关面板：六个入口，各出现一次 ===== -->
+      <section id="paths" class="section reveal">
         <header class="section-head">
           <span class="section-index">01</span>
-          <h2>精选名迹</h2>
+          <h2>选择板块</h2>
           <span class="path-line"></span>
-          <router-link to="/paintings" class="section-more">查看全部 →</router-link>
+          <span class="section-note">已解锁 {{ visited.length }} / 6 关</span>
         </header>
-        <div class="spotlight">
-          <router-link to="/paintings" class="spotlight-main">
-            <img v-if="featured[0].img_url" :src="featured[0].img_url" :alt="featured[0].name" />
-            <div class="spotlight-shade"></div>
-            <div class="spotlight-caption">
-              <span class="spotlight-theme">{{ featured[0].theme || '山水' }}</span>
-              <h3>{{ featured[0].name }}</h3>
-              <p v-if="featured[0].keywords">{{ featured[0].keywords.split(',').slice(0, 3).join(' · ') }}</p>
-            </div>
-          </router-link>
-          <div class="spotlight-list">
-            <router-link v-for="p in featured.slice(1)" :key="p.pid" to="/paintings" class="spotlight-item">
-              <img v-if="p.img_url" :src="p.img_url" :alt="p.name" />
-              <div class="spotlight-item-text">
-                <h4>{{ p.name }}</h4>
-                <p>{{ p.theme || '山水' }}</p>
-              </div>
-              <span class="spotlight-arrow">→</span>
+
+        <div v-for="r in routes" :key="r.name" class="route-group">
+          <div class="route-head">
+            <span class="route-dot"></span>
+            <h3>{{ r.name }}</h3>
+            <span class="route-en">{{ r.en }}</span>
+            <span class="route-progress">{{ visitedIn(r.items) }} / {{ r.items.length }}</span>
+          </div>
+          <div class="stage-grid">
+            <router-link v-for="m in r.items" :key="m.to" :to="m.to" class="stage-card" @click="markVisited(m.to)">
+              <span class="stage-no">{{ m.no }}</span>
+              <span class="stage-tag">{{ m.tag }}</span>
+              <span v-if="visited.includes(m.to)" class="stage-stamp">已打卡</span>
+              <span class="stage-icon" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path :d="m.icon" /></svg>
+              </span>
+              <h4>{{ m.title }}</h4>
+              <p>{{ m.desc }}</p>
+              <span class="stage-go">进入 <i>→</i></span>
             </router-link>
           </div>
         </div>
       </section>
 
-      <!-- ===== 板块入口：两大主推 + 四小卡 ===== -->
-      <section id="paths" class="section reveal">
+      <!-- ===== 名迹一览：纯观赏，不设重复入口 ===== -->
+      <section class="section reveal" v-if="featured.length">
         <header class="section-head">
           <span class="section-index">02</span>
-          <h2>探索板块</h2>
+          <h2>名迹一览</h2>
           <span class="path-line"></span>
+          <span class="gallery-count">第 {{ galleryPage + 1 }} 组 · 共 {{ allPaintings.length }} 幅</span>
+          <button type="button" class="gallery-more" @click="nextGallery">换一批 ↻</button>
         </header>
-        <div class="path-grid">
-          <router-link v-for="m in majorPaths" :key="m.to" :to="m.to" class="path-card major">
-            <div class="major-top">
-              <span class="major-no">{{ m.no }}</span>
-              <span class="major-icon" aria-hidden="true">
-                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path :d="m.icon" /></svg>
-              </span>
-            </div>
-            <div class="major-body">
-              <h3>{{ m.title }}</h3>
-              <p>{{ m.desc }}</p>
-            </div>
-            <div class="major-foot">
-              <span>{{ m.tag }}</span>
-              <i>进入 →</i>
-            </div>
-          </router-link>
-
-          <router-link v-for="m in minorPaths" :key="m.to" :to="m.to" class="path-card minor">
-            <span class="minor-no">{{ m.no }}</span>
-            <span class="minor-icon" aria-hidden="true">
-              <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path :d="m.icon" /></svg>
-            </span>
-            <h3>{{ m.title }}</h3>
-            <p>{{ m.desc }}</p>
-            <span class="minor-more">进入 →</span>
-          </router-link>
+        <div class="gallery-strip">
+          <figure v-for="p in featured" :key="p.pid + '-' + galleryPage" class="gallery-item">
+            <img v-if="p.img_url" :src="p.img_url" :alt="p.name" />
+            <figcaption>
+              <strong>{{ p.name }}</strong>
+              <span>{{ p.theme || '山水' }}</span>
+            </figcaption>
+          </figure>
         </div>
       </section>
     </div>
@@ -589,8 +596,15 @@ function onHeroMove(e) {
   text-decoration: none;
   transition: all 0.2s;
 }
-.btn.primary { background: var(--color-accent); color: #fff; box-shadow: 0 4px 14px rgba(140, 75, 62, .22); }
+.btn.primary {
+  background: var(--color-accent); color: #fff; border: 0;
+  font-family: inherit; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(140, 75, 62, .22);
+}
 .btn.primary:hover { background: #753a2f; transform: translateY(-2px); }
+.btn.primary:active { transform: scale(.97); }
+.btn.primary i { font-style: normal; display: inline-block; margin-left: 6px; transition: transform .2s; }
+.btn.primary:hover i { transform: translateX(4px); }
 .btn.ghost { border: 1px solid var(--color-line); color: var(--color-ink); background: rgba(255,255,255,.55); }
 .btn.ghost:hover { border-color: var(--color-accent); color: var(--color-accent); transform: translateY(-2px); }
 
@@ -625,50 +639,8 @@ function onHeroMove(e) {
   to { transform: rotate(-4deg) translateY(-6px); }
 }
 
-/* 卷首底部导览条 */
-.hero-dock {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 8px;
-  z-index: 3;
-  background: rgba(250, 247, 240, .82);
-  backdrop-filter: blur(8px);
-  border-top: 1px solid rgba(140, 75, 62, .16);
-}
-.dock-inner {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-}
-.dock-link {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 20px;
-  color: var(--color-ink);
-  font-size: 14px;
-  text-decoration: none;
-  border-right: 1px solid var(--color-line);
-  transition: background .2s, color .2s;
-}
-.dock-link:first-child { padding-left: 0; }
-.dock-link:last-child { border-right: 0; }
-.dock-link:hover { background: rgba(140, 75, 62, .06); color: var(--color-accent); }
-.dock-no {
-  font-family: var(--font-serif);
-  font-size: 12px;
-  color: var(--color-accent);
-}
-.dock-link i {
-  margin-left: auto;
-  font-style: normal;
-  color: var(--color-accent);
-  transition: transform .2s;
-}
-.dock-link:hover i { transform: translateX(4px); }
-
 /* ===== 主体 ===== */
-.section { margin-bottom: 54px; scroll-margin-top: 90px; }
+.section { margin-bottom: 54px; scroll-margin-top: 40px; }
 .section:last-child { margin-bottom: 0; }
 .reveal {
   opacity: 0;
@@ -681,7 +653,7 @@ function onHeroMove(e) {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-bottom: 22px;
+  margin-bottom: 26px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--color-line);
 }
@@ -698,295 +670,216 @@ function onHeroMove(e) {
   font-weight: 600;
   white-space: nowrap;
 }
-.path-line {
-  flex: 1;
-  height: 1px;
-  background: var(--color-line);
-}
-.section-more {
-  color: var(--color-accent);
-  font-size: 13px;
-  text-decoration: none;
-  white-space: nowrap;
-}
+.path-line { flex: 1; height: 1px; background: var(--color-line); }
+.section-note { color: var(--color-muted); font-size: 13px; white-space: nowrap; }
 
-/* 焦点展区 */
-.spotlight {
-  display: grid;
-  grid-template-columns: 1.55fr 1fr;
-  gap: 18px;
-  min-height: 400px;
-}
-.spotlight-main {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  background: var(--color-paper);
-  text-decoration: none;
-  color: inherit;
-}
-.spotlight-main img {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  inset: 0;
-  object-fit: cover;
-  transition: transform .7s ease;
-}
-.spotlight-main:hover img { transform: scale(1.05); }
-.spotlight-shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 45%, rgba(24, 26, 28, .72) 100%);
-}
-.spotlight-caption {
-  position: absolute;
-  left: 28px;
-  right: 28px;
-  bottom: 24px;
-  color: #fff;
-}
-.spotlight-theme {
-  display: inline-block;
-  padding: 3px 10px;
-  border: 1px solid rgba(255,255,255,.45);
-  border-radius: 3px;
-  font-size: 11px;
-  letter-spacing: 2px;
-  margin-bottom: 10px;
-}
-.spotlight-caption h3 {
-  margin: 0 0 8px;
-  font-family: var(--font-serif);
-  font-size: 30px;
-  font-weight: 600;
-  letter-spacing: 2px;
-}
-.spotlight-caption p {
-  margin: 0;
-  font-size: 12px;
-  opacity: .82;
-}
-.spotlight-list {
-  display: grid;
-  grid-template-rows: repeat(3, 1fr);
-  gap: 14px;
-}
-.spotlight-item {
+/* ===== 游戏选关面板 ===== */
+.route-group { margin-bottom: 34px; }
+.route-group:last-child { margin-bottom: 0; }
+.route-head {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 10px;
-  background: var(--color-card);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  text-decoration: none;
-  color: inherit;
-  transition: transform .2s, border-color .2s, box-shadow .2s;
-  overflow: hidden;
+  gap: 10px;
+  margin-bottom: 14px;
 }
-.spotlight-item:hover {
-  transform: translateX(3px);
-  border-color: var(--color-accent);
-  box-shadow: var(--shadow-card);
+.route-dot {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 4px rgba(140, 75, 62, .12);
 }
-.spotlight-item img {
-  width: 96px;
-  height: 100%;
-  min-height: 104px;
-  object-fit: cover;
-  border-radius: 4px;
-  flex: 0 0 auto;
-}
-.spotlight-item-text { min-width: 0; }
-.spotlight-item-text h4 {
-  margin: 0 0 6px;
+.route-head h3 {
+  margin: 0;
   font-family: var(--font-serif);
   font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+.route-en {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--color-muted);
+}
+.route-progress {
+  margin-left: auto;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  color: var(--color-accent);
+  background: #f4eee3;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+.stage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.stage-card {
+  position: relative;
+  display: block;
+  padding: 22px 24px 18px;
+  background: #fffdf8;
+  border: 1px solid #e2d7c5;
+  border-radius: 10px;
+  box-shadow: 0 3px 0 rgba(140, 75, 62, .08), 0 8px 22px rgba(60, 50, 35, .04);
+  text-decoration: none;
+  color: inherit;
+  overflow: hidden;
+  transition: transform .22s, box-shadow .22s, border-color .22s;
+  animation: cardIn .5s ease both;
+}
+.stage-grid .stage-card:nth-child(2) { animation-delay: .08s; }
+.stage-grid .stage-card:nth-child(3) { animation-delay: .16s; }
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.stage-card:hover { animation: none; }
+.stage-card::before {
+  content: '';
+  position: absolute;
+  right: -42px; bottom: -42px;
+  width: 150px; height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(140, 75, 62, .1) 0%, transparent 70%);
+  opacity: 0;
+  transition: opacity .3s, transform .3s;
+}
+.stage-card:hover {
+  transform: translateY(-5px);
+  border-color: #b98a76;
+  box-shadow: 0 6px 0 rgba(140, 75, 62, .12), 0 14px 30px rgba(60, 50, 35, .1);
+}
+.stage-card:hover::before { opacity: 1; transform: scale(1.3); }
+.stage-no {
+  display: inline-block;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-accent);
+  letter-spacing: 1px;
+  padding: 2px 9px;
+  border: 1px solid rgba(140, 75, 62, .35);
+  border-radius: 4px;
+}
+.stage-tag {
+  float: right;
+  font-size: 11px;
+  color: var(--color-muted);
+  background: #f4eee3;
+  padding: 3px 9px;
+  border-radius: 4px;
+}
+.stage-stamp {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  font-family: var(--font-serif);
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: #b8402c;
+  border: 1.5px solid #b8402c;
+  border-radius: 3px;
+  padding: 2px 6px;
+  transform: rotate(-9deg);
+  opacity: .85;
+  animation: stampPop .35s cubic-bezier(.2,1.5,.4,1) both;
+}
+@keyframes stampPop {
+  from { opacity: 0; transform: scale(1.7) rotate(-18deg); }
+  to { opacity: .85; transform: scale(1) rotate(-9deg); }
+}
+.stage-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px; height: 48px;
+  margin: 18px 0 12px;
+  border-radius: 50%;
+  background: #f6f1e8;
+  color: #8c4b3e;
+  transition: background .22s, transform .22s;
+}
+.stage-icon svg { width: 26px; height: 26px; }
+.stage-card:hover .stage-icon { background: #ecdfd2; transform: rotate(-6deg) scale(1.06); }
+.stage-card h4 {
+  margin: 0 0 6px;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
+}
+.stage-card p {
+  margin: 0 0 24px;
+  color: var(--color-ink-light);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.stage-go {
+  position: absolute;
+  left: 24px; bottom: 18px;
+  font-size: 13px;
+  color: var(--color-accent);
+}
+.stage-go i { font-style: normal; display: inline-block; transition: transform .2s; }
+.stage-card:hover .stage-go i { transform: translateX(5px); }
+
+/* ===== 名迹一览：纯观赏 ===== */
+.gallery-count { font-size: 12px; color: var(--color-muted); white-space: nowrap; }
+.gallery-more {
+  font-size: 13px;
+  color: var(--color-accent);
+  background: #f4eee3;
+  border: 1px solid rgba(140, 75, 62, .28);
+  border-radius: 6px;
+  padding: 6px 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .2s, transform .2s;
+}
+.gallery-more:hover { background: #ecdfd2; transform: translateY(-1px); }
+.gallery-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.gallery-item {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: #fffdf8;
+  animation: fadeUp .5s ease both;
+}
+.gallery-item img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transition: transform .5s ease;
+}
+.gallery-item:hover img { transform: scale(1.04); }
+.gallery-item figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 13px;
+}
+.gallery-item strong {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.spotlight-item-text p {
-  margin: 0;
-  color: var(--color-muted);
-  font-size: 12px;
-}
-.spotlight-arrow {
-  margin-left: auto;
-  padding-right: 6px;
-  color: var(--color-accent);
-  font-size: 16px;
-}
-
-/* 非对称板块卡 */
-.path-grid {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 16px;
-}
-.path-card {
-  text-decoration: none;
-  color: inherit;
-  display: block;
-  overflow: hidden;
-  transition: transform .25s, box-shadow .25s, border-color .25s;
-}
-.path-card.major {
-  grid-column: span 6;
-  min-height: 220px;
-  padding: 26px 30px 22px;
-  background: linear-gradient(135deg, #2c333b 0%, #1f252b 100%);
-  border: 1px solid #2c333b;
-  border-radius: var(--radius-md);
-  color: #f5f1e8;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  position: relative;
-}
-.path-card.major::after {
-  content: '';
-  position: absolute;
-  right: -40px;
-  bottom: -60px;
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(184, 64, 44, .18) 0%, transparent 70%);
-  transition: transform .5s ease;
-}
-.path-card.major:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 14px 32px rgba(31, 37, 43, .24);
-}
-.path-card.major:hover::after { transform: scale(1.3); }
-.major-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.major-no {
-  font-family: var(--font-serif);
-  font-size: 14px;
-  color: #d98b78;
-  letter-spacing: 2px;
-}
-.major-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 50px;
-  height: 50px;
-  border: 1px solid rgba(217, 139, 120, .35);
-  border-radius: 10px;
-  color: #e3a08d;
-  background: rgba(217, 139, 120, .08);
-  transition: transform .3s ease;
-}
-.major-icon svg { width: 28px; height: 28px; }
-.path-card.major:hover .major-icon { transform: scale(1.1) rotate(-5deg); }
-.major-body h3 {
-  margin: 0 0 8px;
-  font-family: var(--font-serif);
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: 2px;
-}
-.major-body p {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.8;
-  color: rgba(245, 241, 232, .72);
-}
-.major-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 14px;
-  border-top: 1px solid rgba(255,255,255,.12);
-  font-size: 12px;
-  color: rgba(245, 241, 232, .6);
-}
-.major-foot i {
-  font-style: normal;
-  color: #e3a08d;
-  font-size: 13px;
-  transition: transform .25s;
-}
-.path-card.major:hover .major-foot i { transform: translateX(5px); }
-
-.path-card.minor {
-  grid-column: span 3;
-  padding: 22px 20px 20px;
-  background: var(--color-card);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-}
-.path-card.minor:hover {
-  transform: translateY(-4px);
-  border-color: var(--color-accent);
-  box-shadow: 0 8px 24px rgba(31, 35, 40, .1);
-}
-.minor-no {
-  display: block;
-  color: var(--color-accent);
-  font-family: var(--font-serif);
-  font-size: 12px;
-  margin-bottom: 12px;
-}
-.minor-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  margin-bottom: 14px;
-  border: 1px solid rgba(140, 75, 62, .2);
-  border-radius: 8px;
-  color: var(--color-accent);
-  background: rgba(140, 75, 62, .04);
-  transition: transform .3s ease, background .3s ease;
-}
-.minor-icon svg { width: 24px; height: 24px; }
-.path-card.minor:hover .minor-icon { transform: scale(1.08) rotate(-4deg); background: rgba(140, 75, 62, .1); }
-.path-card.minor h3 {
-  margin: 0 0 10px;
-  font-family: var(--font-serif);
-  font-size: 19px;
-}
-.path-card.minor p {
-  margin: 0 0 16px;
-  color: var(--color-ink-light);
-  font-size: 13px;
-  line-height: 1.75;
-}
-.minor-more {
-  color: var(--color-accent);
-  font-size: 13px;
-  transition: transform .25s;
-  display: inline-block;
-}
-.path-card.minor:hover .minor-more { transform: translateX(4px); }
-
-@media (max-width: 1100px) {
-  .spotlight { grid-template-columns: 1fr; min-height: 0; }
-  .spotlight-main { min-height: 320px; }
-  .spotlight-list { grid-template-rows: none; grid-template-columns: repeat(3, 1fr); }
-  .spotlight-item { flex-direction: column; align-items: stretch; }
-  .spotlight-item img { width: 100%; height: 110px; min-height: 0; }
-  .spotlight-arrow { display: none; }
-}
+.gallery-item span { font-size: 12px; color: var(--color-muted); white-space: nowrap; }
 
 @media (max-width: 900px) {
   .hero { min-height: 520px; padding-bottom: 64px; }
   .title { font-size: 42px; }
   .seal { right: 20px; top: 80px; width: 60px; height: 60px; font-size: 18px; }
-  .path-card.major { grid-column: span 12; }
-  .path-card.minor { grid-column: span 6; }
+  .stage-grid { grid-template-columns: repeat(2, 1fr); }
+  .gallery-strip { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (max-width: 600px) {
@@ -995,14 +888,9 @@ function onHeroMove(e) {
   .title { font-size: 32px; }
   .lead { font-size: 14px; }
   .seal { display: none; }
-  .dock-inner { grid-template-columns: 1fr; }
-  .dock-link { padding: 12px 0; border-right: 0; border-bottom: 1px solid var(--color-line); }
-  .dock-link:last-child { border-bottom: 0; }
-  .spotlight-list { grid-template-columns: 1fr; }
-  .spotlight-item { flex-direction: row; align-items: center; }
-  .spotlight-item img { width: 96px; height: 80px; }
-  .spotlight-arrow { display: block; }
-  .path-card.minor { grid-column: span 12; }
+  .section-note { display: none; }
+  .stage-grid { grid-template-columns: 1fr; }
+  .gallery-strip { grid-template-columns: 1fr; }
 }
 
 /* 尊重减少动态效果的偏好：只让文字入场直接到位，水墨画面动态保留 */
