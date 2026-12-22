@@ -1,9 +1,12 @@
 <script setup>
+import { useRoute } from 'vue-router'
 import CopyFooter from '@/components/CopyFooter.vue'
+
+const route = useRoute()
 </script>
 
 <template>
-  <div class="app-shell">
+  <div class="app-shell" :class="{ 'is-home': route.path === '/' }">
     <header class="site-header">
       <router-link to="/" class="brand">中国文人画数字赏析平台</router-link>
       <nav class="nav">
@@ -68,5 +71,19 @@ import CopyFooter from '@/components/CopyFooter.vue'
 
 .site-main {
   flex: 1;
+}
+
+/* 首页：导航与页脚适配宣纸色，和全宽卷首连成一体（仅首页生效） */
+.is-home .site-header {
+  background: #f6f1e8;
+}
+.is-home .nav a.router-link-exact-active {
+  color: #a13a28;
+  border-bottom: 2px solid #a13a28;
+  padding-bottom: 2px;
+}
+.is-home :deep(.copy-footer) {
+  background: #f6f1e8;
+  border-top-color: #e3d9c8;
 }
 </style>
