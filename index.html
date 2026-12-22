@@ -47,15 +47,21 @@ body::after{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;opac
 .splash-title{font-size:clamp(48px,9vw,116px);font-weight:bold;line-height:1.05;letter-spacing:.08em;background:linear-gradient(180deg,#fff7dc,var(--gold) 55%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 18px rgba(255,209,102,.35));position:relative;}
 .splash-title small{display:block;font-size:clamp(16px,2.6vw,30px);letter-spacing:.5em;margin-top:12px;background:none;-webkit-text-fill-color:var(--paper);color:var(--paper);filter:none;}
 .splash-en{font-size:11px;letter-spacing:6px;color:var(--muted);margin-top:14px;}
-.stand-line{position:absolute;left:0;right:0;bottom:15%;display:flex;align-items:flex-end;justify-content:center;gap:14px;padding:0 20px;z-index:3;}
-.stand{position:relative;width:112px;height:190px;cursor:pointer;transition:.3s;animation:standIn .8s ease both,floatY 4s ease-in-out infinite;}
+.stand-line{position:absolute;left:0;right:0;bottom:11%;display:flex;align-items:flex-end;justify-content:center;gap:10px;padding:0 16px;z-index:3;}
+.stand{position:relative;width:124px;height:236px;cursor:pointer;transition:.3s;animation:standIn .8s ease both,floatY 4.5s ease-in-out infinite;}
 @keyframes standIn{from{opacity:0;transform:translateY(60px);}to{opacity:1;transform:none;}}
 @keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
-.stand img{width:100%;height:100%;object-fit:cover;object-position:center 18%;border-radius:56px 56px 10px 10px;border:2px solid var(--gold);box-shadow:0 0 22px rgba(255,209,102,.4),inset 0 -40px 40px rgba(10,20,40,.85);-webkit-mask-image:linear-gradient(180deg,#000 0 78%,transparent 100%);mask-image:linear-gradient(180deg,#000 0 78%,transparent 100%);}
-.stand:hover{transform:translateY(-14px) scale(1.06);z-index:5;}
-.stand:hover img{border-color:var(--cin);box-shadow:0 0 34px rgba(230,57,70,.65);}
-.stand .nm{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:13px;color:var(--gold);text-shadow:0 2px 6px #000;letter-spacing:2px;}
-.splash-cta{position:absolute;bottom:5%;z-index:4;}
+.stand img{width:100%;height:100%;object-fit:contain;object-position:center bottom;border-radius:10px 10px 6px 6px;border:2px solid var(--gold);box-shadow:0 0 24px rgba(255,209,102,.45),0 10px 30px rgba(0,0,0,.5);background:linear-gradient(180deg,rgba(248,244,230,.10),rgba(248,244,230,.2));}
+.stand:hover{transform:translateY(-16px) scale(1.06);z-index:5;}
+.stand:hover img{border-color:var(--cin);box-shadow:0 0 34px rgba(230,57,70,.7);}
+.stand .nm{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:13px;color:var(--gold);text-shadow:0 2px 6px #000;letter-spacing:2px;padding:16px 0 5px;background:linear-gradient(180deg,transparent,rgba(8,16,32,.92) 38%);border-radius:0 0 4px 4px;}
+.splash-cta{position:absolute;bottom:3%;z-index:4;}
+/* 音乐播放器 */
+#musicBtn{position:fixed;top:16px;right:20px;z-index:120;border:1px solid var(--line);background:rgba(10,20,40,.75);color:var(--gold);font-family:inherit;font-size:13px;letter-spacing:1px;padding:7px 14px;border-radius:20px;cursor:pointer;backdrop-filter:blur(6px);transition:.25s;}
+#musicBtn:hover{border-color:var(--gold);box-shadow:0 0 16px rgba(255,209,102,.4);}
+#musicBtn .eq{display:inline-block;margin-right:6px;animation:spin 3s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+#musicBtn.paused .eq{animation:none;opacity:.4;}
 .enter-btn{font-size:18px;padding:14px 46px;animation:pulse 2.4s ease-in-out infinite;}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,209,102,.45)}50%{box-shadow:0 0 0 16px rgba(255,209,102,0)}}
 .hub-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;z-index:3;}
@@ -142,8 +148,8 @@ body::after{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;opac
 @media(max-width:760px){
   .scene{padding:14px 16px;}
   .hub-grid{grid-template-columns:repeat(2,1fr);}
-  .stand{width:74px;height:130px;}
-  .stand-line{gap:6px;bottom:22%;}
+  .stand{width:58px;height:112px;}
+  .stand-line{gap:4px;bottom:16%;}
   .detail-wrap{flex-direction:column;gap:16px;}
   .detail-portrait{width:60vw;}
   .pixel-layout{flex-direction:column;}
@@ -152,6 +158,8 @@ body::after{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;opac
 </style>
 </head>
 <body>
+<audio id="bgm" src="assets/bgm.wav" loop preload="auto"></audio>
+<button id="musicBtn" title="背景音乐开关"><span class="eq">✦</span><span id="musicLabel">音乐开</span></button>
 <div id="stars"></div>
 
 <section class="scene active" id="scene-splash">
@@ -273,7 +281,17 @@ body::after{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;opac
 
 <script>
 const PAINTERS = [{"hid":1,"name":"王维","dynasty":"唐","category":"文人画之祖","intro":"诗中有画，画中有诗，被后世尊为文人画之祖。","img":"frontend/public/portraits/p1.jpg"},{"hid":2,"name":"苏轼","dynasty":"北宋","category":"文人画理论奠基者","intro":"以书法入画，主张\"论画以形似，见与儿童邻\"。","img":"frontend/public/portraits/p2.jpg"},{"hid":3,"name":"黄公望","dynasty":"元","category":"元四家之首","intro":"元四家之首，以《富春山居图》写尽江南山水气韵。","img":"frontend/public/portraits/p3.jpg"},{"hid":4,"name":"倪瓒","dynasty":"元","category":"元四家之一","intro":"画风疏简淡远，以\"一河两岸\"构图与留白著称。","img":"frontend/public/portraits/p4.jpg"},{"hid":9,"name":"荆浩","dynasty":"五代・后梁","category":"北方山水","intro":"北方山水派宗师，著《笔法记》，山水皴染兼备，代表作《匡庐图》。","img":"frontend/public/portraits/p9.png"},{"hid":10,"name":"关仝","dynasty":"五代・后梁","category":"北方山水","intro":"荆浩传人，与荆浩并称“荆关”，山水峻拔苍劲，代表作《关山行旅图》。","img":"frontend/public/portraits/p10.png"},{"hid":11,"name":"董源","dynasty":"五代・南唐","category":"江南山水","intro":"江南山水派开山，水墨平淡幽深，代表作《潇湘图》《夏山图》。","img":"frontend/public/portraits/p11.png"},{"hid":13,"name":"赵干","dynasty":"五代・南唐","category":"山水风物","intro":"南唐画院画家，善绘江南水岸风光，代表作《江行初雪图》。","img":"frontend/public/portraits/p13.png"},{"hid":14,"name":"卫贤","dynasty":"五代・南唐","category":"界画山水","intro":"擅长界画与人物山水，笔法坚凝，代表作《闸口盘车图》。","img":"frontend/public/portraits/p14.png"},{"hid":16,"name":"文同","dynasty":"北宋","category":"墨竹","intro":"以浓淡墨色写竹枝叶，形神兼备，创“湖州竹派”，开启文人墨竹一脉。","img":"frontend/public/portraits/p16.png"},{"hid":18,"name":"李公麟","dynasty":"北宋","category":"白描人物鞍马","intro":"以白描见长，线描精工，人物鞍马兼擅，代表作《五马图》。","img":"frontend/public/portraits/p18.jpg"},{"hid":19,"name":"郭熙","dynasty":"北宋","category":"全景山水","intro":"北方山水大家，著《林泉高致》，提出“三远”构图法，代表作《早春图》。","img":"frontend/public/portraits/p19.png"},{"hid":20,"name":"米友仁","dynasty":"北宋末南宋初","category":"云山写意","intro":"米芾之子，继承发展米点山水，善绘朦胧云山，世称“小米”。","img":"frontend/public/portraits/p20.png"},{"hid":21,"name":"王诜","dynasty":"北宋","category":"山水楼阁","intro":"北宋贵族文人画家，山水兼融青绿与水墨，代表作《渔村小雪图》。","img":"frontend/public/portraits/p21.png"},{"hid":23,"name":"杨无咎","dynasty":"北宋","category":"墨梅","intro":"创文人墨梅新风，以淡墨写梅枝，清劲雅致，影响后世墨梅流派。","img":"frontend/public/portraits/p23.png"},{"hid":24,"name":"赵令穰","dynasty":"北宋","category":"平远小景","intro":"北宋宗室画家，多绘郊野湖塘平远小景，笔墨清丽富有诗意。","img":"frontend/public/portraits/p24.png"},{"hid":25,"name":"李唐","dynasty":"南宋","category":"山水人物","intro":"南宋四家之首，由北宋全景转向南宋简括山水，代表作《万壑松风图》。","img":"frontend/public/portraits/p25.png"},{"hid":26,"name":"马远","dynasty":"南宋","category":"边角山水","intro":"人称“马一角”，构图偏侧一角，山水清润，代表作《踏歌图》。","img":"frontend/public/portraits/p26.png"},{"hid":27,"name":"夏圭","dynasty":"南宋","category":"边角山水","intro":"人称“夏半边”，水墨苍劲，与马远并称“马夏”，代表作《溪山清远图》。","img":"frontend/public/portraits/p27.png"},{"hid":28,"name":"梁楷","dynasty":"南宋","category":"减笔人物","intro":"减笔人物画代表，笔墨简括传神，代表作《泼墨仙人图》。","img":"frontend/public/portraits/p28.png"},{"hid":29,"name":"刘松年","dynasty":"南宋","category":"山水人物","intro":"南宋四家之一，山水精工典雅，兼擅人物，世称“暗门刘”。","img":"frontend/public/portraits/p29.png"},{"hid":30,"name":"牧溪","dynasty":"南宋","category":"禅意山水花鸟","intro":"南宋禅僧画家，笔墨简淡纵逸，开禅意画先河，对日本画影响深远。","img":"frontend/public/portraits/p30.png"},{"hid":31,"name":"赵伯骕","dynasty":"南宋","category":"青绿山水","intro":"南宋宗室画家，青绿山水兼具精工与士气，代表作《万松金阙图》。","img":"frontend/public/portraits/p31.png"},{"hid":32,"name":"赵孟頫","dynasty":"元代","category":"文人画理论・山水竹石","intro":"倡“古意”与“书画同源”，扭转南宋院体习气，为元代文人画奠基人。","img":"frontend/public/portraits/p32.jpg"},{"hid":33,"name":"钱选","dynasty":"宋元之际","category":"花鸟山水","intro":"由宋入元，主张求“士气”，花鸟山水清润雅逸，代表作《浮玉山居图》。","img":"frontend/public/portraits/p33.png"},{"hid":34,"name":"高克恭","dynasty":"元代","category":"云山山水","intro":"元代色目文人画家，融合米氏云山与董巨笔法，笔墨苍润华滋。","img":"frontend/public/portraits/p34.jpg"},{"hid":36,"name":"吴镇","dynasty":"元代","category":"元四家・山水墨竹","intro":"山水墨竹兼善，笔墨苍润，多写渔父隐逸之意，代表作《渔父图》。","img":"frontend/public/portraits/p36.png"},{"hid":38,"name":"王蒙","dynasty":"元代","category":"元四家・山水","intro":"山水构图繁密、皴法苍郁，代表作《青卞隐居图》。","img":"frontend/public/portraits/p38.png"},{"hid":40,"name":"柯九思","dynasty":"元代","category":"墨竹","intro":"精于书画鉴定，以书法笔意写竹，主张“写干用篆法，枝用草书法”。","img":"frontend/public/portraits/p40.png"},{"hid":41,"name":"曹知白","dynasty":"元代","category":"山水","intro":"元代江南文人画家，山水师法郭熙与董巨，笔墨清疏寒寂。","img":"frontend/public/portraits/p41.png"},{"hid":42,"name":"方从义","dynasty":"元代","category":"写意山水","intro":"元代道士画家，山水纵逸不拘形似，笔墨淋漓富有禅道意趣。","img":"frontend/public/portraits/p42.png"},{"hid":43,"name":"盛懋","dynasty":"元代","category":"山水人物","intro":"元代职业文人画家，山水人物兼工，笔墨精整，深受时人喜爱。","img":"frontend/public/portraits/p43.png"},{"hid":44,"name":"沈周","dynasty":"明代","category":"吴门画派・山水","intro":"吴门画派领袖，山水苍润浑厚，为明四家之一，代表作《庐山高图》。","img":"frontend/public/portraits/p44.jpg"},{"hid":45,"name":"文徵明","dynasty":"明代","category":"吴门画派・山水兰竹","intro":"沈周传人，山水精工细秀，兼善兰竹，为明四家之一。","img":"frontend/public/portraits/p45.jpg"},{"hid":46,"name":"唐寅","dynasty":"明代","category":"山水人物","intro":"明四家之一，山水人物兼擅，笔墨灵秀俊逸，代表作《落霞孤鹜图》。","img":"frontend/public/portraits/p46.jpg"},{"hid":47,"name":"徐渭","dynasty":"明代","category":"大写意花鸟","intro":"大写意花鸟宗师，笔墨纵逸，代表作《墨葡萄图》《杂花图卷》。","img":"frontend/public/portraits/p47.jpg"},{"hid":48,"name":"董其昌","dynasty":"明代","category":"山水理论","intro":"倡“南北宗”说，讲求笔墨士气，对后世文人画影响深远。","img":"frontend/public/portraits/p48.jpg"},{"hid":49,"name":"陈淳","dynasty":"明代","category":"大写意花鸟","intro":"与徐渭并称“青藤白阳”，花鸟写意疏爽闲逸，开明代写意花鸟新风。","img":"frontend/public/portraits/p49.png"},{"hid":50,"name":"仇英","dynasty":"明代","category":"山水人物","intro":"明四家之一，工笔青绿山水与人物皆精，笔墨妍丽而有士气。","img":"frontend/public/portraits/p50.jpg"},{"hid":51,"name":"陈洪绶","dynasty":"明代","category":"人物花鸟","intro":"晚明人物画大家，造型古拙奇崛，线条遒劲，代表作《屈子行吟图》。","img":"frontend/public/portraits/p51.jpg"},{"hid":52,"name":"文彭","dynasty":"明代","category":"墨竹兰石","intro":"文徵明长子，精篆刻书法，写兰竹兼具金石笔意，开文人篆刻新风。","img":"frontend/public/portraits/p52.jpg"},{"hid":53,"name":"李流芳","dynasty":"明代","category":"山水墨竹","intro":"晚明文人画家，山水师法元人，笔墨简逸，兼工诗书篆刻。","img":"frontend/public/portraits/p53.jpg"},{"hid":54,"name":"蓝瑛","dynasty":"明代","category":"山水","intro":"浙派后期大家，创武林画派，山水融合南北宗，笔墨苍劲雄浑。","img":"frontend/public/portraits/p54.png"},{"hid":55,"name":"朱耷","dynasty":"清初","category":"写意花鸟山水","intro":"明宗室遗民，笔墨凝练冷逸，花鸟造型奇崛，寓意深远。","img":"frontend/public/portraits/p55.jpg"},{"hid":56,"name":"石涛","dynasty":"清初","category":"山水","intro":"主张“笔墨当随时代”，山水纵横恣肆，著《苦瓜和尚画语录》。","img":"frontend/public/portraits/p56.jpg"},{"hid":57,"name":"弘仁","dynasty":"清初","category":"黄山山水","intro":"新安画派代表，山水冷寂清瘦，善写黄山松石。","img":"frontend/public/portraits/p57.png"},{"hid":58,"name":"郑燮","dynasty":"清代","category":"墨竹兰石","intro":"以诗书画三绝写兰竹石，笔致瘦劲挺拔，代表作《竹石图》。","img":"frontend/public/portraits/p58.png"},{"hid":59,"name":"髡残","dynasty":"清初","category":"山水","intro":"清初四僧之一，山水构图繁密，笔墨苍莽荒率，意境幽深。","img":"frontend/public/portraits/p59.png"},{"hid":60,"name":"王时敏","dynasty":"清初","category":"山水","intro":"清初四王之首，娄东画派开创者，师法元人，笔墨苍润醇正。","img":"frontend/public/portraits/p60.jpg"},{"hid":61,"name":"王原祁","dynasty":"清代","category":"山水","intro":"王时敏之孙，娄东画派核心，重笔墨结构，以“笔底金刚杵”著称。","img":"frontend/public/portraits/p61.jpg"},{"hid":62,"name":"恽寿平","dynasty":"清代","category":"没骨花鸟","intro":"常州画派开创者，没骨花鸟明艳清雅，山水亦超逸，与四王并称“四王吴恽”。","img":"frontend/public/portraits/p62.jpg"},{"hid":63,"name":"龚贤","dynasty":"清初","category":"山水","intro":"金陵八家之首，善用积墨法写山水，层次深厚，意境沉郁静谧。","img":"frontend/public/portraits/p63.png"},{"hid":65,"name":"梅清","dynasty":"清代","category":"黄山画派","intro":"黄山画派代表画家，擅绘黄山奇松怪石云海，笔墨纵逸清脱。","img":"frontend/public/portraits/p65.png"},{"hid":66,"name":"虚谷","dynasty":"清代","category":"海上画派","intro":"晚清海上画派名家，笔墨苍劲冷峭，造型别致富有生趣。","img":"frontend/public/portraits/p66.png"},{"hid":67,"name":"李鱓","dynasty":"清代","category":"扬州八怪","intro":"扬州八怪之一，花鸟纵逸洒脱，水墨淋漓，富有天趣。","img":"frontend/public/portraits/p67.png"},{"hid":68,"name":"罗聘","dynasty":"清代","category":"扬州八怪","intro":"扬州八怪之一，擅画人物花鸟，造型奇崛，意趣横生。","img":"frontend/public/portraits/p68.jpg"}];
-const STAND_IDS = [1,2,3,4,9,10,11,13,26,32,44,45];
+// 全身立绘（AI 生成的统一水墨风全身像），绑定到对应画家
+const STANDS = [
+  {id:1,  img:'assets/standee1.png', name:'王维'},
+  {id:2,  img:'assets/standee2.png', name:'苏轼'},
+  {id:3,  img:'assets/standee3.png', name:'黄公望'},
+  {id:4,  img:'assets/standee4.png', name:'倪瓒'},
+  {id:32, img:'assets/standee5.png', name:'赵孟頫'},
+  {id:44, img:'assets/standee6.png', name:'沈周'},
+  {id:45, img:'assets/standee7.png', name:'文徵明'},
+  {id:55, img:'assets/standee8.png', name:'朱耷'}
+];
 let S = loadState();
 function loadState(){
   try{const s=JSON.parse(localStorage.getItem('wenhua_game')||'{}');
@@ -288,7 +306,6 @@ function refreshHUD(){
 }
 let currentScene='splash';
 function go(name){
-  if(name==='pixel'){ window.location.href='lab/#/pixel-lab'; return; }
   const w=document.getElementById('wipe');
   w.classList.remove('go');void w.offsetWidth;w.classList.add('go');
   setTimeout(()=>{
@@ -311,14 +328,35 @@ function go(name){
 })();
 (function(){
   const box=document.getElementById('standLine');
-  STAND_IDS.forEach((id,i)=>{
-    const p=PAINTERS.find(x=>x.hid===id);if(!p)return;
+  STANDS.forEach((s,i)=>{
     const d=document.createElement('div');d.className='stand';
     d.style.animationDelay=(i*0.09)+'s,'+(i*0.4)+'s';
-    d.innerHTML='<img src="'+p.img+'" alt="'+p.name+'"><div class="nm">'+p.name+'</div>';
-    d.onclick=function(){openPainter(id);};
+    d.innerHTML='<img src="'+s.img+'" alt="'+s.name+'"><div class="nm">'+s.name+'</div>';
+    d.onclick=function(){openPainter(s.id);};
     box.appendChild(d);
   });
+})();
+
+/* ===== 背景音乐 ===== */
+(function(){
+  const bgm=document.getElementById('bgm');
+  const btn=document.getElementById('musicBtn');
+  const label=document.getElementById('musicLabel');
+  bgm.volume=0.45;
+  let on=true;
+  function tryPlay(){ if(on) bgm.play().catch(()=>{}); }
+  tryPlay();
+  // 浏览器自动播放限制：首次交互后再启动
+  ['click','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,function once(){
+    tryPlay();
+    ['click','touchstart','keydown'].forEach(e=>document.removeEventListener(e,once));
+  },{once:true}));
+  btn.onclick=function(e){
+    e.stopPropagation();
+    on=!on;
+    if(on){bgm.play().catch(()=>{});btn.classList.remove('paused');label.textContent='音乐开';}
+    else{bgm.pause();btn.classList.add('paused');label.textContent='音乐关';}
+  };
 })();
 let currentDynasty='全部';
 function renderDynastyBar(){
