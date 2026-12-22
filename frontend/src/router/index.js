@@ -8,7 +8,21 @@ const routes = [
     meta: { title: '首页' }
   },
   {
+    path: '/gallery',
+    name: 'PainterWorkGallery',
+    component: () => import('@/views/PainterWorkGallery.vue'),
+    meta: { title: '画家与作品' }
+  },
+  {
     path: '/painters',
+    redirect: '/gallery'
+  },
+  {
+    path: '/paintings',
+    redirect: '/gallery'
+  },
+  {
+    path: '/painters-legacy',
     name: 'PainterList',
     component: () => import('@/views/PainterList.vue'),
     meta: { title: '画家列表' }
@@ -74,7 +88,7 @@ const routes = [
 ]
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHashHistory(),
   routes,
   scrollBehavior(to, from, savedPosition) {
     return savedPosition || { top: 0 }

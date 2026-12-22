@@ -11,8 +11,7 @@ const route = useRoute()
       <router-link to="/" class="brand">中国文人画数字赏析平台</router-link>
       <nav class="nav">
         <router-link to="/">首页</router-link>
-        <router-link to="/painters">画家</router-link>
-        <router-link to="/paintings">作品</router-link>
+        <router-link to="/gallery">画家与作品</router-link>
         <router-link to="/brush">图式</router-link>
         <router-link to="/learn">学作画</router-link>
         <router-link to="/pixel-lab">拼豆工坊</router-link>
