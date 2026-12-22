@@ -30,13 +30,32 @@ function toggleMusic() {
   if (musicOn.value) { bgm.pause(); musicOn.value = false }
   else { bgm.play().then(() => { musicOn.value = true }).catch(() => {}) }
 }
-function openStand(hid) { router.push('/painters/' + hid) }
-function openPortal(path) { router.push(path) }
+/* ===== 绚烂跳转过渡页 ===== */
+const transition = ref(null) // { label, icon }
+let transTimer = null
+let transTimer2 = null
+function playTransition(label, icon, done) {
+  transition.value = { label, icon }
+  clearTimeout(transTimer); clearTimeout(transTimer2)
+  transTimer = setTimeout(() => {
+    if (done) done()
+    transTimer2 = setTimeout(() => { transition.value = null }, 420)
+  }, 780)
+}
+function goScene(path, label, icon) {
+  playTransition(label || '前往', icon || '✦', () => router.push(path))
+}
+function openStand(hid, name) { goScene('/painters/' + hid, name, '🖼️') }
+function openPortal(path, label, icon) { goScene(path, label, icon) }
 
 /* ===== 游戏大厅 Hub ===== */
 const hubStage = ref('splash') // splash 开场 -> hub 大厅
-function enterHub() { hubStage.value = 'hub'; nextTick(observeReveals) }
-function backToSplash() { hubStage.value = 'splash' }
+function enterHub() {
+  playTransition('雅集大厅', '✦', () => { hubStage.value = 'hub'; nextTick(observeReveals) })
+}
+function backToSplash() {
+  playTransition('欢迎再来', '◈', () => { hubStage.value = 'splash' })
+}
 const portals = [
   { key: 'painters', no: '01', title: '画家与作品', en: 'PAINTERS & WORKS', desc: '64 位文人真容与传世名迹，逐一收藏', icon: '🖼️', path: '/gallery', color: 'c1',
     art: '/images/p23.png' },
@@ -49,7 +68,7 @@ const portals = [
   { key: 'levels', no: '05', title: '图式闯关', en: 'CHALLENGE', desc: '描红跟画，实时纠错，闯关升级', icon: '⚔️', path: '/levels', color: 'c5',
     art: '/images/p39.png' }
 ]
-function enterPortal(path) { openPortal(path) }
+function enterPortal(path, label, icon) { openPortal(path, label, icon) }
 import { getPaintingList } from '@/api/business'
 import { withCache } from '@/utils/cache'
 import { useRequestState } from '@/composables/useRequestState'
@@ -98,6 +117,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   if (revealObserver) revealObserver.disconnect()
   window.removeEventListener('pointerdown', firstTry)
+  clearTimeout(transTimer); clearTimeout(transTimer2)
   if (bgm) { bgm.pause(); bgm = null }
 })
 
@@ -207,8 +227,31 @@ function onHeroMove(e) {
 
 <template>
   <div class="home">
+    <!-- ===== 绚烂跳转过渡页 ===== -->
+    <transition name="fold">
+      <div v-if="transition" class="scene-transition" aria-live="polite">
+        <div class="trans-ripple r1"></div>
+        <div class="trans-ripple r2"></div>
+        <div class="trans-ripple r3"></div>
+        <div class="trans-ring"></div>
+        <div class="trans-core">
+          <span class="trans-icon">{{ transition.icon }}</span>
+          <span class="trans-label">{{ transition.label }}</span>
+          <span class="trans-line"></span>
+          <span class="trans-sub">正在展开画卷…</span>
+        </div>
+        <span class="trans-petal" v-for="i in 12" :key="i" :style="{ '--i': i }"></span>
+      </div>
+    </transition>
+
     <!-- ===== 游戏化开场：星空 + 全身立绘 + 大字 ===== -->
     <section class="game-hero" v-if="hubStage === 'splash'">
+      <!-- 卷轴慢慢展开遮罩 -->
+      <div class="unfold-curtain" aria-hidden="true">
+        <div class="unfold-half top"></div>
+        <div class="unfold-half bottom"></div>
+        <div class="unfold-seal">文<br>心</div>
+      </div>
       <div class="game-sky" aria-hidden="true">
         <div class="game-glow"></div>
         <span v-for="s in skyStars" :key="'s' + s.id" class="game-star"
@@ -224,7 +267,7 @@ function onHeroMove(e) {
         </h1>
         <p class="game-subtitle">数 字 赏 析 平 台</p>
         <div class="stand-line">
-          <div v-for="(s, i) in gameStands" :key="s.hid" class="stand" :style="{ animationDelay: (i * 0.08) + 's' }" @click="openStand(s.hid)">
+          <div v-for="(s, i) in gameStands" :key="s.hid" class="stand" :style="{ animationDelay: (i * 0.08) + 's' }" @click="openStand(s.hid, s.name)">
             <img :src="s.img" :alt="s.name" />
             <span class="stand-name">{{ s.name }}</span>
           </div>
@@ -240,6 +283,11 @@ function onHeroMove(e) {
 
     <!-- ===== 游戏大厅 Hub：中心大界面，各场景任意进 ===== -->
     <section class="hub-hall" v-else>
+      <div class="unfold-curtain" aria-hidden="true">
+        <div class="unfold-half top"></div>
+        <div class="unfold-half bottom"></div>
+        <div class="unfold-seal">墨<br>海</div>
+      </div>
       <div class="game-sky" aria-hidden="true">
         <div class="game-glow"></div>
         <span v-for="s in skyStars" :key="'h' + s.id" class="game-star"
@@ -254,7 +302,7 @@ function onHeroMove(e) {
         <h2 class="hub-title">墨 海 寻 踪</h2>
         <p class="hub-sub">选择一处景致，开启你的文人画之旅</p>
         <div class="portal-grid">
-          <button v-for="p in portals" :key="p.key" type="button" class="portal-card" :class="p.color" @click="enterPortal(p.path)">
+          <button v-for="p in portals" :key="p.key" type="button" class="portal-card" :class="p.color" @click="enterPortal(p.path, p.title, p.icon)">
             <span class="portal-no">{{ p.no }}</span>
             <div class="portal-art"><img :src="p.art" :alt="p.title" loading="lazy" /></div>
             <span class="portal-icon">{{ p.icon }}</span>
@@ -269,7 +317,7 @@ function onHeroMove(e) {
         </div>
         <div class="hub-foot">
           <span>✦ 已收集 {{ visited.length }} / 6 关</span>
-          <button type="button" @click="openPortal('/pixel-gallery')">逛名画图鉴 →</button>
+          <button type="button" @click="openPortal('/pixel-gallery', '名画图鉴', '🖼️')">逛名画图鉴 →</button>
         </div>
       </div>
     </section>
@@ -1273,4 +1321,69 @@ function onHeroMove(e) {
 .hub-foot button:hover { background: rgba(111, 214, 200, .18); border-color: #6fd6c8; color: #fff; }
 @media (max-width: 820px) { .portal-grid { grid-template-columns: repeat(2, 1fr); } .portal-card:nth-child(5) { grid-column: 1 / -1; } }
 @media (max-width: 560px) { .portal-grid { grid-template-columns: 1fr; } .hub-title { letter-spacing: 6px; } }
+
+/* ===== 卷轴慢慢展开入场 ===== */
+.unfold-curtain { position: absolute; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; }
+.unfold-half {
+  position: absolute; left: 0; right: 0; height: 50%;
+  background: linear-gradient(180deg, #0a1122, #14213d);
+}
+.unfold-half.top { top: 0; transform-origin: top; animation: unfoldTop 1.5s cubic-bezier(.25,.8,.25,1) .15s forwards; }
+.unfold-half.bottom { bottom: 0; transform-origin: bottom; animation: unfoldBottom 1.5s cubic-bezier(.25,.8,.25,1) .15s forwards; }
+.unfold-half::after {
+  content: ''; position: absolute; left: 0; right: 0; height: 10px;
+  background: linear-gradient(180deg, #c8bba6, #8d7c66);
+}
+.unfold-half.top::after { bottom: -10px; }
+.unfold-half.bottom::after { top: -10px; }
+@keyframes unfoldTop { 0% { transform: scaleY(1); } 100% { transform: scaleY(0); } }
+@keyframes unfoldBottom { 0% { transform: scaleY(1); } 100% { transform: scaleY(0); } }
+.unfold-seal {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 76px; height: 76px; display: flex; align-items: center; justify-content: center;
+  border: 2px solid #b7332a; color: #fff; background: #a32d24;
+  font-family: var(--font-serif, serif); font-size: 20px; line-height: 1.05; text-align: center;
+  border-radius: 6px; z-index: 22; animation: sealFade 1.5s ease .2s forwards;
+}
+@keyframes sealFade { 0%, 45% { opacity: 1; transform: translate(-50%,-50%) scale(1); } 100% { opacity: 0; transform: translate(-50%,-50%) scale(1.5); } }
+
+/* ===== 绚烂跳转过渡页 ===== */
+.scene-transition {
+  position: fixed; inset: 0; z-index: 9999; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 50%, #1b2b4d 0%, #0a1122 60%, #050810 100%);
+}
+.trans-ripple { position: absolute; left: 50%; top: 50%; border-radius: 50%; transform: translate(-50%, -50%) scale(0); border: 2px solid rgba(255, 209, 102, .5); animation: transRipple 1.2s ease-out forwards; }
+.trans-ripple.r2 { animation-delay: .12s; border-color: rgba(111, 214, 200, .5); }
+.trans-ripple.r3 { animation-delay: .24s; border-color: rgba(255, 138, 128, .45); }
+@keyframes transRipple { 0% { width: 40px; height: 40px; opacity: 1; } 100% { width: 1600px; height: 1600px; opacity: 0; } }
+.trans-ring {
+  position: absolute; width: 320px; height: 320px; border-radius: 50%;
+  border: 1px dashed rgba(255, 209, 102, .4); animation: ringSpin 6s linear infinite;
+}
+@keyframes ringSpin { to { transform: rotate(360deg); } }
+.trans-core { position: relative; z-index: 2; text-align: center; animation: coreIn .5s ease both; }
+@keyframes coreIn { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+.trans-icon { display: block; font-size: 58px; margin-bottom: 14px; filter: drop-shadow(0 0 18px rgba(255,209,102,.6)); animation: iconPulse 1.2s ease-in-out infinite alternate; }
+@keyframes iconPulse { from { transform: scale(1); } to { transform: scale(1.12); } }
+.trans-label {
+  display: block; font-family: var(--font-serif, serif); font-size: clamp(30px, 5vw, 52px);
+  font-weight: 800; letter-spacing: 8px; color: #ffcf5c;
+  text-shadow: 0 2px 0 #fff2c4, 0 4px 26px rgba(255,190,70,.6);
+}
+.trans-line { display: block; width: 0; height: 2px; margin: 16px auto; background: linear-gradient(90deg, transparent, #ffd166, transparent); animation: lineGrow .8s ease .15s forwards; }
+@keyframes lineGrow { to { width: 260px; } }
+.trans-sub { display: block; font-size: 13px; letter-spacing: 4px; color: #8fa9cc; }
+.trans-petal {
+  position: absolute; left: 50%; top: 50%; width: 8px; height: 14px; border-radius: 50% 0 50% 0;
+  background: rgba(255, 209, 102, .7); transform: rotate(calc(var(--i) * 30deg)) translateY(-160px);
+  animation: petalSpin 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * .08s);
+}
+@keyframes petalSpin { 0%,100% { transform: rotate(calc(var(--i) * 30deg)) translateY(-120px) scale(.6); opacity: .2; } 50% { transform: rotate(calc(var(--i) * 30deg + 40deg)) translateY(-200px) scale(1); opacity: 1; } }
+.fold-enter-active, .fold-leave-active { transition: opacity .4s ease; }
+.fold-enter-from, .fold-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .unfold-half, .unfold-seal { animation-duration: .01ms !important; }
+  .trans-ripple, .trans-ring, .trans-icon, .trans-petal { animation: none !important; }
+}
 </style>
