@@ -20,6 +20,7 @@ const router = useRouter()
 const stage = ref('example') // example | search | lab
 const searchQuery = ref('')
 const selectedId = ref(WORKS[0].id)
+const workId = ref(WORKS[0].id) // 当前正在绘制/评分的作品 id
 const showTutorial = ref(false)
 
 /** 示例成品：把第一幅画拼好的样子，作为"怎么拼"的直观演示 */

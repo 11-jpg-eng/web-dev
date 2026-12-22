@@ -8,22 +8,20 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <title>中国文人画数字赏析平台</title>
-    <script type="module" crossorigin src="./assets/index-DBKiDuG6.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CSQfsX-3.css">
+    <script type="module" crossorigin src="./assets/index-D4CTkSMZ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BoVq06Ua.css">
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app"></div>
     <script>
-      // 缓存自愈：若主 JS 未成功渲染（白屏），自动用新版本号重载一次
+      // 缓存自愈：白屏时自动用新版本号重载一次
       (function () {
         try {
-          var tries = 0;
           var key = '__pd_reload__';
-          tries = parseInt(sessionStorage.getItem(key) || '0', 10) || 0;
+          var tries = parseInt(sessionStorage.getItem(key) || '0', 10) || 0;
           setTimeout(function () {
             var app = document.getElementById('app');
-            var rendered = app && app.childElementCount > 0;
-            if (rendered) { sessionStorage.removeItem(key); return; }
+            if (app && app.childElementCount > 0) { sessionStorage.removeItem(key); return; }
             if (tries >= 2) { return; }
             sessionStorage.setItem(key, String(tries + 1));
             var u = new URL(location.href);
