@@ -12,5 +12,23 @@
   <body>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
+    <script>
+      // 缓存自愈：白屏时自动用新版本号重载一次
+      (function () {
+        try {
+          var key = '__pd_reload__';
+          var tries = parseInt(sessionStorage.getItem(key) || '0', 10) || 0;
+          setTimeout(function () {
+            var app = document.getElementById('app');
+            if (app && app.childElementCount > 0) { sessionStorage.removeItem(key); return; }
+            if (tries >= 2) { return; }
+            sessionStorage.setItem(key, String(tries + 1));
+            var u = new URL(location.href);
+            u.searchParams.set('_v', String(Date.now()));
+            location.replace(u.toString());
+          }, 3500);
+        } catch (e) {}
+      })();
+    </script>
   </body>
 </html>

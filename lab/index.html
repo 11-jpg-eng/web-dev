@@ -12,6 +12,26 @@
     <link rel="stylesheet" crossorigin href="./assets/index-CSQfsX-3.css">
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app"></div>
+    <script>
+      // 缓存自愈：若主 JS 未成功渲染（白屏），自动用新版本号重载一次
+      (function () {
+        try {
+          var tries = 0;
+          var key = '__pd_reload__';
+          tries = parseInt(sessionStorage.getItem(key) || '0', 10) || 0;
+          setTimeout(function () {
+            var app = document.getElementById('app');
+            var rendered = app && app.childElementCount > 0;
+            if (rendered) { sessionStorage.removeItem(key); return; }
+            if (tries >= 2) { return; }
+            sessionStorage.setItem(key, String(tries + 1));
+            var u = new URL(location.href);
+            u.searchParams.set('_v', String(Date.now()));
+            location.replace(u.toString());
+          }, 3500);
+        } catch (e) {}
+      })();
+    </script>
   </body>
 </html>
