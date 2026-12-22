@@ -22,22 +22,10 @@ const routes = [
     redirect: '/gallery'
   },
   {
-    path: '/painters-legacy',
-    name: 'PainterList',
-    component: () => import('@/views/PainterList.vue'),
-    meta: { title: '画家列表' }
-  },
-  {
     path: '/painters/:hid',
     name: 'PainterBio',
     component: () => import('@/views/PainterBio.vue'),
     meta: { title: '画家详情' }
-  },
-  {
-    path: '/paintings',
-    name: 'PaintingList',
-    component: () => import('@/views/PaintingList.vue'),
-    meta: { title: '传世作品' }
   },
   {
     path: '/brush',
