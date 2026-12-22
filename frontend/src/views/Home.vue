@@ -78,7 +78,7 @@ const practicePaths = modules.slice(3)
 
 /* ===== 水墨动态元素 ===== */
 const titleChars = '一纸山水　千年文心'.split('')
-const leaves = Array.from({ length: 26 }, (_, i) => ({
+const leaves = Array.from({ length: 16 }, (_, i) => ({
   id: i,
   left: Math.random() * 100,
   size: 12 + Math.random() * 16,
@@ -95,7 +95,7 @@ const birds = [
   { id: 5, top: '21%', scale: 0.95, duration: 11, delay: -4 }
 ]
 // 桃花瓣（与竹叶错落飘落）
-const petals = Array.from({ length: 14 }, (_, i) => ({
+const petals = Array.from({ length: 10 }, (_, i) => ({
   id: i,
   left: Math.random() * 100,
   size: 8 + Math.random() * 9,
@@ -128,7 +128,9 @@ function onHeroMove(e) {
     <!-- ===== 全宽沉浸式卷首 ===== -->
     <section class="hero" @mousemove="onHeroMove">
       <div class="ink-scene" aria-hidden="true">
-        <!-- 三层远山：水墨渐层 + 明显反向视差 -->
+        <!-- 柔光基底：让左侧文字区更亮、画面更干净 -->
+        <div class="ink-glow"></div>
+        <!-- 三层远山：水墨渐层 + 明显反向视差 + 呼吸 -->
         <svg class="ink-mountain mountain-far" viewBox="0 0 1440 320" preserveAspectRatio="none">
           <defs><linearGradient id="inkMtFar" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#7b8490" stop-opacity=".25" />
@@ -371,12 +373,26 @@ function onHeroMove(e) {
   height: 66%;
 }
 /* 大幅位移 + 短周期，三层反向视差一眼可见 */
-.mountain-far { opacity: .38; animation: mountainDrift 10s ease-in-out infinite alternate; filter: blur(1px); }
-.mountain-mid { opacity: .46; bottom: -4%; height: 56%; animation: mountainDrift 14s ease-in-out infinite alternate-reverse; filter: blur(.6px); }
-.mountain-near { opacity: .54; bottom: -10%; height: 46%; animation: mountainDrift 18s ease-in-out infinite alternate; }
+.mountain-far { opacity: .26; animation: mountainDrift 10s ease-in-out infinite alternate; filter: blur(1.5px); }
+.mountain-mid { opacity: .34; bottom: -4%; height: 56%; animation: mountainDrift 14s ease-in-out infinite alternate-reverse; filter: blur(1px); }
+.mountain-near { opacity: .4; bottom: -10%; height: 46%; animation: mountainDrift 18s ease-in-out infinite alternate; }
 @keyframes mountainDrift {
   from { transform: translateX(-7%) translateY(0); }
   to { transform: translateX(7%) translateY(-12px); }
+}
+/* 柔光基底 + 缓慢呼吸 */
+.ink-glow {
+  position: absolute;
+  left: -5%;
+  top: -10%;
+  width: 62%;
+  height: 105%;
+  background: radial-gradient(ellipse at 35% 45%, rgba(255,255,250,.9) 0%, rgba(255,252,244,.45) 45%, transparent 72%);
+  animation: glowBreathe 8s ease-in-out infinite alternate;
+}
+@keyframes glowBreathe {
+  from { opacity: .7; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.06); }
 }
 
 /* 流动云雾 */
@@ -586,6 +602,14 @@ function onHeroMove(e) {
   opacity: 0;
   animation: inkWrite .9s cubic-bezier(.2,.7,.3,1) forwards;
 }
+/* 标题写完后持续轻微浮动，保持"活"的感觉 */
+.hero-inner .title {
+  animation: titleFloat 7s ease-in-out 1.6s infinite alternate;
+}
+@keyframes titleFloat {
+  from { transform: translateY(0); }
+  to { transform: translateY(-5px); }
+}
 @keyframes inkWrite {
   0% { opacity: 0; transform: translateY(16px); filter: blur(6px); }
   100% { opacity: 1; transform: translateY(0); filter: blur(0); }
@@ -639,7 +663,11 @@ function onHeroMove(e) {
   text-align: center;
   opacity: 0;
   transform: rotate(-4deg);
-  animation: sealStamp .7s cubic-bezier(.2,1.4,.4,1) 1.1s forwards;
+  animation: sealStamp .7s cubic-bezier(.2,1.4,.4,1) 1.1s forwards, sealFloat 5s ease-in-out 1.9s infinite alternate;
+}
+@keyframes sealFloat {
+  from { transform: rotate(-4deg) translateY(0); }
+  to { transform: rotate(-4deg) translateY(-6px); }
 }
 @keyframes sealStamp {
   0% { opacity: 0; transform: scale(1.6) rotate(-14deg); }
@@ -919,20 +947,19 @@ function onHeroMove(e) {
   .seal { display: none; }
 }
 
-/* 尊重减少动态效果的偏好 */
+/* 尊重减少动态效果的偏好：只让文字入场直接到位，水墨画面动态保留 */
 @media (prefers-reduced-motion: reduce) {
-  .ink-scene *,
   .title-char,
   .seal,
   .eyebrow,
   .lead,
   .actions,
   .reveal {
-    animation: none !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
     transition: none !important;
     opacity: 1 !important;
     transform: none !important;
   }
-  .ink-touch { display: none !important; }
 }
 </style>
