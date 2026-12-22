@@ -1,5 +1,37 @@
 <script setup>
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+
+/* ===== 游戏化开场：8 位全身立绘 + 背景音乐 ===== */
+const router = useRouter()
+const gameStands = [
+  { name: '王维', hid: 1, img: '/game/standee1.png' },
+  { name: '苏轼', hid: 2, img: '/game/standee2.png' },
+  { name: '黄公望', hid: 3, img: '/game/standee3.png' },
+  { name: '倪瓒', hid: 4, img: '/game/standee4.png' },
+  { name: '赵孟頫', hid: 32, img: '/game/standee5.png' },
+  { name: '沈周', hid: 44, img: '/game/standee6.png' },
+  { name: '文徵明', hid: 45, img: '/game/standee7.png' },
+  { name: '朱耷', hid: 55, img: '/game/standee8.png' }
+]
+const gameTitle = '中国文人画'.split('')
+const skyStars = Array.from({ length: 60 }, (_, i) => ({
+  id: i, left: Math.random() * 100, top: Math.random() * 100,
+  size: 1 + Math.random() * 2, delay: -(Math.random() * 5), dur: 2 + Math.random() * 4
+}))
+const musicOn = ref(false)
+let bgm = null
+function toggleMusic() {
+  if (!bgm) {
+    bgm = new Audio('/game/bgm.wav')
+    bgm.loop = true
+    bgm.volume = 0.45
+  }
+  if (musicOn.value) { bgm.pause(); musicOn.value = false }
+  else { bgm.play().then(() => { musicOn.value = true }).catch(() => {}) }
+}
+function openStand(hid) { router.push('/painters/' + hid) }
+function openPortal(path) { router.push(path) }
 import { getPaintingList } from '@/api/business'
 import { withCache } from '@/utils/cache'
 import { useRequestState } from '@/composables/useRequestState'
@@ -23,6 +55,19 @@ function observeReveals() {
 }
 const VISIT_KEY = 'ink-home-visited-v1'
 const visited = ref([])
+function autoStartBgm() {
+  if (bgm || musicOn.value) return
+  bgm = new Audio('/game/bgm.wav')
+  bgm.loop = true
+  bgm.volume = 0.45
+  bgm.play().then(() => { musicOn.value = true }).catch(() => {
+    // 浏览器拦截自动播放：等首次用户交互再试
+    window.addEventListener('pointerdown', firstTry, { once: true })
+  })
+}
+function firstTry() {
+  if (bgm) bgm.play().then(() => { musicOn.value = true }).catch(() => {})
+}
 onMounted(() => {
   run()
   observeReveals()
@@ -30,8 +75,13 @@ onMounted(() => {
     const saved = JSON.parse(localStorage.getItem(VISIT_KEY) || '[]')
     if (Array.isArray(saved)) visited.value = saved
   } catch (_) {}
+  autoStartBgm()
 })
-onBeforeUnmount(() => { if (revealObserver) revealObserver.disconnect() })
+onBeforeUnmount(() => {
+  if (revealObserver) revealObserver.disconnect()
+  window.removeEventListener('pointerdown', firstTry)
+  if (bgm) { bgm.pause(); bgm = null }
+})
 
 function markVisited(to) {
   if (visited.value.includes(to)) return
@@ -139,9 +189,46 @@ function onHeroMove(e) {
 
 <template>
   <div class="home">
-    <!-- ===== 全宽展陈卷首 ===== -->
-    <section class="hero" @mousemove="onHeroMove">
-      <div class="ink-scene" aria-hidden="true">
+    <!-- ===== 游戏化开场：星空 + 全身立绘 + 大字 ===== -->
+    <section class="game-hero">
+      <div class="game-sky" aria-hidden="true">
+        <div class="game-glow"></div>
+        <span v-for="s in skyStars" :key="'s' + s.id" class="game-star"
+          :style="{ left: s.left + '%', top: s.top + '%', width: s.size + 'px', height: s.size + 'px', animationDelay: s.delay + 's', animationDuration: s.dur + 's' }"></span>
+      </div>
+      <button type="button" class="music-btn" :class="{ on: musicOn }" @click="toggleMusic" :title="musicOn ? '关闭音乐' : '开启音乐'">
+        <span class="music-ico">{{ musicOn ? '♪' : '✦' }}</span> {{ musicOn ? '音乐开' : '音乐关' }}
+      </button>
+      <div class="container game-hero-container">
+        <div class="game-badge">DIGITAL LITERATI PAINTING · 雅集启幕</div>
+        <h1 class="game-title">
+          <span v-for="(ch, i) in gameTitle" :key="i" class="game-title-char" :style="{ animationDelay: (i * 0.1) + 's' }">{{ ch }}</span>
+        </h1>
+        <p class="game-subtitle">数 字 赏 析 平 台</p>
+        <div class="stand-line">
+          <div v-for="(s, i) in gameStands" :key="s.hid" class="stand" :style="{ animationDelay: (i * 0.08) + 's' }" @click="openStand(s.hid)">
+            <img :src="s.img" :alt="s.name" />
+            <span class="stand-name">{{ s.name }}</span>
+          </div>
+        </div>
+        <div class="game-actions">
+          <button type="button" class="game-cta" @click="enterGame">进入雅集 <i>▶</i></button>
+          <div class="game-quick">
+            <button type="button" @click="openPortal('/painters')">画家与作品</button>
+            <button type="button" @click="openPortal('/brush')">笔墨图式</button>
+            <button type="button" @click="openPortal('/learn')">学作画</button>
+            <button type="button" @click="openPortal('/pixel-lab')">拼豆工坊</button>
+            <button type="button" @click="openPortal('/levels')">闯关</button>
+          </div>
+        </div>
+      </div>
+      <span class="scroll-rod rod-top" aria-hidden="true"></span>
+      <span class="scroll-rod rod-bottom" aria-hidden="true"></span>
+    </section>
+
+    <!-- 旧水墨卷首（保留元素引用，隐藏） -->
+    <section class="hero hero-hidden" aria-hidden="true" style="display:none">
+      <div class="ink-scene">
         <div class="ink-glow"></div>
         <svg class="ink-mountain mountain-far" viewBox="0 0 1440 320" preserveAspectRatio="none">
           <defs><linearGradient id="inkMtFar" x1="0" y1="0" x2="0" y2="1">
@@ -975,5 +1062,100 @@ function onHeroMove(e) {
     opacity: 1 !important;
     transform: none !important;
   }
+}
+
+/* ===== 游戏化开场 ===== */
+.game-hero {
+  position: relative;
+  margin: 0 0 48px;
+  padding: 0 0 30px;
+  min-height: 720px;
+  background: radial-gradient(ellipse 120% 80% at 50% 12%, #1c2b4a 0%, #101a30 45%, #080d1c 100%);
+  border-bottom: 1px solid rgba(255, 209, 102, .25);
+  overflow: hidden;
+  color: #e8eef8;
+}
+.game-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.game-glow {
+  position: absolute; left: 50%; top: 34%; width: 900px; height: 520px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse, rgba(255, 209, 102, .16), transparent 65%);
+  filter: blur(10px);
+}
+.game-star {
+  position: absolute; border-radius: 50%; background: #ffe6a8;
+  box-shadow: 0 0 6px rgba(255, 226, 160, .8);
+  animation: twinkle ease-in-out infinite alternate;
+}
+@keyframes twinkle { from { opacity: .15; transform: scale(.6); } to { opacity: .9; transform: scale(1); } }
+.music-btn {
+  position: absolute; top: 22px; right: 26px; z-index: 6;
+  padding: 8px 16px; border-radius: 22px;
+  border: 1px solid rgba(255, 209, 102, .45);
+  background: rgba(10, 18, 36, .6); color: #ffd98a;
+  font-size: 13px; letter-spacing: 1px; cursor: pointer;
+  backdrop-filter: blur(6px); transition: .25s;
+}
+.music-btn:hover { background: rgba(255, 209, 102, .16); border-color: #ffd166; }
+.music-btn.on { background: rgba(255, 209, 102, .18); box-shadow: 0 0 16px rgba(255, 209, 102, .35); }
+.music-ico { font-size: 15px; margin-right: 3px; }
+.game-hero-container { position: relative; z-index: 2; text-align: center; padding-top: 46px; }
+.game-badge { font-size: 12px; letter-spacing: 3px; color: #6fd6c8; margin-bottom: 14px; }
+.game-title {
+  font-family: var(--font-serif, serif);
+  font-size: clamp(48px, 8vw, 96px); font-weight: 800; letter-spacing: 10px;
+  margin: 0; line-height: 1.1;
+  color: #ffcf5c;
+  text-shadow: 0 2px 0 #fff2c4, 0 4px 24px rgba(255, 190, 70, .6), 0 0 46px rgba(255, 170, 50, .35);
+}
+.game-title-char { display: inline-block; animation: titleFloat .8s ease both, titleGlow 3.2s ease-in-out infinite alternate; }
+@keyframes titleFloat { from { opacity: 0; transform: translateY(26px) rotate(-8deg); } to { opacity: 1; transform: none; } }
+@keyframes titleGlow { from { filter: brightness(1); } to { filter: brightness(1.25); } }
+.game-subtitle { font-size: clamp(15px, 2.4vw, 22px); letter-spacing: 8px; color: #cfe0f5; margin: 10px 0 26px; }
+.stand-line {
+  display: flex; align-items: flex-end; justify-content: center;
+  gap: clamp(6px, 1.1vw, 16px); padding: 0 16px; flex-wrap: nowrap;
+}
+.stand {
+  position: relative; width: clamp(70px, 9vw, 128px); aspect-ratio: 2 / 3;
+  cursor: pointer; border-radius: 60px 60px 8px 8px; overflow: hidden;
+  border: 2px solid rgba(255, 209, 102, .6);
+  box-shadow: 0 0 20px rgba(255, 209, 102, .28), inset 0 -40px 30px rgba(8, 13, 28, .55);
+  background: #efe9dc;
+  animation: standIn .75s ease both, floatY 4s ease-in-out infinite;
+  transition: transform .25s, border-color .25s;
+}
+@keyframes standIn { from { opacity: 0; transform: translateY(50px); } to { opacity: 1; transform: none; } }
+@keyframes floatY { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+.stand img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.stand:hover { transform: translateY(-14px) scale(1.06); border-color: #ff6b5b; box-shadow: 0 0 30px rgba(255, 107, 91, .6); z-index: 5; }
+.stand-name {
+  position: absolute; left: 0; right: 0; bottom: 0; text-align: center;
+  font-size: 13px; letter-spacing: 2px; color: #ffd98a; padding: 6px 0 5px;
+  background: linear-gradient(transparent, rgba(8, 13, 28, .9));
+  text-shadow: 0 1px 5px #000;
+}
+.game-actions { margin-top: 28px; }
+.game-cta {
+  padding: 13px 40px; border-radius: 30px; cursor: pointer;
+  border: 1px solid #ffd166; font-size: 17px; letter-spacing: 2px; font-weight: 700;
+  color: #1a1206; background: linear-gradient(180deg, #ffe6a0, #f0ac3d);
+  box-shadow: 0 6px 26px rgba(240, 172, 61, .4); transition: .25s;
+}
+.game-cta:hover { transform: translateY(-3px); box-shadow: 0 10px 34px rgba(240, 172, 61, .6); }
+.game-cta i { font-style: normal; margin-left: 6px; }
+.game-quick { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 20px; }
+.game-quick button {
+  padding: 8px 18px; border-radius: 20px; cursor: pointer;
+  border: 1px solid rgba(111, 214, 200, .4); background: rgba(20, 40, 60, .5);
+  color: #bfe9e2; font-size: 13px; letter-spacing: 1px; transition: .25s;
+}
+.game-quick button:hover { background: rgba(111, 214, 200, .18); border-color: #6fd6c8; color: #fff; transform: translateY(-2px); }
+@media (max-width: 640px) {
+  .game-hero { min-height: 600px; }
+  .game-title { letter-spacing: 4px; }
+  .stand { width: 60px; border-radius: 40px 40px 6px 6px; }
+  .stand-line { gap: 4px; }
+  .game-quick button { padding: 7px 12px; font-size: 12px; }
 }
 </style>
