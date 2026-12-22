@@ -80,15 +80,18 @@ const parade = computed(() => {
   return arr
 })
 
-/* ===== 花瓣粒子 ===== */
-const petals = Array.from({ length: 18 }, (_, i) => ({
-  id: i,
-  left: Math.random() * 100,
-  size: 10 + Math.random() * 12,
-  color: Math.random() > 0.5 ? '#d98b8b' : '#e0b0a0',
-  delay: Math.random() * 6,
-  duration: 7 + Math.random() * 8
-}))
+/* ===== 花瓣粒子：负延时让动画一加载就处于中途，打开即满屏飘落 ===== */
+const petals = Array.from({ length: 34 }, (_, i) => {
+  const duration = 7 + Math.random() * 8
+  return {
+    id: i,
+    left: Math.random() * 100,
+    size: 12 + Math.random() * 16,
+    color: Math.random() > 0.5 ? '#d98b8b' : '#e0b0a0',
+    duration,
+    delay: -(Math.random() * duration) // 关键：负延时，花瓣散布在飘落各阶段
+  }
+})
 
 function scrollTo(id) {
   const el = document.getElementById(id)
@@ -112,7 +115,7 @@ function scrollTo(id) {
       <div class="cloud c2">☁ ☁</div>
       <div class="petals">
         <span v-for="p in petals" :key="p.id" class="petal"
-          :style="{ left: p.left + 'vw', fontSize: p.size + 'px', color: p.color, animation: `fall ${p.duration}s linear ${p.delay}s infinite` }">✿</span>
+          :style="{ left: p.left + '%', fontSize: p.size + 'px', color: p.color, animation: `fall ${p.duration}s linear ${p.delay}s infinite` }">✿</span>
       </div>
 
       <div class="hud">
@@ -266,7 +269,12 @@ function scrollTo(id) {
 .c2 { top: 40%; left: -60%; animation: drift 48s linear infinite; opacity: .35; font-size: 90px; }
 @keyframes drift { from { transform: translateX(0); } to { transform: translateX(200vw); } }
 .petal { position: absolute; top: -20px; z-index: 2; pointer-events: none; opacity: .75; }
-@keyframes fall { 0% { transform: translateY(-20px) rotate(0); opacity: 0; } 10% { opacity: .8; } 100% { transform: translateY(660px) rotate(360deg); opacity: 0; } }
+@keyframes fall {
+  0% { transform: translateY(-30px) rotate(0); opacity: 0; }
+  8% { opacity: .9; }
+  88% { opacity: .9; }
+  100% { transform: translateY(680px) rotate(360deg); opacity: 0; }
+}
 
 .hud {
   display: flex; align-items: center; justify-content: space-between;
