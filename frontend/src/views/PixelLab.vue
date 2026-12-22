@@ -334,84 +334,107 @@ resetCanvas()
 
 <template>
   <div class="page">
-    <header v-if="stage !== 'lab'" class="page-head">
-      <div>
-        <h1 class="page-title">像素拼豆 · 笔墨临摹工坊</h1>
-        <p class="page-subtitle">先看示例学会怎么拼，再搜一幅名画开始创作</p>
-      </div>
-      <div class="head-actions">
-        <button v-if="stage === 'lab'" type="button" class="ghost-btn" @click="rewatchExample">重看示例</button>
-        <button type="button" class="help-btn" @click="openTutorial">不会拼？看教程</button>
-      </div>
-    </header>
-
-    <!-- 阶段二：搜索选画 —— 搜索框 + 画作下拉选项 -->
-    <section v-if="stage === 'search'" class="finder-card">
-      <div class="intro-eyebrow">第二步 · 搜一幅你想拼的画</div>
-      <h2 class="intro-title">想拼什么？搜一搜，或下拉选一幅</h2>
-
-      <div class="search-row">
-        <span class="search-icon" aria-hidden="true">⌕</span>
-        <input
-          v-model="searchQuery"
-          type="text"
-          class="search-input"
-          placeholder="输入一个字试试，如：山、竹、倪瓒、米点皴"
-          aria-label="搜索画作"
-          autocomplete="off"
-        />
-        <button v-if="searchQuery" type="button" class="search-clear" @click="searchQuery = ''">清除</button>
+    <!-- 阶段二：绚烂全屏搜索选画 —— 搜索框 + 即时提示 + 画作下拉选项 -->
+    <section v-if="stage === 'search'" class="lab-theater finder-theater">
+      <div class="lab-bg" aria-hidden="true">
+        <div class="lb-glow g1"></div>
+        <div class="lb-glow g2"></div>
+        <div class="lb-glow g3"></div>
+        <div class="lb-mountains">
+          <svg viewBox="0 0 1440 320" preserveAspectRatio="none">
+            <path d="M0 260 Q160 170 320 225 T640 200 T960 230 T1280 185 T1440 220 L1440 320 L0 320 Z" fill="rgba(212,175,110,.06)" />
+            <path d="M0 285 Q220 215 440 258 T880 245 T1440 265 L1440 320 L0 320 Z" fill="rgba(196,164,102,.09)" />
+          </svg>
+        </div>
+        <span v-for="i in 16" :key="i" class="lb-sparkle" :style="{ '--x': ((i * 41) % 96) + '%', '--y': ((i * 59) % 90) + '%', '--d': (i % 5) + 's' }"></span>
       </div>
 
-      <!-- 输入即提示：告诉用户有哪些画 -->
-      <div v-if="searchQuery" class="search-hint" :class="{ 'is-empty': !filteredWorks.length }">
-        <span class="hint-label">提示</span>
-        <span>{{ hintText }}</span>
-      </div>
-      <div v-if="suggestions.length" class="suggest-chips">
-        <button
-          v-for="s in suggestions"
-          :key="s.id"
-          type="button"
-          class="suggest-chip"
-          @click="pickSuggestion(s.id)"
-        >{{ s.name }} <em>{{ s.author }}</em></button>
-      </div>
+      <div class="lab-inner">
+        <header class="lab-topbar">
+          <div class="lt-brand">
+            <span class="lt-seal">拼</span>
+            <div>
+              <b>像素拼豆 · 笔墨临摹工坊</b>
+              <small>第二步 · 搜一幅你想拼的画，选好后由本画作者陪你逐笔拼</small>
+            </div>
+          </div>
+          <div class="lt-actions">
+            <button type="button" class="lt-btn" @click="rewatchExample">重看开场教学</button>
+            <button type="button" class="lt-btn" @click="openTutorial">不会拼？看教程</button>
+          </div>
+        </header>
 
-      <div class="picker-head">
-        <span>可选画作（{{ filteredWorks.length }}）</span>
-        <span class="picker-hint">点选一幅，再看开始拼</span>
-      </div>
+        <div class="finder-hero">
+          <div class="intro-eyebrow">✦ 第二步 · 搜一幅你想拼的画</div>
+          <h2 class="intro-title">想拼什么？搜一搜，或下拉选一幅</h2>
+          <p class="finder-lead">输入一个字即有提示 · 22 幅名画全部可拼 · 选好即进作者陪练课堂</p>
+        </div>
 
-      <!-- 画作下拉选项列表 -->
-      <div class="work-options" role="listbox" aria-label="画作选项">
-        <button
-          v-for="w in filteredWorks"
-          :key="w.id"
-          type="button"
-          role="option"
-          :aria-selected="w.id === selectedId"
-          class="work-option"
-          :class="{ active: w.id === selectedId }"
-          @click="pickWork(w.id)"
-        >
-          <span class="wo-check">{{ w.id === selectedId ? '✓' : '' }}</span>
-          <span class="wo-main">
-            <b class="wo-name">{{ w.name }}</b>
-            <span class="wo-meta">{{ w.dynasty }} · {{ w.author }} · {{ w.brush }}</span>
-          </span>
-          <span class="wo-level">{{ w.level }}</span>
-          <span v-if="bestMap[w.id]" class="wo-score">{{ bestMap[w.id] }}分</span>
-        </button>
-        <p v-if="!filteredWorks.length" class="no-result">没找到这幅画，换个关键词试试，或点下方按钮看教程。</p>
-      </div>
+        <div class="finder-card">
+          <div class="search-row">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input
+              v-model="searchQuery"
+              type="text"
+              class="search-input"
+              placeholder="输入一个字试试，如：山、竹、倪瓒、米点皴"
+              aria-label="搜索画作"
+              autocomplete="off"
+            />
+            <button v-if="searchQuery" type="button" class="search-clear" @click="searchQuery = ''">清除</button>
+          </div>
 
-      <div class="finder-footer">
-        <button type="button" class="primary-btn" :disabled="!filteredWorks.length" @click="startChosenWork">
-          就用《{{ pickedWork.name }}》，开始拼 →
-        </button>
-        <button type="button" class="text-btn" @click="openTutorial">不会拼？看教程</button>
-        <button type="button" class="text-btn" @click="rewatchExample">返回看示例</button>
+          <!-- 输入即提示：告诉用户有哪些画 -->
+          <div v-if="searchQuery" class="search-hint" :class="{ 'is-empty': !filteredWorks.length }">
+            <span class="hint-label">提示</span>
+            <span>{{ hintText }}</span>
+          </div>
+          <div v-if="suggestions.length" class="suggest-chips">
+            <button
+              v-for="s in suggestions"
+              :key="s.id"
+              type="button"
+              class="suggest-chip"
+              @click="pickSuggestion(s.id)"
+            >{{ s.name }} <em>{{ s.author }}</em></button>
+          </div>
+
+          <div class="picker-head">
+            <span>可选画作（{{ filteredWorks.length }}）</span>
+            <span class="picker-hint">点选一幅，再点开始拼</span>
+          </div>
+
+          <!-- 画作下拉选项列表 -->
+          <div class="work-options" role="listbox" aria-label="画作选项">
+            <button
+              v-for="w in filteredWorks"
+              :key="w.id"
+              type="button"
+              role="option"
+              :aria-selected="w.id === selectedId"
+              class="work-option"
+              :class="{ active: w.id === selectedId }"
+              @click="pickWork(w.id)"
+            >
+              <span class="wo-check">{{ w.id === selectedId ? '✓' : '' }}</span>
+              <span class="wo-main">
+                <b class="wo-name">{{ w.name }}</b>
+                <span class="wo-meta">{{ w.dynasty }} · {{ w.author }} · {{ w.brush }}</span>
+              </span>
+              <span class="wo-level">{{ w.level }}</span>
+              <span v-if="bestMap[w.id]" class="wo-score">{{ bestMap[w.id] }}分</span>
+            </button>
+            <p v-if="!filteredWorks.length" class="no-result">没找到这幅画，换个关键词试试，或点下方按钮看教程。</p>
+          </div>
+
+          <div class="finder-footer">
+            <button type="button" class="primary-btn" :disabled="!filteredWorks.length" @click="startChosenWork">
+              就用《{{ pickedWork.name }}》，开始拼 →
+            </button>
+            <button type="button" class="text-btn" @click="openTutorial">不会拼？看教程</button>
+            <button type="button" class="text-btn" @click="rewatchExample">返回看示例</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -857,6 +880,103 @@ resetCanvas()
 .lab-theater :deep(.step.done .step-btn) { background: rgba(255,250,238,.06); }
 .lab-theater :deep(.step.active .dot) { color: #231a12; }
 
+/* ===== 绚烂全屏搜索选画舞台 ===== */
+.finder-hero { padding: 30px 0 20px; text-align: center; }
+.finder-hero .intro-eyebrow {
+  font-size: 13px; letter-spacing: 4px; color: #f3d79b;
+  text-shadow: 0 0 18px rgba(243,215,155,.45);
+}
+.finder-hero .intro-title {
+  font-size: clamp(28px, 3.4vw, 42px); margin: 12px 0 8px; letter-spacing: 2px;
+  background: linear-gradient(120deg, #fff8ea 10%, #f3d79b 52%, #d6a55c 90%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(243,215,155,.18));
+}
+.finder-lead { margin: 0; font-size: 13px; letter-spacing: 1px; color: rgba(247,239,224,.66); }
+.finder-theater .finder-card {
+  max-width: 960px; margin: 0 auto 44px; padding: 28px 34px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(255,250,238,.11), rgba(255,250,238,.045));
+  border: 1px solid rgba(243,215,155,.34);
+  box-shadow: 0 24px 70px rgba(0,0,0,.42), 0 0 50px rgba(243,215,155,.08), inset 0 1px 0 rgba(255,248,234,.12);
+  backdrop-filter: blur(12px);
+  animation: thBubbleIn .45s cubic-bezier(.2,.9,.3,1) both;
+}
+.finder-theater .search-row { margin: 0 0 16px; }
+.finder-theater .search-icon { left: 18px; color: #f3d79b; text-shadow: 0 0 10px rgba(243,215,155,.55); }
+.finder-theater .search-input {
+  padding: 15px 18px 15px 48px; font-size: 15px; color: #fff8ea;
+  background: rgba(15,14,20,.52); border: 1px solid rgba(243,215,155,.34); border-radius: 14px;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.finder-theater .search-input::placeholder { color: rgba(247,239,224,.42); }
+.finder-theater .search-input:focus {
+  border-color: #f3d79b; box-shadow: 0 0 0 3px rgba(243,215,155,.16), 0 0 28px rgba(243,215,155,.15);
+}
+.finder-theater .search-clear {
+  padding: 10px 16px; font-size: 12px; color: #f3d79b;
+  background: rgba(243,215,155,.08); border: 1px solid rgba(243,215,155,.32); border-radius: 999px;
+}
+.finder-theater .search-clear:hover { background: rgba(243,215,155,.18); }
+.finder-theater .search-hint {
+  margin: 0 0 12px; padding: 10px 14px; font-size: 13px; color: #fbf5e8;
+  background: rgba(243,215,155,.1); border: 1px solid rgba(243,215,155,.3); border-radius: 12px;
+}
+.finder-theater .search-hint .hint-label {
+  color: #231a12; background: linear-gradient(120deg, #f3d79b, #d6a55c);
+}
+.finder-theater .search-hint.is-empty { background: rgba(192,83,60,.16); border-color: rgba(224,109,82,.45); color: #ffd3c4; }
+.finder-theater .suggest-chips { gap: 8px; margin-bottom: 18px; }
+.finder-theater .suggest-chip {
+  font-size: 12px; padding: 6px 13px; color: #f3d79b;
+  background: rgba(243,215,155,.08); border: 1px solid rgba(243,215,155,.38); border-radius: 999px;
+}
+.finder-theater .suggest-chip:hover {
+  color: #231a12; background: linear-gradient(120deg, #f3d79b, #d6a55c);
+  box-shadow: 0 4px 16px rgba(243,215,155,.25);
+}
+.finder-theater .picker-head { color: #f6e7c8; font-size: 14px; margin: 4px 0 12px; }
+.finder-theater .picker-hint { color: rgba(247,239,224,.55); }
+.finder-theater .work-options {
+  gap: 10px; max-height: min(46vh, 440px); padding-right: 6px;
+  scrollbar-width: thin; scrollbar-color: rgba(243,215,155,.45) transparent;
+}
+.finder-theater .work-option {
+  padding: 13px 16px; border-radius: 13px;
+  background: rgba(255,250,238,.06); border: 1px solid rgba(243,215,155,.2);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.finder-theater .work-option:hover {
+  transform: translateX(4px); border-color: rgba(243,215,155,.55);
+  background: rgba(243,215,155,.1);
+}
+.finder-theater .work-option.active {
+  border-color: #f3d79b; background: linear-gradient(95deg, rgba(243,215,155,.2), rgba(243,215,155,.06));
+  box-shadow: 0 0 0 1px rgba(243,215,155,.5) inset, 0 8px 26px rgba(0,0,0,.25), 0 0 20px rgba(243,215,155,.12);
+}
+.finder-theater .wo-check {
+  width: 24px; height: 24px; display: grid; place-items: center; flex: 0 0 24px;
+  border-radius: 50%; color: #231a12; font-size: 13px; font-weight: 700;
+  background: linear-gradient(120deg, #f3d79b, #d6a55c);
+}
+.finder-theater .work-option:not(.active) .wo-check {
+  background: transparent; border: 1px solid rgba(243,215,155,.28);
+}
+.finder-theater .wo-name { font-size: 16px; color: #fff8ea; }
+.finder-theater .wo-meta { color: rgba(247,239,224,.58); }
+.finder-theater .wo-level { color: #f3d79b; border-color: rgba(243,215,155,.36); background: rgba(243,215,155,.06); }
+.finder-theater .wo-score { color: #fff; background: linear-gradient(120deg, #c0533c, #8c3728); }
+.finder-theater .no-result { color: rgba(247,239,224,.6); }
+.finder-theater .finder-footer { gap: 18px; margin-top: 22px; padding-top: 20px; border-top: 1px dashed rgba(243,215,155,.22); }
+.finder-theater .primary-btn {
+  padding: 13px 28px; font-size: 15px; letter-spacing: 1px; color: #231a12;
+  background: linear-gradient(120deg, #f3d79b, #d6a55c); border-radius: 999px;
+  box-shadow: 0 8px 26px rgba(214,165,92,.3);
+}
+.finder-theater .primary-btn:disabled { background: rgba(243,215,155,.15); color: rgba(247,239,224,.4); box-shadow: none; }
+.finder-theater .text-btn { color: #f3d79b; font-size: 13px; }
+.finder-theater .text-btn:hover { color: #fff8ea; }
+
 .lab-grid {
   display: grid;
   grid-template-columns: minmax(270px, 320px) minmax(0, 1fr) minmax(260px, 310px);
@@ -960,6 +1080,7 @@ resetCanvas()
 @media (max-width: 600px) {
   .page { padding: 0 12px 40px; }
   .page-title { font-size: 24px; }
-  .finder-card { padding: 20px 16px; }
+  .finder-card, .finder-theater .finder-card { padding: 20px 16px; }
+  .finder-hero { padding: 22px 0 14px; }
 }
 </style>
