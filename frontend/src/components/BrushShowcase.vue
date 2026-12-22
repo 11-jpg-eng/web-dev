@@ -71,7 +71,8 @@ function typeOut(text) {
   const target = text || ''
   displayLine.value = ''
   if (!target) return
-  let i = 0
+  displayLine.value = target.slice(0, 1)
+  let i = 1
   typeTimer = setInterval(() => {
     i += 1
     displayLine.value = target.slice(0, i)
@@ -120,17 +121,19 @@ function setNarrLine(i, token) {
     if (token === narrToken && narrating.value && lineIndex.value === i) setNarrLine(i + 1, token)
   }, guardMs(lines[i]))
 }
-function startNarration() {
+function startNarration(startIdx = 0) {
+  const lines = narrationFor(props.profile?.id)
+  const from = Math.max(0, Math.min(lines.length - 1, Number(startIdx) || 0))
   resetCoach()
   const token = ++narrToken
   narrating.value = true
-  setNarrLine(0, token)
+  setNarrLine(from, token)
   restart() // 只重起一次动画，之后画面连续铺画，不再逐句硬跳
-  const lines = narrationFor(props.profile?.id)
   if (!speechSupported.value) return
   try {
-    // 四句一次性排队连读，中途不 cancel、不等 onend 再开口，听起来顺滑不卡
-    lines.forEach((tx, i) => {
+    // 从所选关卡起一次性排队连读，中途不 cancel、不等 onend 再开口，听起来顺滑不卡
+    for (let i = from; i < lines.length; i++) {
+      const tx = lines[i]
       const u = new SpeechSynthesisUtterance(tx)
       u.lang = 'zh-CN'
       u.rate = 1.02
@@ -145,8 +148,12 @@ function startNarration() {
         if (token === narrToken && narrating.value && lineIndex.value <= i) setNarrLine(i + 1, token)
       }
       window.speechSynthesis.speak(u)
-    })
+    }
   } catch { /* 已由安全阀兜底推进 */ }
+}
+/** 直接跳到某一关（0=来历 … 4=落印）：从这一关开始往后讲，不用一步步等 */
+function jumpToStage(i) {
+  startNarration(i)
 }
 function finishNarration(token) {
   if (token !== undefined && token !== narrToken) return
@@ -1120,9 +1127,16 @@ function posOf(e) {
   return { x: (e.clientX - r.left) / r.width * 480, y: (e.clientY - r.top) / r.height * 320 }
 }
 function onDown(e) {
+  const p = posOf(e)
+  // 点画布底部的闯关进度条也能直接跳关
+  if (p.y >= 282 && p.x >= 198 && p.x <= 468) {
+    const idx = Math.floor((p.x - 198) / 54)
+    jumpToStage(Math.max(0, Math.min(STAGE_NAMES.length - 1, idx)))
+    return
+  }
   canvas.value?.setPointerCapture?.(e.pointerId)
   drawing = true
-  curUser = [{ ...posOf(e), t: performance.now() }]
+  curUser = [{ ...p, t: performance.now() }]
   userStrokes.push(curUser)
   if (guideOn.value) guideActive.value = true
   cleared.value = false
@@ -1222,36 +1236,43 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
       <template v-if="narrating">
         <span class="qb-step">第 {{ lineIndex + 1 }} / {{ STAGE_NAMES.length }} 关</span>
         <span class="qb-title">{{ quest.titles[lineIndex] }}</span>
-        <span class="qb-pips" aria-hidden="true">
-          <i v-for="(s, i) in STAGE_NAMES" :key="s" class="qb-pip"
-            :class="{ done: i < lineIndex, on: i === lineIndex }">{{ i < lineIndex ? '✓' : i + 1 }}</i>
+        <span class="qb-pips" role="group" aria-label="跳到指定关卡">
+          <button v-for="(s, i) in STAGE_NAMES" :key="s" type="button" class="qb-pip"
+            :class="{ done: i < lineIndex, on: i === lineIndex }"
+            :title="`跳到第 ${i + 1} 关：${STAGE_NAMES[i]}`"
+            @click="jumpToStage(i)">{{ i < lineIndex ? '✓' : i + 1 }}</button>
         </span>
         <span class="qb-xp">+{{ (lineIndex + 1) * 20 }} 经验</span>
       </template>
       <template v-else-if="practice">
         <span class="qb-step boss">{{ cleared ? '通关成功' : '终极试炼' }}</span>
         <span class="qb-title">{{ cleared ? `徽章到手：${quest.reward.badge}` : guideTrack.tip }}</span>
-        <span class="qb-pips" aria-hidden="true">
-          <i v-for="s in STAGE_NAMES" :key="s" class="qb-pip done">✓</i>
+        <span class="qb-pips" role="group" aria-label="回到某一关再听">
+          <button v-for="(s, i) in STAGE_NAMES" :key="s" type="button" class="qb-pip done"
+            :title="`回到第 ${i + 1} 关：${STAGE_NAMES[i]}`"
+            @click="jumpToStage(i)">✓</button>
           <i class="qb-pip boss-pip" :class="{ on: !cleared }">{{ cleared ? '★' : 'Boss' }}</i>
         </span>
         <span v-if="cleared" class="qb-xp reward">🎉 {{ quest.reward.work }}</span>
       </template>
       <template v-else>
         <span class="qb-step">笔法闯关</span>
-        <span class="qb-title">{{ STAGE_NAMES.length }} 关：来历故事 → 起笔 · 行笔 · 收锋 · 落印 → 亲手试炼</span>
-        <span class="qb-pips" aria-hidden="true">
-          <i v-for="(s, i) in STAGE_NAMES" :key="s" class="qb-pip">{{ i + 1 }}</i>
+        <span class="qb-title">{{ STAGE_NAMES.length }} 关：来历 → 起笔 · 行笔 · 收锋 · 落印 → 试炼</span>
+        <span class="qb-pips" role="group" aria-label="从某一关开始闯关">
+          <button v-for="(s, i) in STAGE_NAMES" :key="s" type="button" class="qb-pip"
+            :title="`直接从第 ${i + 1} 关开始：${STAGE_NAMES[i]}`"
+            @click="jumpToStage(i)">{{ i + 1 }}</button>
         </span>
+        <span class="qb-tip">点数字可跳关</span>
       </template>
     </div>
 
     <div class="canvas-wrap">
       <canvas ref="canvas" class="show-canvas"
         @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" />
-      <!-- 小墨童：连讲五关（来历 + 四步），再自动进入终极试炼，画完当场点评 -->
+      <!-- 小墨童：点「开始闯关」后才开口，讲完自动进入终极试炼；未开始时只安静站着 -->
       <InkScholarGuide :line="displayLine" :stage-label="stageLabel"
-        :speaking="guideTalking" @toggle="toggleNarration" />
+        :speaking="guideTalking" :show-speech="narrating || practice" @toggle="toggleNarration" />
       <span class="show-hint">{{ hint }}</span>
       <span class="show-label">{{ name }}</span>
     </div>
@@ -1308,10 +1329,15 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
 .qb-pips { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .qb-pip {
   display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 4px;
-  border-radius: 999px; font-style: normal; font-size: 10px; line-height: 1;
+  border-radius: 999px; font-style: normal; font-family: inherit; font-size: 10px; line-height: 1;
   color: #9a8b7c; background: #f3ebde; border: 1px solid #e2d7c5;
   transition: all .25s;
 }
+button.qb-pip { cursor: pointer; }
+button.qb-pip:hover { color: #8c4b3e; border-color: #b8402c; transform: translateY(-1px); }
+button.qb-pip.on:hover { color: #fff; }
+button.qb-pip:focus-visible { outline: 2px solid rgba(184, 64, 44, .45); outline-offset: 1px; }
+.qb-tip { flex: none; font-size: 10px; color: #a08f7d; }
 .qb-pip.done { color: #8c4b3e; background: #f3e3d6; border-color: rgba(140, 75, 62, .35); }
 .qb-pip.on {
   color: #fff; background: #b8402c; border-color: #b8402c; transform: scale(1.14);
@@ -1342,7 +1368,7 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
   color: rgba(50, 45, 40, .6); writing-mode: vertical-rl; pointer-events: none;
 }
 @media (max-width: 600px) {
-  .qb-xp { display: none; }
+  .qb-xp, .qb-tip { display: none; }
   .quest-bar { gap: 6px; padding: 7px 10px; }
 }
 @media (prefers-reduced-motion: reduce) {

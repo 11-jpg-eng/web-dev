@@ -8,14 +8,16 @@ import { GUIDE_NAME } from '@/data/brushNarration'
 defineProps({
   line: { type: String, default: '' },
   stageLabel: { type: String, default: '' },
-  speaking: { type: Boolean, default: false }
+  speaking: { type: Boolean, default: false },
+  showSpeech: { type: Boolean, default: true }
 })
 const emit = defineEmits(['toggle'])
 </script>
 
 <template>
   <div class="guide" :class="{ speaking }">
-    <div class="guide-figure" role="button" tabindex="0" title="点小墨童，听他慢慢讲"
+    <div class="guide-figure" role="button" tabindex="0"
+      :title="showSpeech ? '点小墨童，听他慢慢讲' : '点小墨童，开始闯关'"
       @click="emit('toggle')" @keydown.enter="emit('toggle')">
       <svg viewBox="0 0 110 132" class="guide-svg" aria-hidden="true">
         <defs>
@@ -142,7 +144,7 @@ const emit = defineEmits(['toggle'])
       </svg>
     </div>
 
-    <div class="guide-speech">
+    <div v-if="showSpeech" class="guide-speech">
       <div class="guide-meta">
         <span class="guide-name">{{ GUIDE_NAME }}</span>
         <span v-if="stageLabel" class="guide-stage">{{ stageLabel }}</span>
