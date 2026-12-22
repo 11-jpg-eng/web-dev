@@ -6,6 +6,16 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PixelGrid from '@/components/PixelGrid.vue'
+import {
+  playTheaterOpen,
+  playTheaterTransition,
+  playTheaterClick,
+  playTheaterBead,
+  playTheaterFinish,
+  playTheaterToggle,
+  setTheaterAudioEnabled,
+  unlockTheaterAudio
+} from '@/utils/theaterAudio.js'
 
 const props = defineProps({
   variant: { type: String, default: 'intro' }, // intro | tutorial
@@ -96,12 +106,19 @@ const sceneIndex = ref(0)
 const scene = computed(() => scenes.value[sceneIndex.value] || scenes.value[0])
 const playing = ref(true)
 const voiceOn = ref(true)
+const sfxOn = ref(true)
 const speaking = ref(false)
 const fillProgress = ref(0) // 0..1 第三步逐格填色动画
+const transitioning = ref(false)
+const transDir = ref('next')
+const enterDir = ref('next')
 
 let playTimer = null
 let fillTimer = null
+let transTimer = null
+let transEndTimer = null
 let speakToken = 0
+let beadStep = 0
 
 function pickVoice() {
   try {
@@ -144,6 +161,10 @@ function clearTimers() {
   if (playTimer) { clearTimeout(playTimer); playTimer = null }
   if (fillTimer) { clearInterval(fillTimer); fillTimer = null }
 }
+function clearTransTimers() {
+  if (transTimer) { clearTimeout(transTimer); transTimer = null }
+  if (transEndTimer) { clearTimeout(transEndTimer); transEndTimer = null }
+}
 
 function scheduleNext() {
   clearTimers()
@@ -152,10 +173,11 @@ function scheduleNext() {
   const ms = Math.max(5200, Math.min(15000, scene.value.narration.length * 175 + 1800))
   playTimer = setTimeout(() => {
     if (sceneIndex.value < scenes.value.length - 1) {
-      sceneIndex.value++
+      activateScene(sceneIndex.value + 1, { dir: 'next' })
     } else {
       playing.value = false
       stopSpeech()
+      playTheaterFinish()
     }
   }, ms)
 }
@@ -164,42 +186,100 @@ function startFillAnimation() {
   if (fillTimer) { clearInterval(fillTimer); fillTimer = null }
   if (scene.value.demo !== 'fill') { fillProgress.value = 1; return }
   fillProgress.value = 0
+  beadStep = 0
+  let tick = 0
   fillTimer = setInterval(() => {
     fillProgress.value = Math.min(1, fillProgress.value + 0.02)
+    tick++
+    // 每两帧落一颗豆，配清脆五声木鱼音
+    if (playing.value && tick % 2 === 0 && fillProgress.value < 1) {
+      playTheaterBead(beadStep++)
+    }
     if (fillProgress.value >= 1 && fillTimer) { clearInterval(fillTimer); fillTimer = null }
   }, 70)
 }
 
-function activateScene(idx) {
+function setScene(idx, dir = 'next') {
   sceneIndex.value = Math.max(0, Math.min(scenes.value.length - 1, idx))
+  enterDir.value = dir
   startFillAnimation()
   speakCurrent()
   scheduleNext()
 }
 
+function activateScene(idx, opts = {}) {
+  const target = Math.max(0, Math.min(scenes.value.length - 1, idx))
+  const dir = opts.dir || (target >= sceneIndex.value ? 'next' : 'prev')
+  clearTransTimers()
+  if (opts.immediate) {
+    transitioning.value = false
+    setScene(target, dir)
+    return
+  }
+  // 全屏转场：墨幕扫过 + 鎏金光晕 + 印章闪现，与风铃音效同步
+  transDir.value = dir
+  transitioning.value = true
+  playTheaterTransition(dir)
+  transTimer = setTimeout(() => {
+    setScene(target, dir)
+    transTimer = null
+  }, 240)
+  transEndTimer = setTimeout(() => {
+    transitioning.value = false
+    transEndTimer = null
+  }, 760)
+}
+
 function nextScene() {
-  if (sceneIndex.value < scenes.value.length - 1) activateScene(sceneIndex.value + 1)
+  playTheaterClick()
+  if (sceneIndex.value < scenes.value.length - 1) activateScene(sceneIndex.value + 1, { dir: 'next' })
   else finish()
 }
-function prevScene() { if (sceneIndex.value > 0) activateScene(sceneIndex.value - 1) }
+function prevScene() {
+  playTheaterClick()
+  if (sceneIndex.value > 0) activateScene(sceneIndex.value - 1, { dir: 'prev' })
+}
+function onSegmentClick(i) {
+  playTheaterClick()
+  activateScene(i, { dir: i >= sceneIndex.value ? 'next' : 'prev' })
+}
 function togglePlay() {
+  playTheaterClick()
   playing.value = !playing.value
   if (playing.value) { speakCurrent(); scheduleNext(); startFillAnimation() }
   else { stopSpeech(); clearTimers() }
 }
 function toggleVoice() {
+  unlockTheaterAudio()
+  playTheaterToggle(!voiceOn.value)
   voiceOn.value = !voiceOn.value
   if (voiceOn.value && playing.value) speakCurrent()
   else stopSpeech()
 }
+function toggleSfx() {
+  sfxOn.value = !sfxOn.value
+  setTheaterAudioEnabled(sfxOn.value)
+  if (sfxOn.value) {
+    unlockTheaterAudio()
+    playTheaterToggle(true)
+  }
+}
+function replaySpeech() {
+  playTheaterClick()
+  speakCurrent()
+}
 function finish() {
+  playTheaterFinish()
   stopSpeech()
   clearTimers()
+  clearTransTimers()
   emit('finish')
 }
 function close() {
+  playTheaterClick()
   stopSpeech()
   clearTimers()
+  clearTransTimers()
   emit('close')
 }
 
@@ -221,17 +301,20 @@ const demoCells = computed(() => {
 })
 const demoTarget = computed(() => (scene.value.demo === 'finished' ? [] : props.target || []))
 
-watch(() => props.variant, () => activateScene(0))
+watch(() => props.variant, () => activateScene(0, { immediate: true }))
 
 onMounted(() => {
-  // 浏览器通常要求用户手势后才允许语音；先尝试一次，被拦截时保留"开启语音"按钮
-  activateScene(0)
+  // 浏览器通常要求用户手势后才允许语音/音频；先尝试一次，被拦截时由点击任意处解锁
+  unlockTheaterAudio()
+  setTheaterAudioEnabled(sfxOn.value)
+  activateScene(0, { immediate: true })
+  playTheaterOpen()
 })
-onBeforeUnmount(() => { stopSpeech(); clearTimers() })
+onBeforeUnmount(() => { stopSpeech(); clearTimers(); clearTransTimers() })
 </script>
 
 <template>
-  <section class="theater" role="dialog" aria-modal="true" :aria-label="variant === 'tutorial' ? '真人讲解教学' : '开场教学'">
+  <section class="theater" role="dialog" aria-modal="true" :aria-label="variant === 'tutorial' ? '真人讲解教学' : '开场教学'" @pointerdown="unlockTheaterAudio">
     <!-- 绚烂背景：墨夜渐变 + 鎏金光晕 + 流动云纹 + 星点 -->
     <div class="th-bg" aria-hidden="true">
       <div class="th-glow g1"></div>
@@ -260,6 +343,9 @@ onBeforeUnmount(() => { stopSpeech(); clearTimers() })
         <button type="button" class="th-icon-btn" @click="toggleVoice" :title="voiceOn ? '关闭语音讲解' : '开启语音讲解'">
           {{ voiceOn ? '🔊 语音开' : '🔇 语音关' }}
         </button>
+        <button type="button" class="th-icon-btn" @click="toggleSfx" :title="sfxOn ? '关闭音效与转场声' : '开启音效与转场声'">
+          {{ sfxOn ? '🎵 音效开' : '🔕 音效关' }}
+        </button>
         <button type="button" class="th-icon-btn" @click="close">跳过 ×</button>
       </div>
     </header>
@@ -284,14 +370,14 @@ onBeforeUnmount(() => { stopSpeech(); clearTimers() })
           </div>
         </div>
 
-        <div class="th-speech-card" :key="scene.no + '-speech'">
+        <div class="th-speech-card" :key="scene.no + '-speech'" :class="'enter-' + enterDir">
           <div class="th-speech-tag">{{ speaking ? '● 正在讲解' : '讲解词' }}</div>
           <p class="th-speech-text">{{ scene.narration }}</p>
-          <button type="button" class="th-replay" @click="speakCurrent">↻ 重听这一句</button>
+          <button type="button" class="th-replay" @click="replaySpeech">↻ 重听这一句</button>
         </div>
       </div>
 
-      <div class="th-stage" :key="scene.no + '-stage'">
+      <div class="th-stage" :key="scene.no + '-stage'" :class="'enter-' + enterDir">
         <div class="th-kicker">{{ scene.kicker }}</div>
         <h2 class="th-title-main">{{ scene.title }}</h2>
         <p class="th-subtitle">{{ scene.subtitle }}</p>
@@ -321,7 +407,7 @@ onBeforeUnmount(() => { stopSpeech(); clearTimers() })
     <!-- 底部：进度与分镜导航 -->
     <footer class="th-bottom">
       <div class="th-progress">
-        <button v-for="(s, i) in scenes" :key="s.no" type="button" class="th-prog-seg" :class="{ done: i < sceneIndex, active: i === sceneIndex }" @click="activateScene(i)" :title="s.title">
+        <button v-for="(s, i) in scenes" :key="s.no" type="button" class="th-prog-seg" :class="{ done: i < sceneIndex, active: i === sceneIndex }" @click="onSegmentClick(i)" :title="s.title">
           <span>{{ s.no }}</span>
           <i></i>
         </button>
@@ -333,6 +419,14 @@ onBeforeUnmount(() => { stopSpeech(); clearTimers() })
         <button v-else type="button" class="th-next" @click="finish">看完了，去找画 →</button>
       </div>
     </footer>
+
+    <!-- 全屏转场特效：墨幕横扫 + 鎏金光带 + 墨晕扩散 + 印章闪现，与风铃音效同步 -->
+    <div v-if="transitioning" class="th-transition" :class="'dir-' + transDir" aria-hidden="true">
+      <div class="th-curtain"></div>
+      <div class="th-ink-bloom"></div>
+      <div class="th-sweep"></div>
+      <div class="th-seal-flash">拼</div>
+    </div>
   </section>
 </template>
 
@@ -437,7 +531,7 @@ onBeforeUnmount(() => { stopSpeech(); clearTimers() })
   width: 100%; max-width: 440px; padding: 16px 20px;
   background: rgba(255,251,242,.09); border: 1px solid rgba(243,215,155,.26);
   border-radius: 16px; backdrop-filter: blur(10px);
-  animation: thSlideIn .45s cubic-bezier(.2,.9,.3,1) both;
+  animation: thEnterNext .55s cubic-bezier(.2,.9,.3,1) both;
 }
 .th-speech-tag { font-size: 11px; letter-spacing: 2px; color: #f3d79b; font-weight: 700; margin-bottom: 8px; }
 .th-speech-text { margin: 0; font-size: 15px; line-height: 1.9; color: #fbf5e8; letter-spacing: .3px; }
@@ -446,10 +540,12 @@ onBeforeUnmount(() => { stopSpeech(); clearTimers() })
   background: none; border: none; cursor: pointer;
 }
 .th-replay:hover { text-decoration: underline; }
-@keyframes thSlideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes thEnterNext { from { opacity: 0; transform: translateX(38px) scale(.98); } to { opacity: 1; transform: translateX(0) scale(1); } }
+@keyframes thEnterPrev { from { opacity: 0; transform: translateX(-38px) scale(.98); } to { opacity: 1; transform: translateX(0) scale(1); } }
+.enter-prev { animation-name: thEnterPrev; }
 
 /* 右侧：大演示舞台 */
-.th-stage { animation: thSlideIn .5s cubic-bezier(.2,.9,.3,1) both; }
+.th-stage { animation: thEnterNext .55s cubic-bezier(.2,.9,.3,1) both; }
 .th-kicker { font-size: 13px; letter-spacing: 3px; color: #f3d79b; font-weight: 600; }
 .th-title-main {
   font-family: var(--font-serif, serif); font-size: clamp(28px, 3vw, 42px);
@@ -505,6 +601,74 @@ onBeforeUnmount(() => { stopSpeech(); clearTimers() })
   box-shadow: 0 8px 24px rgba(214,165,92,.35);
 }
 
+/* ===== 全屏转场特效：墨幕横扫 + 墨晕扩散 + 鎏金光带 + 印章闪现 ===== */
+.th-transition {
+  position: absolute; inset: 0; z-index: 30; pointer-events: none; overflow: hidden;
+}
+.th-curtain {
+  position: absolute; inset: -10% -20%;
+  background: linear-gradient(105deg,
+    rgba(11,12,18,0) 0%, rgba(23,22,30,.96) 22%, rgba(52,40,32,.98) 50%,
+    rgba(20,20,28,.96) 78%, rgba(11,12,18,0) 100%);
+  animation: thCurtainNext .76s cubic-bezier(.55,.05,.25,1) both;
+}
+.dir-prev .th-curtain { animation-name: thCurtainPrev; }
+@keyframes thCurtainNext {
+  0% { transform: translateX(-125%) skewX(-14deg); }
+  30%, 46% { transform: translateX(0) skewX(0deg); }
+  100% { transform: translateX(125%) skewX(-14deg); }
+}
+@keyframes thCurtainPrev {
+  0% { transform: translateX(125%) skewX(14deg); }
+  30%, 46% { transform: translateX(0) skewX(0deg); }
+  100% { transform: translateX(-125%) skewX(14deg); }
+}
+.th-ink-bloom {
+  position: absolute; left: 50%; top: 50%; width: 130vmax; height: 130vmax;
+  margin: -65vmax 0 0 -65vmax; border-radius: 50%;
+  background: radial-gradient(circle, rgba(243,215,155,.24) 0%, rgba(192,83,60,.16) 28%, rgba(15,16,24,.7) 56%, transparent 70%);
+  animation: thBloom .76s ease-out both;
+}
+@keyframes thBloom {
+  0% { transform: scale(.15); opacity: 0; }
+  32% { opacity: 1; }
+  100% { transform: scale(1.15); opacity: 0; }
+}
+.th-sweep {
+  position: absolute; top: -20%; bottom: -20%; width: 26%; left: -30%;
+  background: linear-gradient(90deg, transparent, rgba(255,231,175,.45), rgba(243,215,155,.14), transparent);
+  filter: blur(6px);
+  animation: thSweepNext .76s ease-in-out both;
+}
+.dir-prev .th-sweep { animation-name: thSweepPrev; }
+@keyframes thSweepNext {
+  0% { left: -30%; opacity: 0; }
+  20% { opacity: 1; }
+  80% { left: 110%; opacity: .8; }
+  100% { left: 120%; opacity: 0; }
+}
+@keyframes thSweepPrev {
+  0% { left: 110%; opacity: 0; }
+  20% { opacity: 1; }
+  80% { left: -30%; opacity: .8; }
+  100% { left: -40%; opacity: 0; }
+}
+.th-seal-flash {
+  position: absolute; left: 50%; top: 50%;
+  width: 88px; height: 88px; display: grid; place-items: center;
+  font-family: var(--font-serif, serif); font-size: 44px; color: #fff3d6;
+  background: linear-gradient(145deg, rgba(192,83,60,.94), rgba(128,45,32,.94));
+  border: 2px solid rgba(243,215,155,.82); border-radius: 14px;
+  box-shadow: 0 0 60px rgba(243,215,155,.55), 0 16px 40px rgba(0,0,0,.5);
+  animation: thSealFlash .76s ease-out both;
+}
+@keyframes thSealFlash {
+  0% { opacity: 0; transform: translate(-50%,-50%) scale(.45) rotate(-12deg); }
+  28% { opacity: 1; transform: translate(-50%,-50%) scale(1.06) rotate(0deg); }
+  55% { opacity: 1; transform: translate(-50%,-50%) scale(1) rotate(0deg); }
+  100% { opacity: 0; transform: translate(-50%,-50%) scale(1.25) rotate(6deg); }
+}
+
 @media (max-width: 980px) {
   .th-top { padding: 14px 20px; }
   .th-main { grid-template-columns: 1fr; gap: 16px; padding: 16px 20px; overflow-y: auto; }
@@ -516,5 +680,6 @@ onBeforeUnmount(() => { stopSpeech(); clearTimers() })
 }
 @media (prefers-reduced-motion: reduce) {
   .th-glow, .th-sparkle, .th-ring, .th-halo, .th-wave span, .th-live-dot { animation: none !important; }
+  .th-transition { display: none; }
 }
 </style>
