@@ -15,6 +15,49 @@ const gameStands = [
   { name: '朱耷', hid: 55, img: '/game/standee8.png' }
 ]
 const gameTitle = '中国文人画'.split('')
+
+/* ===== 名画细观：放大镜 + 4D 视差立体观画 ===== */
+const masterArt = '/images/p1.png'
+const artHover = ref(false)
+const artLens = ref({ x: 50, y: 50 })      // 鼠标在画中的百分比位置
+const artTilt = ref({ rx: 0, ry: 0 })      // 3D 倾斜角度
+const artStage = ref({ w: 0, h: 0 })       // 画幅实际尺寸
+const LENS_SIZE = 158                     // 放大镜直径 px
+const ART_ZOOM = 2.5                      // 放大倍率
+
+const artTiltStyle = computed(() => ({
+  transform: `rotateX(${artTilt.value.rx}deg) rotateY(${artTilt.value.ry}deg) scale(1.02)`
+}))
+// 各层随鼠标产生不同位移，形成 4D 立体观感（2D 位移，避免多层 3D 叠加畸变）
+function artLayer(factor) {
+  const dx = (artLens.value.x - 50) * factor
+  const dy = (artLens.value.y - 50) * factor
+  return { transform: `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px)` }
+}
+const lensBoxStyle = computed(() => ({
+  left: artLens.value.x + '%',
+  top: artLens.value.y + '%'
+}))
+const lensCanvasStyle = computed(() => {
+  const w = artStage.value.w * ART_ZOOM
+  const h = artStage.value.h * ART_ZOOM
+  const tx = -(artLens.value.x / 100) * w + LENS_SIZE / 2
+  const ty = -(artLens.value.y / 100) * h + LENS_SIZE / 2
+  return { width: w + 'px', height: h + 'px', transform: `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px)` }
+})
+function onArtMove(e) {
+  const rect = e.currentTarget.getBoundingClientRect()
+  artStage.value = { w: rect.width, h: rect.height }
+  const px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width))
+  const py = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height))
+  artLens.value = { x: px * 100, y: py * 100 }
+  artTilt.value = { rx: (0.5 - py) * 3.2, ry: (px - 0.5) * 4.5 }
+}
+function onArtLeave() {
+  artHover.value = false
+  artLens.value = { x: 50, y: 50 }
+  artTilt.value = { rx: 0, ry: 0 }
+}
 const skyStars = Array.from({ length: 60 }, (_, i) => ({
   id: i, left: Math.random() * 100, top: Math.random() * 100,
   size: 1 + Math.random() * 2, delay: -(Math.random() * 5), dur: 2 + Math.random() * 4
@@ -275,6 +318,37 @@ function onHeroMove(e) {
         <div class="game-actions">
           <button type="button" class="game-cta" @click="enterHub">进入雅集 <i>▶</i></button>
           <p class="game-hint">点击上方文人，可直接拜访他的画室</p>
+        </div>
+
+        <!-- ===== 名画细观：放大镜 + 4D 视差 ===== -->
+        <div class="master-section">
+          <div class="master-head">
+            <span class="master-tag">名 画 细 观 · 4D</span>
+            <h2 class="master-name">富春山居图</h2>
+            <span class="master-meta">元 · 黄公望　|　移动鼠标，执镜探入笔墨深处</span>
+          </div>
+          <div class="master-frame"
+            @mouseenter="artHover = true" @mousemove="onArtMove" @mouseleave="onArtLeave">
+            <div class="master-scene" :style="artTiltStyle">
+              <img class="master-img" :src="masterArt" alt="富春山居图"
+                :style="artLayer(-0.05)" />
+              <div class="master-mist" :style="artLayer(0.1)"></div>
+              <div class="master-glaze" :style="artLayer(0.04)"></div>
+              <div class="master-seal" :style="artLayer(0.22)">富<br>春</div>
+              <span v-if="!artHover" class="master-idle">◉ 移入鼠标 · 以镜观画</span>
+            </div>
+            <span class="master-lens" v-if="artHover" :style="lensBoxStyle">
+              <img :src="masterArt" alt="" :style="lensCanvasStyle" />
+              <span class="master-lens-ring"></span>
+            </span>
+            <span class="master-corner tl"></span><span class="master-corner tr"></span>
+            <span class="master-corner bl"></span><span class="master-corner br"></span>
+          </div>
+          <div class="master-foot">
+            <span>一山一水，皆藏笔意</span>
+            <span class="master-foot-dots"><i></i><i></i><i></i></span>
+            <span>执镜细察 · 见微知著</span>
+          </div>
         </div>
       </div>
       <span class="scroll-rod rod-top" aria-hidden="true"></span>
@@ -1187,6 +1261,82 @@ function onHeroMove(e) {
   color: #bfe9e2; font-size: 13px; letter-spacing: 1px; transition: .25s;
 }
 .game-quick button:hover { background: rgba(111, 214, 200, .18); border-color: #6fd6c8; color: #fff; transform: translateY(-2px); }
+
+/* ===== 名画细观：4D 立体观画 ===== */
+.master-section { margin: 44px auto 8px; max-width: 900px; }
+.master-head { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 16px; }
+.master-tag { font-size: 11px; letter-spacing: 6px; color: #6fd6c8; }
+.master-name {
+  font-family: var(--font-serif, serif); font-size: clamp(24px, 3.4vw, 38px); font-weight: 800;
+  letter-spacing: 10px; margin: 2px 0; color: #ffcf5c;
+  text-shadow: 0 2px 0 #7a5c1a, 0 4px 18px rgba(255, 190, 70, .45);
+}
+.master-meta { font-size: 12px; letter-spacing: 2px; color: #9fb6d4; }
+.master-frame {
+  position: relative; max-width: 760px; margin: 0 auto; padding: 12px;
+  border-radius: 10px; cursor: zoom-in; perspective: 1500px;
+  background: linear-gradient(135deg, #6b4f22, #b99147 22%, #e3c67c 50%, #a67c34 78%, #5b4119);
+  box-shadow: 0 26px 60px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 224, 160, .5), inset 0 0 0 2px rgba(60, 40, 12, .6);
+}
+.master-scene {
+  position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden;
+  border-radius: 3px; background: #efe7d3;
+  box-shadow: inset 0 0 40px rgba(80, 55, 20, .4);
+  transition: transform .18s ease-out;
+}
+.master-img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+  transition: transform .18s ease-out; filter: saturate(.92) contrast(1.03);
+}
+.master-mist {
+  position: absolute; inset: -10%; pointer-events: none;
+  background: radial-gradient(ellipse 60% 40% at 30% 70%, rgba(255, 255, 255, .22), transparent 70%),
+              radial-gradient(ellipse 50% 35% at 75% 30%, rgba(255, 245, 220, .18), transparent 70%);
+  mix-blend-mode: screen; transition: transform .18s ease-out;
+}
+.master-glaze {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255, 255, 255, .16) 0%, transparent 30%, transparent 70%, rgba(255, 255, 255, .1) 100%);
+  transition: transform .18s ease-out;
+}
+.master-seal {
+  position: absolute; right: 18px; bottom: 18px; z-index: 3;
+  width: 42px; padding: 8px 0; text-align: center; line-height: 1.25;
+  font-family: var(--font-serif, serif); font-size: 15px; color: #fff2e6;
+  background: #b23a2e; border: 2px solid #8e2a20; border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .4); letter-spacing: 2px;
+  transition: transform .18s ease-out; text-shadow: 0 1px 2px rgba(0,0,0,.3);
+}
+.master-idle {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+  font-size: 12px; letter-spacing: 2px; color: #fff; padding: 5px 14px; border-radius: 999px;
+  background: rgba(20, 22, 26, .6); pointer-events: none;
+  animation: idlePulse 2.2s ease-in-out infinite;
+}
+@keyframes idlePulse { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
+.master-lens {
+  position: absolute; z-index: 8; width: 158px; height: 158px; border-radius: 50%;
+  transform: translate(-50%, -50%); overflow: hidden; pointer-events: none;
+  border: 5px solid #f6e6b8;
+  box-shadow: 0 0 0 2px rgba(90, 62, 20, .9), 0 14px 34px rgba(0, 0, 0, .65), inset 0 0 18px rgba(0,0,0,.35);
+}
+.master-lens img { position: absolute; left: 0; top: 0; max-width: none; object-fit: cover; }
+.master-lens-ring {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, .35), transparent 42%),
+              radial-gradient(circle at 50% 50%, transparent 62%, rgba(60, 40, 12, .25) 100%);
+}
+.master-corner { position: absolute; width: 22px; height: 22px; pointer-events: none; z-index: 4; border: 2px solid #f3d98a; }
+.master-corner.tl { top: 6px; left: 6px; border-right: 0; border-bottom: 0; }
+.master-corner.tr { top: 6px; right: 6px; border-left: 0; border-bottom: 0; }
+.master-corner.bl { bottom: 6px; left: 6px; border-right: 0; border-top: 0; }
+.master-corner.br { bottom: 6px; right: 6px; border-left: 0; border-top: 0; }
+.master-foot {
+  display: flex; align-items: center; justify-content: center; gap: 18px;
+  margin-top: 14px; font-size: 11px; letter-spacing: 3px; color: #8fa9cc;
+}
+.master-foot-dots { display: inline-flex; gap: 6px; }
+.master-foot-dots i { width: 5px; height: 5px; border-radius: 50%; background: #ffd166; opacity: .7; }
 @media (max-width: 640px) {
   .game-hero { min-height: 600px; }
   .game-title { letter-spacing: 4px; }
