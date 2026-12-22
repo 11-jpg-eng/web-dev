@@ -1,7 +1,7 @@
 /**
  * 种子数据：与数据库当前数据完全一致（由 scripts/export_seed.js 自动生成）
  * 仅在 DATA_SOURCE=memory（本地无 MySQL 演示模式）下使用
- * 共 64 画家 / 60 作品 / 60 图式
+ * 共 56 画家 / 60 作品 / 60 图式
  */
 
 const painters = [
@@ -50,39 +50,6 @@ const painters = [
     "img_url": "/portraits/p4.jpg"
   },
   {
-    "hid": 6,
-    "name": "郑虔",
-    "dynasty": "唐代",
-    "category": "山水诗书",
-    "keywords": "三绝,水墨山水",
-    "intro": "与王维同时，工诗善画山水，时人并称其诗、书、画为“郑虔三绝”。",
-    "biography": null,
-    "reference": "",
-    "img_url": "/portraits/p6.png"
-  },
-  {
-    "hid": 7,
-    "name": "张璪",
-    "dynasty": "唐代",
-    "category": "山水松石",
-    "keywords": "外师造化,中得心源",
-    "intro": "唐代水墨山水代表，提出“外师造化，中得心源”创作理念，影响后世文人画。",
-    "biography": null,
-    "reference": "",
-    "img_url": "/portraits/p7.png"
-  },
-  {
-    "hid": 8,
-    "name": "王洽",
-    "dynasty": "唐代",
-    "category": "泼墨山水",
-    "keywords": "泼墨成画,纵逸不拘",
-    "intro": "首创泼墨山水技法，乘醉以墨泼洒随形造景，开写意山水表现之先声。",
-    "biography": null,
-    "reference": "",
-    "img_url": "/portraits/p8.png"
-  },
-  {
     "hid": 9,
     "name": "荆浩",
     "dynasty": "五代・后梁",
@@ -116,17 +83,6 @@ const painters = [
     "img_url": "/portraits/p11.png"
   },
   {
-    "hid": 12,
-    "name": "巨然",
-    "dynasty": "五代宋初",
-    "category": "江南山水",
-    "keywords": "披麻皴,烟云",
-    "intro": "董源传人，绘江南山峦苍郁润秀，与董源并称“董巨”。",
-    "biography": null,
-    "reference": "",
-    "img_url": "/portraits/p12.png"
-  },
-  {
     "hid": 13,
     "name": "赵干",
     "dynasty": "五代・南唐",
@@ -158,17 +114,6 @@ const painters = [
     "biography": null,
     "reference": "",
     "img_url": "/portraits/p16.png"
-  },
-  {
-    "hid": 17,
-    "name": "米芾",
-    "dynasty": "北宋",
-    "category": "云山写意",
-    "keywords": "米点山水,云烟",
-    "intro": "创“米点山水”，以横点积染云山，笔墨写意洒脱。",
-    "biography": null,
-    "reference": "",
-    "img_url": "/portraits/p17.jpg"
   },
   {
     "hid": 18,
@@ -213,17 +158,6 @@ const painters = [
     "biography": null,
     "reference": "",
     "img_url": "/portraits/p21.png"
-  },
-  {
-    "hid": 22,
-    "name": "晁补之",
-    "dynasty": "北宋",
-    "category": "山水墨竹",
-    "keywords": "文人意趣,诗意山水",
-    "intro": "“苏门四学士”之一，善画山水墨竹，笔墨气韵闲逸。",
-    "biography": null,
-    "reference": "",
-    "img_url": "/portraits/p22.jpg"
   },
   {
     "hid": 23,
@@ -378,17 +312,6 @@ const painters = [
     "biography": null,
     "reference": "",
     "img_url": "/portraits/p38.png"
-  },
-  {
-    "hid": 39,
-    "name": "王冕",
-    "dynasty": "元代",
-    "category": "墨梅花鸟",
-    "keywords": "墨梅,花密枝繁",
-    "intro": "元代墨梅大家，以胭脂作没骨梅，兼善竹石，诗书画兼具。",
-    "biography": null,
-    "reference": "",
-    "img_url": "/portraits/p39.png"
   },
   {
     "hid": 40,
@@ -653,17 +576,6 @@ const painters = [
     "biography": null,
     "reference": "",
     "img_url": "/portraits/p63.png"
-  },
-  {
-    "hid": 64,
-    "name": "金农",
-    "dynasty": "清代",
-    "category": "花鸟梅竹",
-    "keywords": "扬州八怪,漆书金石",
-    "intro": "扬州八怪之首，书画皆富金石气，尤擅墨梅，风格古拙奇奥。",
-    "biography": null,
-    "reference": "",
-    "img_url": "/portraits/p64.png"
   },
   {
     "hid": 65,

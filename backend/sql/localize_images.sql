@@ -13,27 +13,21 @@
 
 USE wenrenhua;
 
--- 1. 画家肖像：64 位全部本地化（26 位传世本人画像 + 38 位本人代表作真迹，无 AI 图）
+-- 1. 画家肖像：56 位全部本地化（有作品画家，均为本地真图）
 UPDATE painter SET img_url='/portraits/p1.jpg' WHERE hid=1;
 UPDATE painter SET img_url='/portraits/p2.jpg' WHERE hid=2;
 UPDATE painter SET img_url='/portraits/p3.jpg' WHERE hid=3;
 UPDATE painter SET img_url='/portraits/p4.jpg' WHERE hid=4;
-UPDATE painter SET img_url='/portraits/p6.png' WHERE hid=6;
-UPDATE painter SET img_url='/portraits/p7.png' WHERE hid=7;
-UPDATE painter SET img_url='/portraits/p8.png' WHERE hid=8;
 UPDATE painter SET img_url='/portraits/p9.png' WHERE hid=9;
 UPDATE painter SET img_url='/portraits/p10.png' WHERE hid=10;
 UPDATE painter SET img_url='/portraits/p11.png' WHERE hid=11;
-UPDATE painter SET img_url='/portraits/p12.png' WHERE hid=12;
 UPDATE painter SET img_url='/portraits/p13.png' WHERE hid=13;
 UPDATE painter SET img_url='/portraits/p14.png' WHERE hid=14;
 UPDATE painter SET img_url='/portraits/p16.png' WHERE hid=16;
-UPDATE painter SET img_url='/portraits/p17.jpg' WHERE hid=17;
 UPDATE painter SET img_url='/portraits/p18.jpg' WHERE hid=18;
 UPDATE painter SET img_url='/portraits/p19.png' WHERE hid=19;
 UPDATE painter SET img_url='/portraits/p20.png' WHERE hid=20;
 UPDATE painter SET img_url='/portraits/p21.png' WHERE hid=21;
-UPDATE painter SET img_url='/portraits/p22.jpg' WHERE hid=22;
 UPDATE painter SET img_url='/portraits/p23.png' WHERE hid=23;
 UPDATE painter SET img_url='/portraits/p24.png' WHERE hid=24;
 UPDATE painter SET img_url='/portraits/p25.png' WHERE hid=25;
@@ -48,7 +42,6 @@ UPDATE painter SET img_url='/portraits/p33.png' WHERE hid=33;
 UPDATE painter SET img_url='/portraits/p34.jpg' WHERE hid=34;
 UPDATE painter SET img_url='/portraits/p36.png' WHERE hid=36;
 UPDATE painter SET img_url='/portraits/p38.png' WHERE hid=38;
-UPDATE painter SET img_url='/portraits/p39.png' WHERE hid=39;
 UPDATE painter SET img_url='/portraits/p40.png' WHERE hid=40;
 UPDATE painter SET img_url='/portraits/p41.png' WHERE hid=41;
 UPDATE painter SET img_url='/portraits/p42.png' WHERE hid=42;
@@ -73,7 +66,6 @@ UPDATE painter SET img_url='/portraits/p60.jpg' WHERE hid=60;
 UPDATE painter SET img_url='/portraits/p61.jpg' WHERE hid=61;
 UPDATE painter SET img_url='/portraits/p62.jpg' WHERE hid=62;
 UPDATE painter SET img_url='/portraits/p63.png' WHERE hid=63;
-UPDATE painter SET img_url='/portraits/p64.png' WHERE hid=64;
 UPDATE painter SET img_url='/portraits/p65.png' WHERE hid=65;
 UPDATE painter SET img_url='/portraits/p66.png' WHERE hid=66;
 UPDATE painter SET img_url='/portraits/p67.png' WHERE hid=67;
@@ -108,7 +100,7 @@ UPDATE painting SET img_url='/paintings/61.jpg' WHERE pid=61;
 -- 4. 作品无本地真迹的：清空失效外链，前端走"图片暂缺"占位
 UPDATE painting SET img_url='' WHERE img_url LIKE 'http%';
 
--- 校验：画家=本地64/空0/外链0，作品=本地21/空39/外链0
+-- 校验：画家=本地56/空0/外链0，作品=本地21/空39/外链0
 SELECT 'painter' AS 表,
        SUM(img_url LIKE '/portraits/%') AS 本地,
        SUM(img_url='') AS 空占位,

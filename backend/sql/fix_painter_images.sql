@@ -30,5 +30,5 @@ SET p.img_url = CONCAT('/images/p', x.pid, '.png');
 -- 3. 无作品的画家统一用墨竹图占位，避免空图
 UPDATE painter SET img_url = '/images/p15.png' WHERE img_url = '' OR img_url IS NULL;
 
--- 校验：应为 总画家=64  有图=64  外链=0
+-- 校验：应为 总画家=56  有图=56  外链=0
 -- SELECT COUNT(*) AS 总画家, SUM(IF(img_url<>'',1,0)) AS 有图, SUM(IF(img_url LIKE 'http%',1,0)) AS 外链 FROM painter;
