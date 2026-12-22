@@ -21,8 +21,26 @@ const canvas = ref(null)
 const playing = ref(true)
 const tried = ref(0)
 const hint = ref('按住鼠标，在画上拖一笔试试')
+const stageIndex = ref(0)
+const progressPct = ref(0)
+const STAGE_NAMES = ['起笔', '行笔', '收锋', '落印']
 const buddyLine = computed(() => BUDDY_LINES[props.profile?.id] || '看我给你演示一遍～')
 const focusLabel = computed(() => props.profile?.traits?.[props.focus]?.title || '')
+const STAGE_LINES = {
+  longline: ['顺着山坡，慢慢拉一条长线～', '一笔接一笔，坡面就软下来了', '提笔收锋，留点麻丝的毛边', '啪！盖个章，江南的山画好啦'],
+  chop: ['把笔侧过来，准备砍一刀！', '侧锋横扫，唰——一个硬切面', '收笔要利落，不能拖泥带水', '啪！方硬的山石搞定～'],
+  dot: ['蘸饱墨，准备点下去', '啪、啪、啪！聚一团、散几颗', '大点重、小点轻，山一下提神了', '啪！这几颗点醒整幅画'],
+  swirl: ['手腕放松，先转个小圈', '线条圆着走，云气卷起来啦', '一笔不断，山石像浮在云里', '啪！烟岚流动，收工～'],
+  blank: ['这里……我一笔都不画', '只勾一角，其余全交给白纸', '提笔！空出来的全是江水', '啪！不画水，反倒满纸都是水'],
+  ink: ['一滴墨，准备落进清水', '墨遇水自己化开，撞出层次', '等干再叠一遍，厚而不闷', '啪！一砚墨玩出五色'],
+  line: ['中锋落纸，一根线走到底', '按下去粗、提起来细，衣带飘了', '收笔不断气，人像要走了', '啪！吴带当风，收工～'],
+  color: ['先用墨勾好骨架', '赭石、石青、石绿，一层层轻轻罩', '颜色透出底下的墨，不抢戏', '啪！色不碍墨，正好～'],
+  composite: ['少画几笔，先把意思留住', '把写字的笔势带进画里', '题两行诗，画面就平衡了', '啪！诗书画印，齐活！']
+}
+const currentLine = computed(() => {
+  const lines = STAGE_LINES[props.profile?.id] || STAGE_LINES.longline
+  return lines[stageIndex.value] || buddyLine.value
+})
 
 let raf = null
 let startTime = 0
@@ -67,7 +85,7 @@ function buildStrokes() {
 
   const hillX = 60 + blank * 1.9
   const hillY = 210 - blank * 0.45
-  push({ type: 'stroke', color: '74,80,86', alpha: 0.26,
+  push({ type: 'stroke', color: '74,80,86', alpha: 0.16,
     pts: curve(28, 262, hillX, hillY - 70, 340, 252, 1.6, 1.2, 36) }, 0)
 
   if (id === 'longline') {
@@ -75,12 +93,12 @@ function buildStrokes() {
     const n = cols * 2
     for (let i = 0; i < n; i++) {
       const col = i % cols
-      const x = 56 + col * (270 / cols) + (rnd(i, 'x') - 0.5) * 22
-      const y = 148 + rnd(i, 'y') * 44 + (f === 1 ? (i % 3) * 24 : 0)
-      const len = 52 + rnd(i, 'len') * 64
+      const x = 46 + col * (380 / cols) + (rnd(i, 'x') - 0.5) * 22
+      const y = 126 + rnd(i, 'y') * 44 + (f === 1 ? (i % 3) * 20 : 0)
+      const len = 74 + rnd(i, 'len') * 72
       const bend = (rnd(i, 'b') - 0.35) * 46
-      push({ type: 'stroke', color: INK, alpha: f === 2 ? 0.18 + (i / n) * 0.5 : 0.22 + rnd(i, 'a') * 0.36,
-        pts: curve(x, y, x + bend, y + len * 0.55, x + bend * 0.6, y + len, 1.1 + rnd(i, 'w') * 1.6, 0.6 + rnd(i, 'w2') * 0.9, 22) }, i)
+      push({ type: 'stroke', color: INK, alpha: f === 2 ? 0.22 + (i / n) * 0.52 : 0.3 + rnd(i, 'a') * 0.42,
+        pts: curve(x, y, x + bend, y + len * 0.55, x + bend * 0.6, y + len, 1.3 + rnd(i, 'w') * 1.8, 0.6 + rnd(i, 'w2') * 0.9, 22) }, i)
     }
     const dN = Math.round(5 + dots / 100 * 16)
     for (let i = 0; i < dN; i++) push({ type: 'dot', color: INK, alpha: 0.28 + rnd(i, 'da') * 0.4,
@@ -245,6 +263,85 @@ function drawScene(ctx, id, t) {
   ctx.restore()
 }
 
+/** 让整幅小场景真正「活」起来：飘云、飞鸟、落花、水波、墨气 */
+function drawAmbient(ctx, id, t) {
+  ctx.save()
+  // 缓缓横移的淡墨云雾
+  for (let i = 0; i < 3; i++) {
+    const cx = ((t * (0.011 + i * 0.004) + i * 190) % 640) - 80
+    const cy = 58 + i * 52 + Math.sin(t / 1500 + i) * 7
+    const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, 74)
+    g.addColorStop(0, 'rgba(255,253,248,.68)')
+    g.addColorStop(1, 'rgba(255,253,248,0)')
+    ctx.fillStyle = g
+    ctx.beginPath(); ctx.ellipse(cx, cy, 86, 24, 0, 0, Math.PI * 2); ctx.fill()
+  }
+  // 两只飞鸟轮流掠过
+  for (let i = 0; i < 2; i++) {
+    const bx = ((t * (0.026 + i * 0.008) + i * 270) % 600) - 60
+    const by = 46 + i * 36 + Math.sin(t / 520 + i * 2) * 6
+    const flap = Math.sin(t / 190 + i) * 3
+    ctx.strokeStyle = 'rgba(62,66,72,.38)'; ctx.lineWidth = 1.1
+    ctx.beginPath()
+    ctx.moveTo(bx - 7, by + flap); ctx.quadraticCurveTo(bx - 3, by - 4 - flap, bx, by)
+    ctx.quadraticCurveTo(bx + 3, by - 4 - flap, bx + 7, by + flap)
+    ctx.stroke()
+  }
+  // 轻飘的花瓣 / 墨点
+  for (let i = 0; i < 5; i++) {
+    const px = (i * 97 + Math.sin(t / 1100 + i) * 26 + 480) % 480
+    const py = (i * 73 + t * (0.014 + i * 0.003)) % 340
+    ctx.save(); ctx.translate(px, py); ctx.rotate(t / 900 + i)
+    ctx.fillStyle = i % 2 ? 'rgba(184,64,44,.22)' : 'rgba(60,64,70,.14)'
+    ctx.beginPath(); ctx.ellipse(0, 0, 3.2, 1.8, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.restore()
+  }
+  if (id === 'blank') {
+    ctx.strokeStyle = 'rgba(70,76,82,.13)'; ctx.lineWidth = .9
+    for (let i = 0; i < 4; i++) {
+      const y = 274 + i * 9
+      ctx.beginPath()
+      for (let x = 0; x <= 480; x += 12) ctx.lineTo(x, y + Math.sin(x / 34 + t / 480 + i) * 1.8)
+      ctx.stroke()
+    }
+  }
+  if (id === 'longline' || id === 'dot') {
+    ctx.strokeStyle = 'rgba(84,102,116,.1)'
+    const shift = (t * 0.05) % 90
+    for (let i = 0; i < 8; i++) {
+      const x = 40 + i * 56 + shift
+      ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x - 12, 56); ctx.stroke()
+    }
+  }
+  ctx.restore()
+}
+
+/** 跟着笔尖跑的一支毛笔：笔锋压弯、笔杆轻斜、笔尖带墨星 */
+function drawBrushTip(ctx, x, y, w, tilt) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(-0.62 + tilt * 0.12)
+  const press = Math.min(1.3, Math.max(.45, w / 3))
+  // 笔毫
+  const g = ctx.createLinearGradient(0, 0, 0, -22)
+  g.addColorStop(0, 'rgba(32,35,40,.95)'); g.addColorStop(1, 'rgba(78,74,68,.85)')
+  ctx.fillStyle = g
+  ctx.beginPath()
+  ctx.moveTo(0, 2)
+  ctx.quadraticCurveTo(-3.4 * press, -8, -2.8 * press, -20)
+  ctx.lineTo(2.8 * press, -20)
+  ctx.quadraticCurveTo(3.4 * press, -8, 0, 2)
+  ctx.closePath(); ctx.fill()
+  // 笔杆
+  ctx.strokeStyle = '#8b6d4e'; ctx.lineWidth = 4.2; ctx.lineCap = 'round'
+  ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(0, -68); ctx.stroke()
+  ctx.strokeStyle = 'rgba(255,245,225,.35)'; ctx.lineWidth = 1
+  ctx.beginPath(); ctx.moveTo(-1, -22); ctx.lineTo(-1, -66); ctx.stroke()
+  // 笔箍
+  ctx.fillStyle = '#c4a87e'; ctx.fillRect(-3, -24, 6, 4)
+  ctx.restore()
+}
+
 function drawPart(ctx, s, progress, loopT) {
   if (progress <= 0) return
   ctx.save()
@@ -252,15 +349,24 @@ function drawPart(ctx, s, progress, loopT) {
   if (s.type === 'stroke') {
     const pts = s.pts
     const count = Math.max(1, Math.floor((pts.length - 1) * progress))
-    ctx.strokeStyle = `rgb(${s.color})`
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round'
-    for (let i = 1; i <= count; i++) {
-      ctx.beginPath()
-      ctx.lineWidth = (pts[i - 1].w + pts[i].w) / 2
-      ctx.moveTo(pts[i - 1].x, pts[i - 1].y)
-      ctx.lineTo(pts[i].x, pts[i].y)
-      ctx.stroke()
+    // 沿法线生成变宽墨迹轮廓，一次填充：提按自然、不出现分段接点的「断珠」
+    const left = [], right = []
+    for (let i = 0; i <= count; i++) {
+      const p = pts[i]
+      const prev = pts[Math.max(0, i - 1)]
+      const next = pts[Math.min(pts.length - 1, i + 1)]
+      const dx = next.x - prev.x, dy = next.y - prev.y
+      const len = Math.hypot(dx, dy) || 1
+      const nx = -dy / len, ny = dx / len
+      left.push([p.x + nx * p.w / 2, p.y + ny * p.w / 2])
+      right.push([p.x - nx * p.w / 2, p.y - ny * p.w / 2])
     }
+    ctx.fillStyle = `rgba(${s.color},${s.alpha})`
+    ctx.beginPath()
+    ctx.moveTo(left[0][0], left[0][1])
+    for (let i = 1; i < left.length; i++) ctx.lineTo(left[i][0], left[i][1])
+    for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1])
+    ctx.closePath(); ctx.fill()
     const tip = pts[Math.min(count, pts.length - 1)]
     if (progress < 1) {
       // 笔尖 + 飞溅的小墨星
@@ -314,13 +420,18 @@ function drawPart(ctx, s, progress, loopT) {
   ctx.restore()
 }
 
-/** 一轮画完，右上角「啪」地盖一枚朱红小印 */
+/** 一轮画完，右上角「啪」地盖一枚朱红小印，带印泥晕开 */
 function drawEndSeal(ctx, loopT) {
   const p = clamp((loopT - drawDur) / 260, 0, 1)
   if (p <= 0) return
-  const scale = p < 0.7 ? 1 + (1 - p / 0.7) * 0.8 : 1 - (p - 0.7) * 0.2
+  const scale = p < 0.7 ? 1 + (1 - p / 0.7) * 0.9 : 1 - (p - 0.7) * 0.2
   ctx.save()
   ctx.translate(438, 46)
+  if (p < 0.9) {
+    ctx.globalAlpha = (1 - p / 0.9) * .38
+    ctx.fillStyle = '#b8402c'
+    ctx.beginPath(); ctx.arc(0, 0, 18 + p * 28, 0, Math.PI * 2); ctx.fill()
+  }
   ctx.scale(scale, scale)
   ctx.globalAlpha = 0.88
   ctx.fillStyle = '#b8402c'
@@ -328,6 +439,26 @@ function drawEndSeal(ctx, loopT) {
   ctx.fillStyle = '#fff'
   ctx.font = 'bold 15px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
   ctx.fillText('妙', 0, 1)
+  ctx.restore()
+}
+
+/** 底部右侧的「起笔 → 行笔 → 收锋 → 落印」动态进度条 */
+function drawStageBar(ctx, loopT) {
+  const x = 208, y = 305, w = 256, seg = w / 4
+  const p = clamp(loopT / totalDur)
+  const cur = Math.min(3, Math.floor(p * 4))
+  ctx.save()
+  for (let i = 0; i < 4; i++) {
+    const sx = x + i * seg
+    const on = p >= i / 4
+    const isCur = i === cur
+    ctx.fillStyle = isCur ? 'rgba(140,75,62,.95)' : on ? 'rgba(140,75,62,.45)' : 'rgba(120,108,92,.2)'
+    ctx.fillRect(sx, y, seg - 6, isCur ? 4 : 3)
+    ctx.fillStyle = isCur ? '#8c4b3e' : on ? 'rgba(140,75,62,.7)' : 'rgba(100,90,78,.72)'
+    ctx.font = isCur ? 'bold 11px sans-serif' : '11px sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillText(STAGE_NAMES[i], sx + (seg - 6) / 2, y - 5)
+  }
   ctx.restore()
 }
 
@@ -362,8 +493,37 @@ function render(now) {
   bg.addColorStop(0, '#f9f5ec'); bg.addColorStop(1, '#eee7d9')
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H)
   drawScene(ctx, props.profile?.id, elapsed)
-  strokes.forEach((s) => drawPart(ctx, s, clamp((loopT - s.start) / s.dur, 0, 1), loopT))
+  drawAmbient(ctx, props.profile?.id, elapsed)
+
+  // 阶段与小墨点台词（只在阶段切换时更新 Vue 状态）
+  const nextStage = loopT < drawDur * .12 ? 0 : loopT < drawDur * .75 ? 1 : loopT < drawDur ? 2 : 3
+  if (nextStage !== stageIndex.value) stageIndex.value = nextStage
+
+  let tip = null
+  strokes.forEach((s) => {
+    const p = clamp((loopT - s.start) / s.dur, 0, 1)
+    if (s.type === 'stroke') {
+      drawPart(ctx, s, p, loopT)
+      if (p > 0 && p < 1 && !tip) {
+        const pts = s.pts, idx = Math.min(pts.length - 1, Math.floor((pts.length - 1) * p))
+        const prev = pts[Math.max(0, idx - 1)]
+        tip = { x: pts[idx].x, y: pts[idx].y, w: pts[idx].w, tilt: pts[idx].x - prev.x }
+      }
+    } else if (s.type === 'chop') {
+      drawPart(ctx, s, p, loopT)
+      if (p > 0 && p < 1 && !tip) {
+        const pts = s.pts, k = Math.min(2, Math.floor(p * 2))
+        const f = p * 2 - k
+        const a = pts[k], b = pts[Math.min(pts.length - 1, k + 1)]
+        tip = { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, w: a.w, tilt: b.x - a.x }
+      }
+    } else {
+      drawPart(ctx, s, p, loopT)
+    }
+  })
+  if (tip) drawBrushTip(ctx, tip.x, tip.y, tip.w, tip.tilt)
   drawEndSeal(ctx, loopT)
+  drawStageBar(ctx, loopT)
   paintUserStrokes(ctx)
   if (playing.value) raf = requestAnimationFrame(render)
 }
@@ -440,7 +600,7 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
     <div class="canvas-wrap">
       <canvas ref="canvas" class="show-canvas"
         @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" />
-      <!-- 会说话的小墨点 -->
+      <!-- 会说话的小墨点：随「起笔 / 行笔 / 收锋 / 落印」换台词 -->
       <div class="buddy" aria-hidden="true">
         <svg viewBox="0 0 44 44" class="buddy-ink">
           <path d="M22 3 C15 14 8 19 8 27a14 14 0 0 0 28 0c0-8-7-13-14-24Z" fill="#333840" />
@@ -448,7 +608,7 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
           <circle cx="27" cy="26" r="2.4" fill="#fff" />
           <path d="M18 32 Q22 35 26 32" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" />
         </svg>
-        <span class="buddy-bubble">{{ buddyLine }}</span>
+        <span class="buddy-bubble" :key="currentLine">{{ currentLine }}</span>
       </div>
       <span class="show-hint">{{ hint }}</span>
       <span class="show-label">{{ name }}</span>
@@ -484,7 +644,7 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
 .canvas-wrap { position: relative; }
 .show-canvas { display: block; width: 100%; aspect-ratio: 3 / 2; cursor: crosshair; touch-action: none; }
 .buddy {
-  position: absolute; left: 12px; bottom: 42px;
+  position: absolute; left: 12px; bottom: 48px;
   display: flex; align-items: flex-end; gap: 7px;
   pointer-events: none;
 }
@@ -499,14 +659,19 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
 }
 .buddy-bubble {
   position: relative;
-  font-size: 12px; color: #5a4e43;
-  background: rgba(255, 253, 248, .94);
-  border: 1px solid #e2d7c5;
+  font-size: 12px; color: #4a3f36;
+  background: rgba(255, 253, 248, .97);
+  border: 1px solid #d8cbb6;
   border-radius: 12px 12px 12px 3px;
   padding: 6px 10px;
   box-shadow: 0 3px 10px rgba(60, 50, 35, .08);
   margin-bottom: 4px;
-  max-width: 230px;
+  max-width: 260px;
+  animation: bubblePop .32s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+@keyframes bubblePop {
+  from { opacity: 0; transform: translateY(6px) scale(.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 .show-hint {
   position: absolute; left: 12px; bottom: 10px;
