@@ -62,6 +62,19 @@ const skyStars = Array.from({ length: 60 }, (_, i) => ({
   id: i, left: Math.random() * 100, top: Math.random() * 100,
   size: 1 + Math.random() * 2, delay: -(Math.random() * 5), dur: 2 + Math.random() * 4
 }))
+/* ===== 飘落文人：从画面顶端缓缓坠到底端，循环往复 ===== */
+const fallingLiterati = Array.from({ length: 12 }, (_, i) => ({
+  id: i,
+  img: gameStands[i % gameStands.length].img,
+  name: gameStands[i % gameStands.length].name,
+  left: 3 + Math.random() * 94,          // 水平位置 %
+  size: 46 + Math.random() * 46,         // 立绘宽度 px
+  delay: -(Math.random() * 18),          // 负数延迟，页面打开即分布在不同高度
+  dur: 12 + Math.random() * 10,          // 下落时长 s
+  sway: 20 + Math.random() * 55,         // 左右摆动幅度 px
+  spin: (Math.random() - 0.5) * 70,      // 旋转角度 deg
+  opacity: 0.22 + Math.random() * 0.28   // 半透明，作背景点缀
+}))
 const musicOn = ref(false)
 let bgm = null
 function toggleMusic() {
@@ -299,6 +312,14 @@ function onHeroMove(e) {
         <div class="game-glow"></div>
         <span v-for="s in skyStars" :key="'s' + s.id" class="game-star"
           :style="{ left: s.left + '%', top: s.top + '%', width: s.size + 'px', height: s.size + 'px', animationDelay: s.delay + 's', animationDuration: s.dur + 's' }"></span>
+        <div v-for="f in fallingLiterati" :key="'f' + f.id" class="fall-literati"
+          :style="{
+            left: f.left + '%', width: f.size + 'px',
+            animationDelay: f.delay + 's', animationDuration: f.dur + 's', opacity: f.opacity,
+            '--sway': f.sway + 'px', '--spin': f.spin + 'deg'
+          }">
+          <img :src="f.img" :alt="f.name" />
+        </div>
       </div>
       <button type="button" class="music-btn" :class="{ on: musicOn }" @click="toggleMusic" :title="musicOn ? '关闭音乐' : '开启音乐'">
         <span class="music-ico">{{ musicOn ? '♪' : '✦' }}</span> {{ musicOn ? '音乐开' : '音乐关' }}
@@ -1198,6 +1219,21 @@ function onHeroMove(e) {
   animation: twinkle ease-in-out infinite alternate;
 }
 @keyframes twinkle { from { opacity: .15; transform: scale(.6); } to { opacity: .9; transform: scale(1); } }
+/* 飘落文人：自顶端坠到底端，伴随左右摆动与旋转 */
+.fall-literati {
+  position: absolute; top: 0; height: auto; aspect-ratio: 2 / 3;
+  pointer-events: none; will-change: transform, opacity;
+  animation-name: literatiFall; animation-timing-function: linear; animation-iteration-count: infinite;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .35)) sepia(.25);
+}
+.fall-literati img { width: 100%; height: 100%; object-fit: contain; display: block; }
+@keyframes literatiFall {
+  0%   { transform: translate3d(0, -180px, 0) rotate(0deg); }
+  25%  { transform: translate3d(var(--sway), 25vh, 0) rotate(calc(var(--spin) * .5)); }
+  50%  { transform: translate3d(0, 50vh, 0) rotate(var(--spin)); }
+  75%  { transform: translate3d(calc(var(--sway) * -1), 75vh, 0) rotate(calc(var(--spin) * -.5)); }
+  100% { transform: translate3d(0, calc(100vh + 200px), 0) rotate(0deg); }
+}
 .music-btn {
   position: absolute; top: 22px; right: 26px; z-index: 6;
   padding: 8px 16px; border-radius: 22px;
