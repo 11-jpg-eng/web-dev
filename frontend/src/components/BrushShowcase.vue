@@ -2,6 +2,9 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import InkScholarGuide from '@/components/InkScholarGuide.vue'
 import { narrationFor, NARRATION_STAGES } from '@/data/brushNarration'
+import {
+  GUIDE_TRACKS, PRACTICE_INVITES, pointOnTrack, evaluateStroke
+} from '@/data/brushCoach'
 
 /**
  * 笔法动态演示台：把「披麻顺坡 / 斧劈横扫 / 点苔聚散 / 留白 / 墨晕 / 设色」
@@ -21,23 +24,63 @@ const emit = defineEmits(['try-stroke'])
 const canvas = ref(null)
 const playing = ref(true)
 const tried = ref(0)
-const hint = ref('按住鼠标，在画上拖一笔试试')
 const stageIndex = ref(0)
 const STAGE_NAMES = NARRATION_STAGES
 const focusLabel = computed(() => props.profile?.traits?.[props.focus]?.title || '')
 
-// 小墨童讲解：沉稳口语四句，语音朗读时逐句推进并让演示跳到对应阶段
+// 小墨童讲解 + 画上跟练：连续讲四句 → 自动“轮到你” → 拖一笔立即点评
 const narrating = ref(false)
+const coachSpeaking = ref(false)
 const lineIndex = ref(0)
 const speechSupported = ref(typeof window !== 'undefined' && 'speechSynthesis' in window)
+const practice = ref(false)      // 跟练/点评阶段
+const guideOn = ref(false)       // 画布显示运笔引导虚线
+const guideActive = ref(false)   // 用户落笔中，引导自动变淡
+const coachLine = ref('')        // 小墨童插话（邀请 / 点评），优先于讲解句
+const coachStage = ref('')       // 轮到你 / 点评 / 跟练
 const showingIndex = computed(() => (narrating.value ? lineIndex.value : stageIndex.value))
 const currentLine = computed(() => {
+  if (coachLine.value) return coachLine.value
   const lines = narrationFor(props.profile?.id)
   return lines[showingIndex.value] || lines[0]
 })
-const stageLabel = computed(() => STAGE_NAMES[showingIndex.value] || STAGE_NAMES[0])
-let speakToken = 0
-let fallbackTimer = null
+const stageLabel = computed(() => coachStage.value || STAGE_NAMES[showingIndex.value] || STAGE_NAMES[0])
+const guideTalking = computed(() => narrating.value || coachSpeaking.value)
+const guideTrack = computed(() => GUIDE_TRACKS[props.profile?.id] || GUIDE_TRACKS.longline)
+const hint = computed(() => {
+  if (practice.value && guideOn.value) return `✋ ${guideTrack.value.tip}`
+  if (tried.value > 0) return `已试画 ${tried.value} 笔 · 换个方向或快慢再玩玩`
+  return '按住笔，在纸上拖一笔试试 ✍'
+})
+const rewards = []
+
+// 气泡逐字显现：句子推进时文字平滑流出来，不再整块弹跳
+const displayLine = ref('')
+let typeTimer = null
+function typeOut(text) {
+  if (typeTimer) { clearInterval(typeTimer); typeTimer = null }
+  const target = text || ''
+  displayLine.value = ''
+  if (!target) return
+  let i = 0
+  typeTimer = setInterval(() => {
+    i += 1
+    displayLine.value = target.slice(0, i)
+    if (i >= target.length) { clearInterval(typeTimer); typeTimer = null }
+  }, 46)
+}
+watch(currentLine, (v) => {
+  if (!narrating.value && !coachLine.value) {
+    if (typeTimer) { clearInterval(typeTimer); typeTimer = null }
+    displayLine.value = v
+    return
+  }
+  typeOut(v)
+}, { immediate: true })
+
+let narrToken = 0
+let guardTimer = null
+let coachTimer = null
 
 function pickVoice() {
   try {
@@ -48,53 +91,114 @@ function pickVoice() {
     return child || zh[0] || voices[0] || null
   } catch { return null }
 }
-function speakLine(idx) {
-  if (!narrating.value) return
-  const token = speakToken
-  const lines = narrationFor(props.profile?.id)
-  if (idx >= lines.length) { narrating.value = false; return }
-  lineIndex.value = idx
-  seekStage(idx)
-  if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null }
-  let advanced = false
-  const next = () => {
-    if (advanced) return
-    advanced = true
-    if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null }
-    if (token === speakToken && narrating.value) speakLine(idx + 1)
-  }
-  // 语音读完后 onend 立即接管；遇到无音频设备或浏览器不触发 onend 时按句长兜底推进
-  const est = Math.max(3600, Math.min(11000, lines[idx].length * 210 + 700))
-  fallbackTimer = setTimeout(next, est)
-  if (!speechSupported.value) return
-  try {
-    const u = new SpeechSynthesisUtterance(lines[idx])
-    u.lang = 'zh-CN'
-    u.rate = 1.0       // 孩子慢慢讲，清楚不赶
-    u.pitch = 1.35     // 清亮童声
-    u.volume = 1
-    const v = pickVoice()
-    if (v) u.voice = v
-    u.onend = next
-    u.onerror = next
-    window.speechSynthesis.cancel()
-    window.speechSynthesis.speak(u)
-  } catch { /* 已由上面的兜底定时器推进 */ }
-}
-function stopNarration() {
-  speakToken++
-  narrating.value = false
-  if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null }
+function safeCancelSpeech() {
   try { window.speechSynthesis?.cancel?.() } catch { /* 忽略浏览器语音接口差异 */ }
 }
-function startNarration() {
-  stopNarration()
-  narrating.value = true
-  speakToken++
-  speakLine(0)
+function clearGuard() {
+  if (guardTimer) { clearTimeout(guardTimer); guardTimer = null }
 }
+/** 每句的防卡死安全阀：有语音时 onstart/onend 驱动，没有语音时按字数兜底推进 */
+function guardMs(text) {
+  return Math.max(3600, text.length * 250 + 1500)
+}
+function setNarrLine(i, token) {
+  if (token !== narrToken || !narrating.value) return
+  const lines = narrationFor(props.profile?.id)
+  if (i >= lines.length) { finishNarration(token); return }
+  lineIndex.value = i
+  clearGuard()
+  guardTimer = setTimeout(() => {
+    if (token === narrToken && narrating.value && lineIndex.value === i) setNarrLine(i + 1, token)
+  }, guardMs(lines[i]))
+}
+function startNarration() {
+  resetCoach()
+  const token = ++narrToken
+  narrating.value = true
+  setNarrLine(0, token)
+  restart() // 只重起一次动画，之后画面连续铺画，不再逐句硬跳
+  const lines = narrationFor(props.profile?.id)
+  if (!speechSupported.value) return
+  try {
+    // 四句一次性排队连读，中途不 cancel、不等 onend 再开口，听起来顺滑不卡
+    lines.forEach((tx, i) => {
+      const u = new SpeechSynthesisUtterance(tx)
+      u.lang = 'zh-CN'
+      u.rate = 1.02
+      u.pitch = 1.35
+      u.volume = 1
+      const v = pickVoice()
+      if (v) u.voice = v
+      u.onstart = () => {
+        if (token === narrToken && narrating.value && i > lineIndex.value) setNarrLine(i, token)
+      }
+      u.onend = () => {
+        if (token === narrToken && narrating.value && lineIndex.value <= i) setNarrLine(i + 1, token)
+      }
+      window.speechSynthesis.speak(u)
+    })
+  } catch { /* 已由安全阀兜底推进 */ }
+}
+function finishNarration(token) {
+  if (token !== undefined && token !== narrToken) return
+  if (!narrating.value) return
+  clearGuard()
+  narrating.value = false
+  enterPractice(true)
+}
+/** 小墨童说一句点评/邀请（短句童声，读完自动收起说话动作） */
+function speakCoach(text, cancel = true) {
+  if (coachTimer) { clearTimeout(coachTimer); coachTimer = null }
+  if (cancel && speechSupported.value) safeCancelSpeech()
+  coachSpeaking.value = true
+  try {
+    if (speechSupported.value) {
+      const u = new SpeechSynthesisUtterance(text)
+      u.lang = 'zh-CN'
+      u.rate = 1.06
+      u.pitch = 1.42
+      u.volume = 1
+      const v = pickVoice()
+      if (v) u.voice = v
+      const done = () => {
+        if (coachTimer) { clearTimeout(coachTimer); coachTimer = null }
+        coachSpeaking.value = false
+      }
+      u.onend = done
+      u.onerror = done
+      window.speechSynthesis.speak(u)
+      coachTimer = setTimeout(done, Math.max(3200, text.length * 270 + 1500))
+      return
+    }
+  } catch { /* 无语音时用定时模拟说话 */ }
+  coachTimer = setTimeout(() => { coachSpeaking.value = false; coachTimer = null }, 2200)
+}
+/** 讲完自动把画笔交给用户：亮出引导虚线 + 小墨童发出邀请 */
+function enterPractice(sayInvite = true) {
+  practice.value = true
+  guideOn.value = true
+  guideActive.value = false
+  coachStage.value = '轮到你'
+  const invite = PRACTICE_INVITES[props.profile?.id] || PRACTICE_INVITES.longline
+  coachLine.value = invite
+  if (sayInvite) speakCoach(invite)
+}
+function resetCoach() {
+  narrToken += 1
+  clearGuard()
+  if (coachTimer) { clearTimeout(coachTimer); coachTimer = null }
+  narrating.value = false
+  coachSpeaking.value = false
+  practice.value = false
+  guideOn.value = false
+  guideActive.value = false
+  coachLine.value = ''
+  coachStage.value = ''
+  safeCancelSpeech()
+}
+function stopNarration() { resetCoach() }
 function toggleNarration() {
-  if (narrating.value) stopNarration()
+  if (narrating.value) resetCoach()
   else startNarration()
 }
 
@@ -518,15 +622,17 @@ function drawEndSeal(ctx, loopT) {
   ctx.restore()
 }
 
-/** 底部右侧的「起笔 → 行笔 → 收锋 → 落印」动态进度条 */
-function drawStageBar(ctx, loopT) {
+/** 底部右侧的「起笔 → 行笔 → 收锋 → 落印」动态进度条；讲解时高亮跟随小墨童讲到的那一步 */
+function drawStageBar(ctx, loopT, activeStage = null) {
   const x = 208, y = 305, w = 256, seg = w / 4
   const p = clamp(loopT / totalDur)
-  const cur = Math.min(3, Math.floor(p * 4))
+  const cur = activeStage == null
+    ? Math.min(3, Math.floor(p * 4))
+    : Math.min(3, Math.max(0, activeStage))
   ctx.save()
   for (let i = 0; i < 4; i++) {
     const sx = x + i * seg
-    const on = p >= i / 4
+    const on = activeStage == null ? p >= i / 4 : i <= cur
     const isCur = i === cur
     ctx.fillStyle = isCur ? 'rgba(140,75,62,.95)' : on ? 'rgba(140,75,62,.45)' : 'rgba(120,108,92,.2)'
     ctx.fillRect(sx, y, seg - 6, isCur ? 4 : 3)
@@ -598,7 +704,11 @@ function drawCalloutArt(ctx, id, f, cx, cy, t) {
   } else if (id === 'dot') {
     if (f === 0) {
       ctx.fillStyle = 'rgba(44,48,54,.75)'
-      for (let i = 0; i < 7; i++) ctx.beginPath(); ctx.arc(-12 + (i % 3) * 7 + sway * .3, -6 + Math.floor(i / 3) * 7, 3.2, 0, Math.PI * 2); ctx.fill()
+      for (let i = 0; i < 7; i++) {
+        ctx.beginPath()
+        ctx.arc(-12 + (i % 3) * 7 + sway * .3, -6 + Math.floor(i / 3) * 7, 3.2, 0, Math.PI * 2)
+        ctx.fill()
+      }
       for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(16 + i * 7, 6 + (i % 2) * 9, 2.5, 0, Math.PI * 2); ctx.fill() }
       ctx.strokeStyle = '#b8402c'; ctx.lineWidth = 1; ctx.setLineDash([2, 2])
       ctx.beginPath(); ctx.arc(-8, 0, 15, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([])
@@ -725,6 +835,7 @@ const FOCUS_SPOTS = {
 
 /** 在画布上画「独立落点 + 局部着重笔法 + 特写窗」，让三个特点一眼看出各指哪里 */
 function drawFocusOverlay(ctx, id, f, loopT) {
+  if (practice.value) return // 跟练时让位给运笔引导虚线
   const fade = clamp((loopT - 220) / 480)
   if (fade <= 0) return
   const title = props.profile?.traits?.[f]?.title || ''
@@ -826,6 +937,96 @@ function paintUserStrokes(ctx) {
   })
 }
 
+/** 画布上的运笔引导：流动虚线 + 起笔红圈 + 顺路游动的小笔尖（点苔则是三个脉动亮圈） */
+function drawGuideTrack(ctx, now) {
+  if (!guideOn.value) return
+  const track = guideTrack.value
+  const fade = guideActive.value ? 0.3 : 1
+  ctx.save()
+  ctx.globalAlpha = fade
+  if (track.kind === 'dots') {
+    track.dots.forEach(([x, y], i) => {
+      const beat = (Math.sin(now / 430 + i * 1.15) + 1) / 2
+      const rr = 13 + beat * 5
+      ctx.strokeStyle = 'rgba(184,64,44,.62)'; ctx.lineWidth = 1.8
+      ctx.setLineDash([4, 4]); ctx.lineDashOffset = -now / 42
+      ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.stroke()
+      ctx.setLineDash([])
+      ctx.fillStyle = `rgba(184,64,44,${.14 + beat * .16})`
+      ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = 'rgba(38,42,48,.8)'
+      ctx.beginPath(); ctx.ellipse(x, y, 4.6, 3.8, -.3, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+      ctx.fillText(String(i + 1), x, y + .5)
+    })
+  } else {
+    const pts = track.pts
+    ctx.strokeStyle = 'rgba(184,64,44,.56)'; ctx.lineWidth = 2.6
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+    ctx.setLineDash([2, 10]); ctx.lineDashOffset = -now / 26
+    ctx.beginPath()
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+    ctx.stroke()
+    ctx.setLineDash([])
+    // 起笔红圈，轻轻呼吸
+    const pulse = 1 + Math.sin(now / 320) * .16
+    ctx.fillStyle = 'rgba(184,64,44,.16)'
+    ctx.beginPath(); ctx.arc(pts[0][0], pts[0][1], 13 * pulse, 0, Math.PI * 2); ctx.fill()
+    ctx.strokeStyle = 'rgba(184,64,44,.88)'; ctx.lineWidth = 2
+    ctx.beginPath(); ctx.arc(pts[0][0], pts[0][1], 13 * pulse, 0, Math.PI * 2); ctx.stroke()
+    ctx.fillStyle = '#8c4b3e'; ctx.font = 'bold 10px sans-serif'
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+    ctx.fillText('起', pts[0][0], pts[0][1] + .5)
+    // 顺路游动的小笔尖，告诉用户从哪走、往哪走
+    const [px, py] = pointOnTrack(track, (now / 2400) % 1)
+    ctx.fillStyle = 'rgba(184,64,44,.22)'
+    ctx.beginPath(); ctx.arc(px, py, 13, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = '#b8402c'
+    ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = 'rgba(255,253,248,.92)'
+    ctx.beginPath(); ctx.arc(px - 1.5, py - 1.5, 1.7, 0, Math.PI * 2); ctx.fill()
+  }
+  ctx.restore()
+}
+
+/** 用户抬起笔后，在笔尾「啪」地盖一枚小印：妙 / 好 / 再试，并带一点朱红墨点飞溅 */
+function drawRewards(ctx, now) {
+  if (!rewards.length) return
+  for (let i = rewards.length - 1; i >= 0; i--) {
+    const r = rewards[i]
+    const age = (now - r.t0) / 1000
+    if (age > 2.8) { rewards.splice(i, 1); continue }
+    const enter = Math.min(1, age / .3)
+    const scale = enter < .7 ? 1.7 - (enter / .7) * .7 : 1 - (age > 2.0 ? ((age - 2.0) / .8) * .25 : 0)
+    const alpha = age > 2.0 ? Math.max(0, 1 - (age - 2.0) / .8) : 1
+    const x = clamp(r.x, 48, 430)
+    const y = clamp(r.y - 30 - (age > 1.6 ? (age - 1.6) * 16 : 0), 34, 286)
+    if (age < .7) {
+      const sp = age / .7
+      ctx.save(); ctx.globalAlpha = (1 - sp) * .8; ctx.fillStyle = '#b8402c'
+      for (let k = 0; k < 6; k++) {
+        const a = (Math.PI * 2 * k) / 6 + .4
+        const d = 13 + sp * 30
+        ctx.beginPath()
+        ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 2.6 * (1 - sp * .6), 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.restore()
+    }
+    ctx.save()
+    ctx.translate(x, y); ctx.rotate(-0.1); ctx.scale(scale, scale); ctx.globalAlpha = alpha
+    ctx.fillStyle = r.tier === 'good' ? '#b8402c' : r.tier === 'ok' ? '#8c4b3e' : '#7c7063'
+    ctx.beginPath(); ctx.roundRect(-16, -16, 32, 32, 4); ctx.fill()
+    ctx.strokeStyle = 'rgba(255,253,248,.82)'; ctx.lineWidth = 1.3
+    ctx.strokeRect(-11.5, -11.5, 23, 23)
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+    if (r.label.length >= 2) { ctx.font = 'bold 10px serif'; ctx.fillText(r.label, 0, 1) }
+    else { ctx.font = 'bold 17px serif'; ctx.fillText(r.label, 0, 1) }
+    ctx.restore()
+  }
+}
+
 function render(now) {
   const c = canvas.value, ctx = c?.getContext('2d')
   if (!ctx) return
@@ -867,26 +1068,22 @@ function render(now) {
   })
   if (tip) drawBrushTip(ctx, tip.x, tip.y, tip.w, tip.tilt)
   drawEndSeal(ctx, loopT)
-  drawStageBar(ctx, loopT)
+  drawStageBar(ctx, loopT, narrating.value ? lineIndex.value : null)
   drawFocusOverlay(ctx, props.profile?.id, props.focus, loopT)
+  drawGuideTrack(ctx, now)
   paintUserStrokes(ctx)
-  if (playing.value) raf = requestAnimationFrame(render)
+  drawRewards(ctx, now)
+  if (playing.value || guideOn.value || rewards.length) raf = requestAnimationFrame(render)
 }
 
+function kickRender() {
+  if (raf) cancelAnimationFrame(raf)
+  raf = requestAnimationFrame(render)
+}
 function restart() {
   if (raf) cancelAnimationFrame(raf)
   strokes = buildStrokes()
   startTime = performance.now(); pausedAt = 0
-  playing.value = true
-  raf = requestAnimationFrame(render)
-}
-/** 讲解推进到某句时，演示跳到对应阶段：讲到哪、画到哪 */
-function seekStage(i) {
-  const offsets = [0, drawDur * .12, drawDur * .75, drawDur + 40]
-  const off = offsets[Math.min(3, Math.max(0, i))] || 0
-  if (raf) cancelAnimationFrame(raf)
-  startTime = performance.now() - off
-  pausedAt = off
   playing.value = true
   raf = requestAnimationFrame(render)
 }
@@ -895,15 +1092,16 @@ function togglePlay() {
     pausedAt = performance.now() - startTime
     playing.value = false
     if (raf) cancelAnimationFrame(raf)
+    if (guideOn.value || rewards.length) kickRender()
   } else {
     startTime = performance.now() - pausedAt
     playing.value = true
-    raf = requestAnimationFrame(render)
+    kickRender()
   }
 }
 function clearUser() {
-  userStrokes = []; tried.value = 0
-  hint.value = '按住鼠标，在画上拖一笔试试'
+  resetCoach()
+  userStrokes = []; tried.value = 0; rewards.length = 0
 }
 function posOf(e) {
   const r = canvas.value.getBoundingClientRect()
@@ -911,18 +1109,58 @@ function posOf(e) {
 }
 function onDown(e) {
   canvas.value?.setPointerCapture?.(e.pointerId)
-  drawing = true; curUser = [posOf(e)]; userStrokes.push(curUser)
+  drawing = true
+  curUser = [{ ...posOf(e), t: performance.now() }]
+  userStrokes.push(curUser)
+  if (guideOn.value) guideActive.value = true
+  // 用户一落笔，小墨童先噤声，把画布让给这只手
+  if (narrating.value) {
+    narrToken += 1
+    clearGuard()
+    narrating.value = false
+    practice.value = true
+    guideOn.value = true
+    coachStage.value = '跟练'
+    coachLine.value = guideTrack.value.tip
+  }
+  if (coachSpeaking.value) {
+    coachSpeaking.value = false
+    if (coachTimer) { clearTimeout(coachTimer); coachTimer = null }
+    safeCancelSpeech()
+  }
 }
-function onMove(e) { if (drawing && curUser) curUser.push(posOf(e)) }
+function onMove(e) {
+  if (drawing && curUser) curUser.push({ ...posOf(e), t: performance.now() })
+}
 function onUp() {
   if (!drawing) return
   drawing = false
-  if (curUser && curUser.length > 3) {
-    tried.value++
-    hint.value = `已试画 ${tried.value} 笔 · 换个方向或快慢再试试`
-    emit('try-stroke', tried.value)
-  }
+  guideActive.value = false
+  const stroke = curUser
   curUser = null
+  if (!stroke || !stroke.length) return
+  const minPts = guideTrack.value.kind === 'dots' ? 1 : 2
+  if (stroke.length < minPts) return
+  const pts = stroke.map(({ x, y }) => ({ x, y }))
+  const dur = (stroke[stroke.length - 1].t || 0) - (stroke[0].t || 0)
+  tried.value += 1
+  emit('try-stroke', tried.value)
+  // 小墨童当场点评：妙 / 好 / 再试，并在笔尾盖一枚小印
+  const res = evaluateStroke(props.profile?.id, pts, dur, tried.value - 1)
+  const end = pts[pts.length - 1]
+  rewards.push({ x: end.x, y: end.y, label: res.mark, tier: res.tier, t0: performance.now() })
+  if (rewards.length > 4) rewards.shift()
+  practice.value = true
+  coachStage.value = '点评'
+  coachLine.value = res.line
+  guideOn.value = res.tier !== 'good' || guideTrack.value.kind === 'dots'
+  speakCoach(res.line)
+  if (!playing.value) kickRender()
+}
+function replayDemo() {
+  resetCoach()
+  rewards.length = 0
+  restart()
 }
 function setupCanvas() {
   const c = canvas.value
@@ -932,9 +1170,16 @@ function setupCanvas() {
   c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0)
 }
 onMounted(() => { setupCanvas(); restart() })
-onBeforeUnmount(() => { stopNarration(); if (raf) cancelAnimationFrame(raf) })
+onBeforeUnmount(() => {
+  resetCoach()
+  if (typeTimer) { clearInterval(typeTimer); typeTimer = null }
+  if (raf) cancelAnimationFrame(raf)
+})
 watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, props.focus, props.name], () => {
-  stopNarration()
+  resetCoach()
+  rewards.length = 0
+  tried.value = 0
+  userStrokes = []
   setupCanvas(); restart()
 })
 </script>
@@ -948,10 +1193,10 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
       </div>
       <div class="show-ctrls">
         <button type="button" class="narrate-btn" :class="{ on: narrating }" @click="toggleNarration">
-          {{ narrating ? '⏹ 停止讲解' : speechSupported ? '🔊 听小墨童讲' : '📖 字幕讲解' }}
+          {{ narrating ? '⏹ 停止讲解' : practice ? (speechSupported ? '🔁 再听小墨童讲' : '🔁 再看讲解') : speechSupported ? '🔊 听小墨童讲' : '📖 字幕讲解' }}
         </button>
         <button type="button" @click="togglePlay">{{ playing ? '⏸ 暂停' : '▶ 继续' }}</button>
-        <button type="button" @click="restart">↻ 重看演示</button>
+        <button type="button" @click="replayDemo">↻ 重看演示</button>
         <button v-if="tried" type="button" @click="clearUser">清空试笔</button>
       </div>
     </div>
@@ -959,9 +1204,9 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
     <div class="canvas-wrap">
       <canvas ref="canvas" class="show-canvas"
         @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" />
-      <!-- 小墨童：戴东坡巾、执毛笔，沉稳口语讲解，讲到哪画到哪 -->
-      <InkScholarGuide :line="currentLine" :stage-label="stageLabel"
-        :speaking="narrating" @toggle="toggleNarration" />
+      <!-- 小墨童：先连讲四句，再自动邀你拖一笔，画完当场点评 -->
+      <InkScholarGuide :line="displayLine" :stage-label="stageLabel"
+        :speaking="guideTalking" @toggle="toggleNarration" />
       <span class="show-hint">{{ hint }}</span>
       <span class="show-label">{{ name }}</span>
     </div>

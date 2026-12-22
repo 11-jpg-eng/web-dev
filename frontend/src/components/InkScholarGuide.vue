@@ -147,7 +147,7 @@ const emit = defineEmits(['toggle'])
         <span class="guide-name">{{ GUIDE_NAME }}</span>
         <span v-if="stageLabel" class="guide-stage">{{ stageLabel }}</span>
       </div>
-      <div class="guide-bubble" :key="line">{{ line }}</div>
+      <div class="guide-bubble">{{ line }}</div>
     </div>
   </div>
 </template>
@@ -202,7 +202,7 @@ const emit = defineEmits(['toggle'])
 }
 .guide-stage { font-size: 10px; color: #7a6a5a; background: rgba(255,253,248,.88); padding: 1px 6px; border-radius: 4px; }
 .guide-bubble {
-  position: relative; max-width: 290px; font-size: 11.5px; line-height: 1.65; color: #4a3f36;
+  position: relative; max-width: 300px; min-height: 58px; font-size: 11.5px; line-height: 1.65; color: #4a3f36;
   background: rgba(255,253,248,.97); border: 1px solid #d8cbb6;
   border-radius: 11px 11px 11px 3px; padding: 7px 11px;
   box-shadow: 0 3px 12px rgba(60, 50, 35, .1);
