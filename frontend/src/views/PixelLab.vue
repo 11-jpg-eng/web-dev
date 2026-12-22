@@ -10,6 +10,7 @@ import PixelGrid from '@/components/PixelGrid.vue'
 import PaletteBar from '@/components/PaletteBar.vue'
 import StepGuide from '@/components/StepGuide.vue'
 import ScoreRing from '@/components/ScoreRing.vue'
+import OpeningTheater from '@/components/OpeningTheater.vue'
 import { WORKS, INKS, BRUSHES, targetOf, sizeOf, scoreCells, brushTypeOf } from '@/data/pixelWorks'
 import { knowledgeFor } from '@/data/brushKnowledge'
 
@@ -23,44 +24,8 @@ const selectedId = ref(WORKS[0].id)
 const workId = ref(WORKS[0].id) // 当前正在绘制/评分的作品 id
 const showTutorial = ref(false)
 
-// 教程视频播放器状态
-const videoPlaying = ref(false)
-const videoStep = ref(0)
-let videoTimer = null
-function toggleVideoPlay() {
-  videoPlaying.value = !videoPlaying.value
-  if (videoPlaying.value) startVideoTimer()
-  else clearVideoTimer()
-}
-function startVideoTimer() {
-  clearVideoTimer()
-  videoTimer = setInterval(() => {
-    if (videoStep.value >= TUTORIAL.length - 1) {
-      videoPlaying.value = false
-      clearVideoTimer()
-      return
-    }
-    videoStep.value++
-  }, 3200)
-}
-function clearVideoTimer() {
-  if (videoTimer) { clearInterval(videoTimer); videoTimer = null }
-}
-function gotoVideoStep(i) {
-  videoStep.value = i
-  if (videoPlaying.value) startVideoTimer()
-}
-function openTutorial() {
-  videoStep.value = 0
-  videoPlaying.value = true
-  startVideoTimer()
-  showTutorial.value = true
-}
-function closeTutorial() {
-  videoPlaying.value = false
-  clearVideoTimer()
-  showTutorial.value = false
-}
+function openTutorial() { showTutorial.value = true }
+function closeTutorial() { showTutorial.value = false }
 
 /** 示例成品：把第一幅画拼好的样子，作为"怎么拼"的直观演示 */
 const exampleCells = computed(() => {
@@ -117,38 +82,9 @@ function startChosenWork() {
   resetCanvas()
 }
 
-/** 教程四步图文 */
-const TUTORIAL = [
-  { n: '01', title: '看懂底稿', text: '进入一幅画后，画板上会显示淡色底稿点。每个点对应一格该放的墨色，深浅不同代表清、淡、重、浓、焦五色墨。' },
-  { n: '02', title: '选墨色与笔刷', text: '在下方调色板先选墨色（由淡到浓），再选图式笔刷：皴写山石肌理、点作苔痕、染分层次、留白作云雾流水。' },
-  { n: '03', title: '照图逐格点涂', text: '按底稿提示逐格点击或拖动上色。点「临摹步骤」可一键取用当前步骤建议的墨色与笔刷，跟着步骤走更省心。' },
-  { n: '04', title: '完成评分', text: '拼好后点「完成临摹 · 评分」，会按墨阶吻合度和笔刷契合度打分。勾选「显示底稿提示」能随时对照，不会拼也不怕。' }
-]
-
-// ===== 视频教学演示：按步骤逐格填色，模拟"跟着视频拼" =====
-const demoTarget = targetOf(WORKS[0].id)
-const demoBrush = brushTypeOf(WORKS[0])
-const videoTarget = computed(() => demoTarget)
-const videoStepBrush = computed(() => TUTORIAL[videoStep.value].brush || demoBrush)
-const videoStepInk = computed(() => TUTORIAL[videoStep.value].ink || '3')
-const videoCells = computed(() => {
-  // 步骤0：只显示底稿（空）；步骤1/2/3：依次填 35% / 70% / 100%
-  const progress = [0, 0.35, 0.7, 1][videoStep.value] ?? 1
-  const flat = demoTarget.flat()
-  const totalFill = flat.filter((v) => v > 0).length
-  const need = Math.round(totalFill * progress)
-  let placed = 0
-  return demoTarget.map((row) => row.map((v) => {
-    if (!v) return null
-    placed++
-    return placed <= need ? { ink: v, brush: demoBrush } : null
-  }))
-})
-function onProgressClick(e) {
-  const rect = e.currentTarget.getBoundingClientRect()
-  const ratio = (e.clientX - rect.left) / rect.width
-  gotoVideoStep(Math.max(0, Math.min(TUTORIAL.length - 1, Math.floor(ratio * TUTORIAL.length))))
-}
+// ===== 全屏真人讲解剧场数据 =====
+const theaterTarget = computed(() => targetOf(WORKS[0].id))
+const theaterWorkName = computed(() => WORKS[0].name)
 
 // ===== 原有绘制状态 =====
 const mode = ref('copy') // copy | free
@@ -282,53 +218,8 @@ resetCanvas()
       </div>
     </header>
 
-    <!-- 阶段一：示例引导 —— 先看一个拼好的例子，学会怎么拼 -->
-    <section v-if="stage === 'example'" class="intro-card">
-      <div class="intro-eyebrow">第一步 · 先看示例</div>
-      <h2 class="intro-title">一幅名画，是这样拼出来的</h2>
-      <p class="intro-lead">下面是用五色墨阶拼好的《富春山居图》示例。看懂这三步，你也能拼。</p>
-
-      <div class="example-layout">
-        <div class="example-preview">
-          <div class="example-preview-tag">成品示例 · 富春山居图</div>
-          <div class="example-grid">
-            <PixelGrid :cells="exampleCells" :target="[]" :show-guide="false" readonly />
-          </div>
-        </div>
-
-        <ol class="example-steps">
-          <li>
-            <span class="es-no">1</span>
-            <div>
-              <b>认墨色、看坐标</b>
-              <p>墨分五色：清、淡、重、浓、焦。每个淡色底稿点，就是一格该放的墨色。</p>
-            </div>
-          </li>
-          <li>
-            <span class="es-no">2</span>
-            <div>
-              <b>照底稿逐格放豆</b>
-              <p>选好墨色和笔刷，照着底稿一格格点涂；点「临摹步骤」可一键取用建议笔墨。</p>
-            </div>
-          </li>
-          <li>
-            <span class="es-no">3</span>
-            <div>
-              <b>评分、存最高分</b>
-              <p>拼完点评分，按墨阶吻合度和笔刷契合度打分，成绩会自动记住。</p>
-            </div>
-          </li>
-        </ol>
-      </div>
-
-      <div class="intro-footer">
-        <button type="button" class="primary-btn" @click="goSearch">看完了，去找画 →</button>
-        <button type="button" class="text-btn" @click="openTutorial">详细教程</button>
-      </div>
-    </section>
-
     <!-- 阶段二：搜索选画 —— 搜索框 + 画作下拉选项 -->
-    <section v-else-if="stage === 'search'" class="finder-card">
+    <section v-if="stage === 'search'" class="finder-card">
       <div class="intro-eyebrow">第二步 · 搜一幅你想拼的画</div>
       <h2 class="intro-title">想拼什么？搜一搜，或下拉选一幅</h2>
 
@@ -398,7 +289,7 @@ resetCanvas()
     </section>
 
     <!-- 阶段三：绘制（原有工坊） -->
-    <div v-else class="lab" :class="{ 'free-mode': mode === 'free' }">
+    <div v-else-if="stage === 'lab'" class="lab" :class="{ 'free-mode': mode === 'free' }">
       <div class="mode-switch" role="tablist" aria-label="模式切换">
         <button type="button" role="tab" :aria-selected="mode === 'copy'" :class="{ active: mode === 'copy' }" @click="switchMode('copy')">临摹名画</button>
         <button type="button" role="tab" :aria-selected="mode === 'free'" :class="{ active: mode === 'free' }" @click="switchMode('free')">自由创作</button>
@@ -502,67 +393,27 @@ resetCanvas()
       </div>
     </div>
 
-    <!-- 教程弹窗：视频式分步教学（自动播放演示，带字幕与进度） -->
-    <div v-if="showTutorial" class="tutorial-mask" @click.self="closeTutorial">
-      <div class="tutorial-modal" role="dialog" aria-modal="true" aria-label="拼豆视频教学">
-        <div class="tutorial-head">
-          <div>
-            <div class="intro-eyebrow">视频教学 · 跟着演示学</div>
-            <h2 class="tutorial-title">四步学会拼一幅名画</h2>
-          </div>
-          <button type="button" class="tutorial-close" aria-label="关闭" @click="closeTutorial">×</button>
-        </div>
+    <!-- 全屏真人讲解开场教学（第一眼就是大页面） -->
+    <OpeningTheater
+      v-if="stage === 'example' && !showTutorial"
+      variant="intro"
+      :cells="exampleCells"
+      :target="theaterTarget"
+      :work-name="theaterWorkName"
+      @finish="goSearch"
+      @close="goSearch"
+    />
 
-        <!-- 播放器画面 -->
-        <div class="video-stage">
-          <div class="video-screen">
-            <div class="video-watermark">拼豆工坊 · 教学演示</div>
-            <div class="video-demo">
-              <PixelGrid
-                :cells="videoCells"
-                :target="videoTarget"
-                :ink="videoStepInk"
-                :brush="videoStepBrush"
-                :show-guide="true"
-                readonly
-              />
-            </div>
-            <div class="video-subtitle">
-              <span class="vs-no">{{ TUTORIAL[videoStep].n }}</span>
-              <div>
-                <b>{{ TUTORIAL[videoStep].title }}</b>
-                <p>{{ TUTORIAL[videoStep].text }}</p>
-              </div>
-            </div>
-            <div v-if="!videoPlaying" class="video-pause-badge">▮▮ 已暂停</div>
-          </div>
-        </div>
-
-        <!-- 播放控制 -->
-        <div class="video-controls">
-          <button type="button" class="vctrl-play" @click="toggleVideoPlay">{{ videoPlaying ? '❚❚ 暂停' : '▶ 播放' }}</button>
-          <div class="vctrl-progress" @click="onProgressClick">
-            <span class="vctrl-bar" :style="{ width: ((videoStep + 1) / TUTORIAL.length * 100) + '%' }"></span>
-            <span v-for="(t, i) in TUTORIAL" :key="t.n" class="vctrl-dot" :class="{ done: i <= videoStep }" :style="{ left: ((i + 0.5) / TUTORIAL.length * 100) + '%' }" @click.stop="gotoVideoStep(i)"></span>
-          </div>
-          <span class="vctrl-time">{{ videoStep + 1 }} / {{ TUTORIAL.length }}</span>
-        </div>
-        <div class="video-chapters">
-          <button
-            v-for="(t, i) in TUTORIAL"
-            :key="t.n"
-            type="button"
-            class="chapter"
-            :class="{ active: i === videoStep }"
-            @click="gotoVideoStep(i)"
-          >{{ t.n }} {{ t.title.replace(/^. · /, '') }}</button>
-        </div>
-
-        <div class="tutorial-footer">
-          <button type="button" class="primary-btn" @click="closeTutorial">学会了，开始拼</button>
-        </div>
-      </div>
-    </div>
+    <!-- 全屏真人讲解教学（点「不会拼？看教程」，同样是大页面） -->
+    <OpeningTheater
+      v-if="showTutorial"
+      variant="tutorial"
+      :cells="exampleCells"
+      :target="theaterTarget"
+      :work-name="theaterWorkName"
+      @finish="closeTutorial"
+      @close="closeTutorial"
+    />
   </div>
 </template>
 
@@ -592,24 +443,6 @@ resetCanvas()
 .intro-eyebrow { font-size: 12px; letter-spacing: 2px; color: var(--color-accent); font-weight: 600; }
 .intro-title { font-family: var(--font-serif); font-size: 24px; margin: 8px 0 6px; }
 .intro-lead { font-size: 14px; color: var(--color-muted); margin: 0 0 22px; }
-
-/* 示例引导 */
-.example-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 30px; align-items: center; }
-.example-preview {
-  background: var(--color-card); border: 1px solid var(--color-line);
-  border-radius: var(--radius-md); padding: 14px;
-}
-.example-preview-tag { font-size: 12px; color: var(--color-muted); text-align: center; margin-bottom: 10px; }
-.example-grid { width: 100%; }
-.example-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
-.example-steps li { display: flex; gap: 14px; align-items: flex-start; }
-.es-no {
-  flex: 0 0 30px; height: 30px; display: grid; place-items: center; border-radius: 50%;
-  background: var(--color-accent); color: #fff; font-size: 14px; font-weight: 600;
-}
-.example-steps b { font-family: var(--font-serif); font-size: 16px; }
-.example-steps p { margin: 4px 0 0; font-size: 13px; line-height: 1.7; color: var(--color-ink-light); }
-.intro-footer { display: flex; align-items: center; gap: 18px; margin-top: 26px; flex-wrap: wrap; }
 
 /* 搜索选画 */
 .search-row { display: flex; align-items: center; gap: 8px; margin: 16px 0 20px; position: relative; }
@@ -721,65 +554,13 @@ resetCanvas()
 .k-points { margin: 8px 0 0; padding-left: 18px; }
 .k-points li { font-size: 12px; line-height: 1.8; color: var(--color-ink-light); }
 
-/* ===== 教程弹窗 ===== */
-.tutorial-mask {
-  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
-  background: rgba(31, 35, 40, 0.5); padding: 20px;
-}
-.tutorial-modal {
-  width: min(560px, 100%); max-height: 86vh; overflow-y: auto;
-  background: var(--color-paper); border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg); padding: 26px 28px;
-  box-shadow: 0 20px 60px rgba(31, 35, 40, 0.28);
-}
-.tutorial-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.tutorial-title { font-family: var(--font-serif); font-size: 22px; margin: 8px 0 0; }
-.tutorial-close { width: 32px; height: 32px; font-size: 22px; line-height: 1; color: var(--color-muted); background: transparent; border: none; cursor: pointer; }
-.tutorial-close:hover { color: var(--color-accent); }
-.tutorial-list { list-style: none; margin: 22px 0 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
-.tutorial-step { display: flex; gap: 14px; align-items: flex-start; }
-.ts-no {
-  flex: 0 0 34px; height: 34px; display: grid; place-items: center; border-radius: var(--radius-sm);
-  background: var(--color-accent); color: #fff; font-size: 13px; font-weight: 700;
-}
-.tutorial-step b { font-family: var(--font-serif); font-size: 15px; }
-.tutorial-step p { margin: 4px 0 0; font-size: 13px; line-height: 1.75; color: var(--color-ink-light); }
-.tutorial-footer { margin-top: 24px; text-align: right; }
-
-/* 视频式教学播放器 */
-.video-stage { margin-top: 18px; }
-.video-screen {
-  position: relative; border-radius: var(--radius-md); overflow: hidden;
-  background: linear-gradient(135deg, #2b2a28 0%, #1f1e1c 100%);
-  padding: 22px 20px 16px; min-height: 320px;
-}
-.video-watermark { position: absolute; top: 12px; right: 14px; font-size: 11px; color: rgba(255,255,255,.35); letter-spacing: 1px; }
-.video-demo { width: 190px; max-width: 70%; margin: 0 auto 16px; background: #efe7d8; border-radius: 8px; padding: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
-.video-subtitle { display: flex; gap: 10px; align-items: flex-start; max-width: 460px; margin: 0 auto; color: #fff; text-align: left; }
-.video-subtitle .vs-no { flex: 0 0 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--color-accent); font-size: 12px; font-weight: 700; }
-.video-subtitle b { font-family: var(--font-serif); font-size: 15px; }
-.video-subtitle p { margin: 3px 0 0; font-size: 12px; line-height: 1.7; color: rgba(255,255,255,.8); }
-.video-pause-badge { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); padding: 8px 16px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; font-size: 13px; }
-.video-controls { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
-.vctrl-play { flex: 0 0 auto; padding: 7px 14px; font-size: 13px; color: #fff; background: var(--color-accent); border: none; border-radius: var(--radius-sm); cursor: pointer; }
-.vctrl-progress { position: relative; flex: 1; height: 6px; background: var(--color-line); border-radius: 999px; cursor: pointer; }
-.vctrl-bar { position: absolute; left: 0; top: 0; height: 100%; background: var(--color-accent); border-radius: 999px; transition: width .3s ease; }
-.vctrl-dot { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff; border: 2px solid var(--color-line); cursor: pointer; transition: background .2s ease; }
-.vctrl-dot.done { background: var(--color-accent); border-color: var(--color-accent); }
-.vctrl-time { flex: 0 0 auto; font-size: 12px; color: var(--color-muted); }
-.video-chapters { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
-.chapter { font-size: 12px; padding: 5px 10px; border: 1px solid var(--color-line); background: #fff; color: var(--color-ink-light); border-radius: var(--radius-sm); cursor: pointer; }
-.chapter.active { border-color: var(--color-accent); color: var(--color-accent); background: #fbf5f1; }
-
 @media (max-width: 900px) {
   .lab-grid { grid-template-columns: 1fr; }
-  .example-layout { grid-template-columns: 1fr; }
-  .example-preview { max-width: 300px; margin: 0 auto; }
   .page-head { align-items: flex-start; }
 }
 @media (max-width: 600px) {
   .page { padding: 0 12px 40px; }
   .page-title { font-size: 24px; }
-  .intro-card, .finder-card { padding: 20px 16px; }
+  .finder-card { padding: 20px 16px; }
 }
 </style>
