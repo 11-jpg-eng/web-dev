@@ -309,6 +309,7 @@ function refreshHUD(){
 }
 let currentScene='splash';
 function go(name){
+  if(name==='pixel'){ window.location.href='lab/#/pixel-lab'; return; }
   const w=document.getElementById('wipe');
   w.classList.remove('go');void w.offsetWidth;w.classList.add('go');
   setTimeout(()=>{
