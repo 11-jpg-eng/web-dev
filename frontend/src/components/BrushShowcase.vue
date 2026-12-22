@@ -43,7 +43,9 @@ function pickVoice() {
   try {
     const voices = window.speechSynthesis?.getVoices?.() || []
     const zh = voices.filter((v) => /zh|cmn/i.test(v.lang))
-    return zh.find((v) => /yunxi|yunyang|kangkang|xiaoxiao|male|男|沉稳/i.test(v.name)) || zh[0] || voices[0] || null
+    // 小墨童用清亮童声：优先挑少年/女声，再抬高音调
+    const child = zh.find((v) => /xiaoyi|xiaoxiao|huihui|tongtong|tingting|童|少女|女|female/i.test(v.name))
+    return child || zh[0] || voices[0] || null
   } catch { return null }
 }
 function speakLine(idx) {
@@ -68,8 +70,8 @@ function speakLine(idx) {
   try {
     const u = new SpeechSynthesisUtterance(lines[idx])
     u.lang = 'zh-CN'
-    u.rate = 0.9       // 沉稳，不赶
-    u.pitch = 0.92     // 略低，温和
+    u.rate = 1.0       // 孩子慢慢讲，清楚不赶
+    u.pitch = 1.35     // 清亮童声
     u.volume = 1
     const v = pickVoice()
     if (v) u.voice = v
@@ -143,37 +145,47 @@ function buildStrokes() {
     pts: curve(28, 262, hillX, hillY - 70, 340, 252, 1.6, 1.2, 36) }, 0)
 
   if (id === 'longline') {
-    const cols = Math.max(2, Math.ceil(10 + density / 100 * 16))
-    const n = cols * 2
+    const cols = Math.max(2, Math.ceil((10 + density / 100 * 16) * (f === 1 ? 1.3 : 1)))
+    const n = cols * (f === 1 ? 3 : 2)
     for (let i = 0; i < n; i++) {
       const col = i % cols
       const x = 46 + col * (380 / cols) + (rnd(i, 'x') - 0.5) * 22
-      const y = 126 + rnd(i, 'y') * 44 + (f === 1 ? (i % 3) * 20 : 0)
-      const len = 74 + rnd(i, 'len') * 72
-      const bend = (rnd(i, 'b') - 0.35) * 46
-      push({ type: 'stroke', color: INK, alpha: f === 2 ? 0.22 + (i / n) * 0.52 : 0.3 + rnd(i, 'a') * 0.42,
+      const y = f === 0 ? 138 - Math.sin(col / cols * Math.PI) * 24 + rnd(i, 'y') * 14
+        : f === 1 ? 126 + (i % 3) * 34 + rnd(i, 'y') * 12
+        : 126 + rnd(i, 'y') * 44
+      const len = f === 0 ? 96 + rnd(i, 'len') * 46 : f === 1 ? 60 + rnd(i, 'len') * 42 : 74 + rnd(i, 'len') * 72
+      const bend = f === 0 ? -20 + (rnd(i, 'b') - 0.5) * 16 : (rnd(i, 'b') - 0.35) * 46
+      const alpha = f === 2 ? 0.16 + (i / n) * 0.68 : 0.3 + rnd(i, 'a') * 0.42
+      push({ type: 'stroke', color: INK, alpha,
         pts: curve(x, y, x + bend, y + len * 0.55, x + bend * 0.6, y + len, 1.3 + rnd(i, 'w') * 1.8, 0.6 + rnd(i, 'w2') * 0.9, 22) }, i)
     }
     const dN = Math.round(5 + dots / 100 * 16)
     for (let i = 0; i < dN; i++) push({ type: 'dot', color: INK, alpha: 0.28 + rnd(i, 'da') * 0.4,
       x: 60 + rnd(i, 'dx') * 260, y: 235 + rnd(i, 'dy') * 38, r: 1.2 + rnd(i, 'dr') * 2.4 }, i)
   } else if (id === 'chop') {
-    const n = Math.round(8 + density / 100 * 16)
+    const n = Math.round((8 + density / 100 * 16) * (f === 2 ? .6 : f === 0 ? .7 : 1))
     for (let i = 0; i < n; i++) {
-      const x = 58 + rnd(i, 'x') * 230, y = 148 + rnd(i, 'y') * 96
-      const len = 34 + rnd(i, 'len') * 62, slant = (rnd(i, 's') - 0.3) * 40
-      push({ type: 'chop', color: INK, alpha: 0.24 + rnd(i, 'a') * 0.45,
-        pts: [{ x, y, w: 7 + rnd(i, 'w') * 6 }, { x: x + slant * 0.6, y: y + len * 0.5, w: 5 + rnd(i, 'w') * 4 }, { x: x + slant, y: y + len * 0.72, w: 1.2 }] }, i)
+      const x = 58 + rnd(i, 'x') * 280, y = 142 + rnd(i, 'y') * 100
+      const len = f === 0 ? 62 + rnd(i, 'len') * 58 : 34 + rnd(i, 'len') * 62
+      const slant = f === 1 ? (i % 2 ? 1 : -1) * (24 + rnd(i, 's') * 28) : (rnd(i, 's') - 0.3) * 40
+      push({ type: 'chop', color: INK, alpha: f === 2 ? 0.58 + rnd(i, 'a') * 0.36 : 0.24 + rnd(i, 'a') * 0.45,
+        pts: [{ x, y, w: (7 + rnd(i, 'w') * 6) * (f === 0 ? 1.65 : 1) }, { x: x + slant * 0.6, y: y + len * 0.5, w: (5 + rnd(i, 'w') * 4) * (f === 0 ? 1.4 : 1) }, { x: x + slant, y: y + len * 0.72, w: 1.2 }] }, i)
     }
   } else if (id === 'dot') {
+    if (f === 2) {
+      push({ type: 'wash', color: '70,76,82', alpha: .12, x: 210, y: 212, r: 132 }, 0)
+      push({ type: 'wash', color: '86,92,98', alpha: .1, x: 280, y: 190, r: 96 }, 1)
+    }
     const n = Math.round(24 + dots / 100 * 70)
-    const cx = 160 + (rnd(0, 'c') - 0.5) * 80
     for (let i = 0; i < n; i++) {
-      const cluster = rnd(i, 'cl') > 0.32
-      const x = cluster ? cx + (rnd(i, 'x') - 0.5) * 130 : 45 + rnd(i, 'x') * 290
-      const y = 155 + rnd(i, 'y') * 125
-      push({ type: 'dot', color: INK, alpha: 0.24 + rnd(i, 'a') * 0.58, x, y,
-        r: 2.4 + rnd(i, 'r') * (f === 1 ? 5.2 : 3.4), wide: true }, i)
+      const cluster = f === 0 ? i % 4 !== 0 : rnd(i, 'cl') > 0.32
+      const cx = i % 2 ? 140 : 320
+      const x = f === 0 ? (cluster ? cx + (rnd(i, 'x') - .5) * 84 : 45 + rnd(i, 'x') * 300)
+        : cluster ? 180 + (rnd(i, 'x') - 0.5) * 130 : 45 + rnd(i, 'x') * 290
+      const y = 150 + rnd(i, 'y') * 130
+      push({ type: 'dot', color: INK,
+        alpha: f === 1 ? 0.16 + rnd(i, 'a') * 0.74 : f === 2 ? 0.55 + rnd(i, 'a') * 0.4 : 0.24 + rnd(i, 'a') * 0.58,
+        x, y, r: f === 1 ? 1.6 + rnd(i, 'r') * 6.8 : 2.4 + rnd(i, 'r') * (f === 2 ? 4.6 : 3.4), wide: true }, i)
     }
   } else if (id === 'swirl') {
     const n = Math.round(7 + density / 100 * 12)
@@ -193,19 +205,29 @@ function buildStrokes() {
     const n = Math.round(2 + dots / 100 * 6)
     for (let i = 0; i < n; i++) push({ type: 'dot', color: INK, alpha: 0.5, x: 66 + rnd(i, 'x') * 80, y: 190 + rnd(i, 'y') * 60, r: 2 + rnd(i, 'r') * 2 }, i)
   } else if (id === 'ink') {
-    const n = Math.round(3 + density / 100 * 6)
-    for (let i = 0; i < n; i++) push({ type: 'wash', color: i % 2 ? '46,52,58' : '78,84,90',
-      alpha: 0.12 + (i / n) * 0.22, x: 100 + rnd(i, 'x') * 180, y: 155 + rnd(i, 'y') * 100, r: 34 + rnd(i, 'r') * 46 }, i)
+    if (f === 0) {
+      for (let i = 0; i < 5; i++) push({ type: 'wash', color: '44,48,54',
+        alpha: .08 + i * .13, x: 80 + i * 76, y: 206, r: 42 }, i)
+    } else if (f === 1) {
+      for (let i = 0; i < 3; i++) push({ type: 'wash', color: '44,48,54',
+        alpha: .14 + i * .12, x: 230, y: 206, r: 94 - i * 22 }, i)
+    } else {
+      push({ type: 'wash', color: '62,68,74', alpha: .24, x: 172, y: 202, r: 86 }, 0)
+      push({ type: 'wash', color: '34,38,44', alpha: .52, x: 268, y: 210, r: 62 }, 1)
+    }
     const dN = Math.round(6 + dots / 100 * 18)
     for (let i = 0; i < dN; i++) push({ type: 'dot', color: INK, alpha: 0.25 + rnd(i, 'a') * 0.4,
       x: 70 + rnd(i, 'x') * 220, y: 175 + rnd(i, 'y') * 90, r: 2 + rnd(i, 'r') * 4 }, i)
   } else if (id === 'line') {
-    const n = Math.round(5 + density / 100 * 9)
+    const n = f === 0 ? 1 : Math.round(5 + density / 100 * 9)
     for (let i = 0; i < n; i++) {
-      const x = 60 + i * (250 / n)
-      push({ type: 'stroke', color: INK, alpha: 0.42 + rnd(i, 'a') * 0.35,
-        pts: curve(x, 140 + rnd(i, 'y') * 20, x + (rnd(i, 'b') - 0.5) * 80, 205 + rnd(i, 'b2') * 30,
-          x + (rnd(i, 'e') - 0.5) * 90, 265 + rnd(i, 'e2') * 20, 3.6 + rnd(i, 'w') * 2, 0.8, 30) }, i)
+      const x = f === 0 ? 110 : 60 + i * (310 / n)
+      const w0 = f === 1 ? 9 : f === 0 ? 5 : 3.6 + rnd(i, 'w') * 2
+      const pts = f === 2
+        ? Array.from({ length: 31 }, (_, k) => ({ x: 50 + k * 12, y: 190 + Math.sin(k / 4) * 34, w: w0 - (k / 30) * (w0 - .8) }))
+        : curve(x, 138 + rnd(i, 'y') * 20, x + (rnd(i, 'b') - 0.5) * 80, 205 + rnd(i, 'b2') * 30,
+          x + (rnd(i, 'e') - 0.5) * 90, 265 + rnd(i, 'e2') * 20, w0, 0.8, 30)
+      push({ type: 'stroke', color: INK, alpha: 0.42 + rnd(i, 'a') * 0.35, pts }, i)
     }
   } else if (id === 'color') {
     for (let i = 0; i < 10; i++) {
@@ -516,6 +538,223 @@ function drawStageBar(ctx, loopT) {
   ctx.restore()
 }
 
+/** 三个特点各自的「特写」提示：点一下，画面立刻换一处放大给你看 */
+const FOCUS_TIPS = {
+  longline: ['长线跟着山坡弯', '坡脚密、山脊疏', '一遍遍加墨，越叠越润'],
+  chop: ['笔躺下来横扫过去', '转折见方，棱角分明', '一刀下去，黑白分明'],
+  dot: ['几点挨一起、几点散开', '大点重、小点轻', '浓墨一点，整幅提神'],
+  swirl: ['手腕转圈，线条圆转', '一笔接一笔不断气', '石头像裹在云里'],
+  blank: ['不画水，白处就是水', '景挤一角，反而更开阔', '看得少，想得多'],
+  ink: ['焦浓重淡清，加水调出来', '干一遍再染一遍', '湿墨撞浓墨，自己长边界'],
+  line: ['不靠明暗，全看一根线', '按下去粗、提起来细', '线一飘，衣带就动了'],
+  color: ['先立住墨骨再上色', '一层层薄薄地罩', '颜色透出底下的墨'],
+  composite: ['把写字的笔势带进画里', '笔越少，味道越足', '题诗配朱印，才算齐活']
+}
+
+function drawCalloutArt(ctx, id, f, cx, cy, t) {
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+  const sway = Math.sin(t / 700) * 2
+  if (id === 'longline') {
+    if (f === 0) {
+      ctx.strokeStyle = 'rgba(140,75,62,.45)'; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3])
+      ctx.beginPath(); ctx.moveTo(-30, -16); ctx.quadraticCurveTo(0, -26, 30, -12); ctx.stroke(); ctx.setLineDash([])
+      ctx.strokeStyle = 'rgba(44,48,54,.78)'; ctx.lineWidth = 2
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath(); ctx.moveTo(i * 11, -16); ctx.quadraticCurveTo(i * 11 - 4, 2, i * 11 - 2, 22); ctx.stroke()
+      }
+    } else if (f === 1) {
+      ctx.strokeStyle = 'rgba(44,48,54,.72)'; ctx.lineWidth = 1.3
+      for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-24 + i * 16, -22); ctx.lineTo(-24 + i * 16, -6); ctx.stroke() }
+      for (let i = 0; i < 11; i++) { ctx.beginPath(); ctx.moveTo(-27 + i * 5.4, 4); ctx.lineTo(-27 + i * 5.4, 24); ctx.stroke() }
+      ctx.fillStyle = '#8c4b3e'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'
+      ctx.fillText('疏', 0, -24); ctx.fillText('密', 0, 29)
+    } else {
+      for (let i = 0; i < 3; i++) {
+        ctx.strokeStyle = `rgba(44,48,54,${.22 + i * .28})`; ctx.lineWidth = 2.6 - i * .5
+        ctx.beginPath(); ctx.moveTo(-24, -14 + i * 9); ctx.quadraticCurveTo(0, -20 + i * 9 + sway, 24, -12 + i * 9); ctx.stroke()
+      }
+      ctx.fillStyle = '#8c4b3e'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'
+      ctx.fillText('淡 → 浓', 0, 26)
+    }
+  } else if (id === 'chop') {
+    if (f === 0) {
+      ctx.fillStyle = 'rgba(44,48,54,.78)'
+      ctx.beginPath(); ctx.moveTo(-22, -20); ctx.lineTo(-8, -20); ctx.lineTo(8, 18); ctx.lineTo(1, 22); ctx.closePath(); ctx.fill()
+      ctx.strokeStyle = '#b8402c'; ctx.lineWidth = 1.3; ctx.setLineDash([3, 2])
+      ctx.beginPath(); ctx.moveTo(-30, -24); ctx.lineTo(14, 22); ctx.stroke(); ctx.setLineDash([])
+    } else if (f === 1) {
+      ctx.strokeStyle = 'rgba(44,48,54,.8)'; ctx.lineWidth = 2.4
+      ctx.beginPath(); ctx.moveTo(-24, 20); ctx.lineTo(-6, -14); ctx.lineTo(10, 4); ctx.lineTo(26, -20); ctx.stroke()
+      ctx.strokeStyle = '#b8402c'; ctx.lineWidth = 1.4
+      ctx.beginPath(); ctx.arc(-6, -14, 6, 0, Math.PI * 2); ctx.stroke()
+      ctx.beginPath(); ctx.arc(10, 4, 6, 0, Math.PI * 2); ctx.stroke()
+    } else {
+      ctx.fillStyle = 'rgba(44,48,54,.85)'
+      ctx.beginPath(); ctx.moveTo(-26, -22); ctx.lineTo(-2, -22); ctx.lineTo(12, 20); ctx.lineTo(-10, 20); ctx.closePath(); ctx.fill()
+      ctx.fillStyle = 'rgba(255,253,248,.9)'; ctx.fillRect(6, -24, 22, 46)
+    }
+  } else if (id === 'dot') {
+    if (f === 0) {
+      ctx.fillStyle = 'rgba(44,48,54,.75)'
+      for (let i = 0; i < 7; i++) ctx.beginPath(); ctx.arc(-12 + (i % 3) * 7 + sway * .3, -6 + Math.floor(i / 3) * 7, 3.2, 0, Math.PI * 2); ctx.fill()
+      for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(16 + i * 7, 6 + (i % 2) * 9, 2.5, 0, Math.PI * 2); ctx.fill() }
+      ctx.strokeStyle = '#b8402c'; ctx.lineWidth = 1; ctx.setLineDash([2, 2])
+      ctx.beginPath(); ctx.arc(-8, 0, 15, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([])
+    } else if (f === 1) {
+      ctx.fillStyle = 'rgba(44,48,54,.85)'; ctx.beginPath(); ctx.ellipse(-12, -6, 8, 6, -.2, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = 'rgba(44,48,54,.35)'; ctx.beginPath(); ctx.ellipse(14, 8, 3, 2.4, -.2, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#8c4b3e'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'
+      ctx.fillText('大·浓', -10, -20); ctx.fillText('小·淡', 14, 24)
+    } else {
+      ctx.fillStyle = 'rgba(60,66,72,.1)'; ctx.beginPath(); ctx.ellipse(0, 2, 28, 18, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = 'rgba(38,42,48,.92)'
+      for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(-10 + i * 11, -4 + (i % 2) * 8, 4, 3, -.2, 0, Math.PI * 2); ctx.fill() }
+      ctx.strokeStyle = '#b8402c'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(0, 2, 20, 0, Math.PI * 2); ctx.stroke()
+    }
+  } else if (id === 'swirl') {
+    if (f === 0) {
+      ctx.strokeStyle = 'rgba(44,48,54,.8)'; ctx.lineWidth = 2
+      ctx.beginPath(); ctx.arc(0, 0, 20, .4, Math.PI * 1.9 + sway * .02); ctx.stroke()
+      ctx.strokeStyle = '#b8402c'; ctx.lineWidth = 1.2
+      ctx.beginPath(); ctx.arc(20, -6, 4, .6, 2.4); ctx.stroke()
+    } else if (f === 1) {
+      ctx.strokeStyle = 'rgba(44,48,54,.78)'; ctx.lineWidth = 2
+      ctx.beginPath()
+      for (let k = 0; k <= 40; k++) { const a = k / 40 * Math.PI * 4.2; const r = 24 - k / 40 * 16; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) }
+      ctx.stroke()
+    } else {
+      ctx.strokeStyle = 'rgba(120,130,140,.55)'; ctx.lineWidth = 2
+      for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(-14 + i * 14, sway * .5, 12, .2, Math.PI * 1.5); ctx.stroke() }
+      ctx.fillStyle = '#8c4b3e'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('云气流动', 0, 26)
+    }
+  } else if (id === 'blank') {
+    if (f === 0) {
+      ctx.strokeStyle = 'rgba(44,48,54,.2)'; ctx.lineWidth = 1
+      for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-28, 12 + i * 6); ctx.lineTo(28, 12 + i * 6); ctx.stroke() }
+      ctx.fillStyle = '#8c4b3e'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('空白 = 水', 0, -16)
+    } else if (f === 1) {
+      ctx.strokeStyle = 'rgba(44,48,54,.75)'; ctx.lineWidth = 1.8
+      ctx.beginPath(); ctx.moveTo(-26, 20); ctx.quadraticCurveTo(-18, -18, -2, 6); ctx.stroke()
+      ctx.strokeStyle = '#b8402c'; ctx.lineWidth = 1.2; ctx.setLineDash([3, 2]); ctx.strokeRect(-30, -24, 36, 48); ctx.setLineDash([])
+    } else {
+      ctx.strokeStyle = '#8c4b3e'; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3])
+      ctx.beginPath(); ctx.moveTo(-26, 16); ctx.quadraticCurveTo(0, -22, 26, 14); ctx.stroke(); ctx.setLineDash([])
+      ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('想象出来的山', 0, 28)
+    }
+  } else if (id === 'ink') {
+    if (f === 0) {
+      for (let i = 0; i < 5; i++) { ctx.fillStyle = `rgba(38,42,48,${.12 + i * .2})`; ctx.fillRect(-24 + i * 10, -14, 9, 28) }
+      ctx.fillStyle = '#8c4b3e'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('焦 浓 重 淡 清', 0, 26)
+    } else if (f === 1) {
+      for (let i = 0; i < 3; i++) { ctx.fillStyle = `rgba(44,48,54,${.14 + i * .14})`; ctx.beginPath(); ctx.arc(0, 0, 26 - i * 7, 0, Math.PI * 2); ctx.fill() }
+      ctx.fillStyle = '#8c4b3e'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('叠三遍', 0, 30)
+    } else {
+      const g1 = ctx.createRadialGradient(-10, -2, 0, -10, -2, 22)
+      g1.addColorStop(0, 'rgba(38,42,48,.5)'); g1.addColorStop(1, 'rgba(38,42,48,0)')
+      ctx.fillStyle = g1; ctx.beginPath(); ctx.arc(-10, -2, 22, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = 'rgba(38,42,48,.85)'; ctx.beginPath(); ctx.arc(10, 4, 9 + sway * .5, 0, Math.PI * 2); ctx.fill()
+      ctx.strokeStyle = '#b8402c'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.stroke()
+    }
+  } else if (id === 'line') {
+    if (f === 0) {
+      ctx.strokeStyle = 'rgba(44,48,54,.82)'; ctx.lineWidth = 2
+      ctx.beginPath(); ctx.moveTo(-28, 20); ctx.bezierCurveTo(-12, -24, 10, 24, 28, -20); ctx.stroke()
+    } else if (f === 1) {
+      ctx.fillStyle = 'rgba(44,48,54,.85)'
+      ctx.beginPath(); ctx.moveTo(-28, 20); ctx.quadraticCurveTo(-12, 0, 26, -20); ctx.quadraticCurveTo(-6, 6, -24, 23); ctx.closePath(); ctx.fill()
+      ctx.fillStyle = '#8c4b3e'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('按 → 提', 0, 28)
+    } else {
+      ctx.strokeStyle = 'rgba(44,48,54,.8)'; ctx.lineWidth = 2.2
+      ctx.beginPath()
+      for (let x = -28; x <= 28; x += 4) ctx.lineTo(x, Math.sin(x / 11 + t / 500) * 13)
+      ctx.stroke()
+      ctx.strokeStyle = '#b8402c'; ctx.lineWidth = 1.1
+      ctx.beginPath(); ctx.moveTo(-28, -24); ctx.lineTo(24, -24); ctx.lineTo(18, -28); ctx.stroke()
+    }
+  } else if (id === 'color') {
+    if (f === 0) {
+      ctx.strokeStyle = 'rgba(44,48,54,.82)'; ctx.lineWidth = 2
+      ctx.beginPath(); ctx.moveTo(-24, 18); ctx.quadraticCurveTo(0, -18, 24, 14); ctx.stroke()
+      ctx.fillStyle = '#8c4b3e'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('先立墨骨', 0, 28)
+    } else if (f === 1) {
+      const cols = ['176,108,72', '72,118,128', '108,132,96']
+      cols.forEach((c, i) => {
+        ctx.fillStyle = `rgba(${c},.3)`
+        ctx.beginPath(); ctx.arc(-14 + i * 14, -4 + (i % 2) * 8, 12, 0, Math.PI * 2); ctx.fill()
+      })
+    } else {
+      ctx.fillStyle = 'rgba(72,118,128,.32)'; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill()
+      ctx.strokeStyle = 'rgba(34,38,44,.92)'; ctx.lineWidth = 2.4
+      ctx.beginPath(); ctx.moveTo(-24, 14); ctx.quadraticCurveTo(0, -16, 24, 12); ctx.stroke()
+      ctx.fillStyle = '#8c4b3e'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('墨压住色', 0, 28)
+    }
+  } else {
+    if (f === 0) {
+      ctx.strokeStyle = 'rgba(44,48,54,.82)'; ctx.lineWidth = 3
+      ctx.beginPath(); ctx.moveTo(-24, 16); ctx.bezierCurveTo(-10, -18, 6, 22, 24, -16); ctx.stroke()
+      ctx.fillStyle = '#8c4b3e'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('写字笔势', 0, 28)
+    } else if (f === 1) {
+      ctx.strokeStyle = 'rgba(44,48,54,.8)'; ctx.lineWidth = 2
+      ctx.beginPath(); ctx.moveTo(-16, 16); ctx.quadraticCurveTo(-2, -12, 14, 8); ctx.stroke()
+      ctx.strokeStyle = '#b8402c'; ctx.lineWidth = 1; ctx.setLineDash([3, 2]); ctx.strokeRect(-28, -24, 56, 48); ctx.setLineDash([])
+    } else {
+      ctx.strokeStyle = 'rgba(44,48,54,.7)'; ctx.lineWidth = 1.8
+      ctx.beginPath(); ctx.moveTo(-22, 16); ctx.quadraticCurveTo(-4, -10, 12, 12); ctx.stroke()
+      ctx.fillStyle = 'rgba(44,48,54,.8)'; ctx.font = '10px serif'; ctx.textAlign = 'left'; ctx.fillText('诗', -24, -14)
+      ctx.fillStyle = '#b8402c'; ctx.fillRect(10, -20, 12, 12)
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 8px serif'; ctx.textAlign = 'center'; ctx.fillText('印', 16, -11)
+    }
+  }
+  ctx.restore()
+}
+
+/** 在画布上画「聚焦圈 + 右上特写窗」，让三个特点一眼看出着重在哪 */
+function drawFocusOverlay(ctx, id, f, loopT) {
+  const fade = clamp((loopT - 220) / 480)
+  if (fade <= 0) return
+  const title = props.profile?.traits?.[f]?.title || ''
+  const tip = (FOCUS_TIPS[id] || FOCUS_TIPS.longline)[f] || ''
+  const pulse = 1 + Math.sin(loopT / 520) * .04
+  const cx = 356, cy = 74, r = 42
+  const fx = 210, fy = 196
+  ctx.save()
+  ctx.globalAlpha = fade * .92
+  // 主画面上的聚焦圈与引线
+  ctx.strokeStyle = 'rgba(184,64,44,.72)'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4])
+  ctx.beginPath(); ctx.arc(fx, fy, 42 * pulse, 0, Math.PI * 2); ctx.stroke()
+  ctx.beginPath(); ctx.moveTo(fx + 28, fy - 28); ctx.lineTo(cx - 26, cy + 28); ctx.stroke()
+  ctx.setLineDash([])
+  // 右上特写圆窗
+  ctx.save()
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip()
+  const bg = ctx.createRadialGradient(cx, cy, 4, cx, cy, r)
+  bg.addColorStop(0, '#fffdf8'); bg.addColorStop(1, '#f3ebdc')
+  ctx.fillStyle = bg; ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
+  drawCalloutArt(ctx, id, f, cx, cy - 4, loopT)
+  ctx.restore()
+  ctx.strokeStyle = '#b8402c'; ctx.lineWidth = 1.8; ctx.setLineDash([4, 3])
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke()
+  ctx.setLineDash([])
+  // 特写标签
+  const label = `特写 · ${title}`
+  ctx.font = 'bold 11px sans-serif'
+  const lw = Math.max(84, ctx.measureText(label).width + 16)
+  ctx.fillStyle = 'rgba(140,75,62,.92)'
+  ctx.beginPath(); ctx.roundRect(cx - lw / 2, cy + r - 6, lw, 19, 9); ctx.fill()
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  ctx.fillText(label, cx, cy + r + 4)
+  // 一句动作提示
+  ctx.font = '11px sans-serif'
+  const tw = ctx.measureText(tip).width + 16
+  ctx.fillStyle = 'rgba(255,253,248,.94)'
+  ctx.strokeStyle = 'rgba(140,75,62,.35)'; ctx.lineWidth = 1
+  ctx.beginPath(); ctx.roundRect(cx - tw / 2, cy - r - 25, tw, 20, 10); ctx.fill(); ctx.stroke()
+  ctx.fillStyle = '#6d5b4c'; ctx.fillText(tip, cx, cy - r - 15)
+  ctx.restore()
+}
+
 function paintUserStrokes(ctx) {
   const id = props.profile?.id
   userStrokes.forEach((st) => {
@@ -578,6 +817,7 @@ function render(now) {
   if (tip) drawBrushTip(ctx, tip.x, tip.y, tip.w, tip.tilt)
   drawEndSeal(ctx, loopT)
   drawStageBar(ctx, loopT)
+  drawFocusOverlay(ctx, props.profile?.id, props.focus, loopT)
   paintUserStrokes(ctx)
   if (playing.value) raf = requestAnimationFrame(render)
 }
