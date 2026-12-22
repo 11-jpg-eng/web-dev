@@ -1,11 +1,12 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { BUDDY_LINES } from '@/data/brushVisual'
+import InkScholarGuide from '@/components/InkScholarGuide.vue'
+import { narrationFor, NARRATION_STAGES } from '@/data/brushNarration'
 
 /**
  * 笔法动态演示台：把「披麻顺坡 / 斧劈横扫 / 点苔聚散 / 留白 / 墨晕 / 设色」
- * 真正一笔一笔画出来；按笔法配不同水墨小场景、会说话的小墨点、笔尖飞溅与收笔盖章，
- * 并支持自己拖笔试画、参数滑块实时改变笔触。
+ * 真正一笔一笔画出来；由「小墨童」用沉稳口语分四段讲解，讲到哪、画到哪，
+ * 并支持语音朗读、自己拖笔试画、参数滑块实时改变笔触。
  */
 const props = defineProps({
   profile: { type: Object, required: true },
@@ -22,25 +23,78 @@ const playing = ref(true)
 const tried = ref(0)
 const hint = ref('按住鼠标，在画上拖一笔试试')
 const stageIndex = ref(0)
-const progressPct = ref(0)
-const STAGE_NAMES = ['起笔', '行笔', '收锋', '落印']
-const buddyLine = computed(() => BUDDY_LINES[props.profile?.id] || '看我给你演示一遍～')
+const STAGE_NAMES = NARRATION_STAGES
 const focusLabel = computed(() => props.profile?.traits?.[props.focus]?.title || '')
-const STAGE_LINES = {
-  longline: ['顺着山坡，慢慢拉一条长线～', '一笔接一笔，坡面就软下来了', '提笔收锋，留点麻丝的毛边', '啪！盖个章，江南的山画好啦'],
-  chop: ['把笔侧过来，准备砍一刀！', '侧锋横扫，唰——一个硬切面', '收笔要利落，不能拖泥带水', '啪！方硬的山石搞定～'],
-  dot: ['蘸饱墨，准备点下去', '啪、啪、啪！聚一团、散几颗', '大点重、小点轻，山一下提神了', '啪！这几颗点醒整幅画'],
-  swirl: ['手腕放松，先转个小圈', '线条圆着走，云气卷起来啦', '一笔不断，山石像浮在云里', '啪！烟岚流动，收工～'],
-  blank: ['这里……我一笔都不画', '只勾一角，其余全交给白纸', '提笔！空出来的全是江水', '啪！不画水，反倒满纸都是水'],
-  ink: ['一滴墨，准备落进清水', '墨遇水自己化开，撞出层次', '等干再叠一遍，厚而不闷', '啪！一砚墨玩出五色'],
-  line: ['中锋落纸，一根线走到底', '按下去粗、提起来细，衣带飘了', '收笔不断气，人像要走了', '啪！吴带当风，收工～'],
-  color: ['先用墨勾好骨架', '赭石、石青、石绿，一层层轻轻罩', '颜色透出底下的墨，不抢戏', '啪！色不碍墨，正好～'],
-  composite: ['少画几笔，先把意思留住', '把写字的笔势带进画里', '题两行诗，画面就平衡了', '啪！诗书画印，齐活！']
-}
+
+// 小墨童讲解：沉稳口语四句，语音朗读时逐句推进并让演示跳到对应阶段
+const narrating = ref(false)
+const lineIndex = ref(0)
+const speechSupported = ref(typeof window !== 'undefined' && 'speechSynthesis' in window)
+const showingIndex = computed(() => (narrating.value ? lineIndex.value : stageIndex.value))
 const currentLine = computed(() => {
-  const lines = STAGE_LINES[props.profile?.id] || STAGE_LINES.longline
-  return lines[stageIndex.value] || buddyLine.value
+  const lines = narrationFor(props.profile?.id)
+  return lines[showingIndex.value] || lines[0]
 })
+const stageLabel = computed(() => STAGE_NAMES[showingIndex.value] || STAGE_NAMES[0])
+let speakToken = 0
+let fallbackTimer = null
+
+function pickVoice() {
+  try {
+    const voices = window.speechSynthesis?.getVoices?.() || []
+    const zh = voices.filter((v) => /zh|cmn/i.test(v.lang))
+    return zh.find((v) => /yunxi|yunyang|kangkang|xiaoxiao|male|男|沉稳/i.test(v.name)) || zh[0] || voices[0] || null
+  } catch { return null }
+}
+function speakLine(idx) {
+  if (!narrating.value) return
+  const token = speakToken
+  const lines = narrationFor(props.profile?.id)
+  if (idx >= lines.length) { narrating.value = false; return }
+  lineIndex.value = idx
+  seekStage(idx)
+  if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null }
+  let advanced = false
+  const next = () => {
+    if (advanced) return
+    advanced = true
+    if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null }
+    if (token === speakToken && narrating.value) speakLine(idx + 1)
+  }
+  // 语音读完后 onend 立即接管；遇到无音频设备或浏览器不触发 onend 时按句长兜底推进
+  const est = Math.max(3600, Math.min(11000, lines[idx].length * 210 + 700))
+  fallbackTimer = setTimeout(next, est)
+  if (!speechSupported.value) return
+  try {
+    const u = new SpeechSynthesisUtterance(lines[idx])
+    u.lang = 'zh-CN'
+    u.rate = 0.9       // 沉稳，不赶
+    u.pitch = 0.92     // 略低，温和
+    u.volume = 1
+    const v = pickVoice()
+    if (v) u.voice = v
+    u.onend = next
+    u.onerror = next
+    window.speechSynthesis.cancel()
+    window.speechSynthesis.speak(u)
+  } catch { /* 已由上面的兜底定时器推进 */ }
+}
+function stopNarration() {
+  speakToken++
+  narrating.value = false
+  if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null }
+  try { window.speechSynthesis?.cancel?.() } catch { /* 忽略浏览器语音接口差异 */ }
+}
+function startNarration() {
+  stopNarration()
+  narrating.value = true
+  speakToken++
+  speakLine(0)
+}
+function toggleNarration() {
+  if (narrating.value) stopNarration()
+  else startNarration()
+}
 
 let raf = null
 let startTime = 0
@@ -535,6 +589,16 @@ function restart() {
   playing.value = true
   raf = requestAnimationFrame(render)
 }
+/** 讲解推进到某句时，演示跳到对应阶段：讲到哪、画到哪 */
+function seekStage(i) {
+  const offsets = [0, drawDur * .12, drawDur * .75, drawDur + 40]
+  const off = offsets[Math.min(3, Math.max(0, i))] || 0
+  if (raf) cancelAnimationFrame(raf)
+  startTime = performance.now() - off
+  pausedAt = off
+  playing.value = true
+  raf = requestAnimationFrame(render)
+}
 function togglePlay() {
   if (playing.value) {
     pausedAt = performance.now() - startTime
@@ -577,8 +641,9 @@ function setupCanvas() {
   c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0)
 }
 onMounted(() => { setupCanvas(); restart() })
-onBeforeUnmount(() => { if (raf) cancelAnimationFrame(raf) })
+onBeforeUnmount(() => { stopNarration(); if (raf) cancelAnimationFrame(raf) })
 watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, props.focus, props.name], () => {
+  stopNarration()
   setupCanvas(); restart()
 })
 </script>
@@ -591,6 +656,9 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
         <span v-if="focusLabel" class="show-focus">正在看：{{ focusLabel }}</span>
       </div>
       <div class="show-ctrls">
+        <button type="button" class="narrate-btn" :class="{ on: narrating }" @click="toggleNarration">
+          {{ narrating ? '⏹ 停止讲解' : speechSupported ? '🔊 听小墨童讲' : '📖 字幕讲解' }}
+        </button>
         <button type="button" @click="togglePlay">{{ playing ? '⏸ 暂停' : '▶ 继续' }}</button>
         <button type="button" @click="restart">↻ 重看演示</button>
         <button v-if="tried" type="button" @click="clearUser">清空试笔</button>
@@ -600,16 +668,9 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
     <div class="canvas-wrap">
       <canvas ref="canvas" class="show-canvas"
         @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" />
-      <!-- 会说话的小墨点：随「起笔 / 行笔 / 收锋 / 落印」换台词 -->
-      <div class="buddy" aria-hidden="true">
-        <svg viewBox="0 0 44 44" class="buddy-ink">
-          <path d="M22 3 C15 14 8 19 8 27a14 14 0 0 0 28 0c0-8-7-13-14-24Z" fill="#333840" />
-          <circle cx="17" cy="26" r="2.4" fill="#fff" />
-          <circle cx="27" cy="26" r="2.4" fill="#fff" />
-          <path d="M18 32 Q22 35 26 32" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" />
-        </svg>
-        <span class="buddy-bubble" :key="currentLine">{{ currentLine }}</span>
-      </div>
+      <!-- 小墨童：戴东坡巾、执毛笔，沉稳口语讲解，讲到哪画到哪 -->
+      <InkScholarGuide :line="currentLine" :stage-label="stageLabel"
+        :speaking="narrating" @toggle="toggleNarration" />
       <span class="show-hint">{{ hint }}</span>
       <span class="show-label">{{ name }}</span>
     </div>
@@ -641,38 +702,10 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
   transition: color .2s, border-color .2s;
 }
 .show-ctrls button:hover { color: #8c4b3e; border-color: #8c4b3e; }
+.show-ctrls .narrate-btn { color: #8c4b3e; border-color: rgba(140,75,62,.45); background: #fbf3ea; }
+.show-ctrls .narrate-btn.on { color: #fff; background: #8c4b3e; border-color: #8c4b3e; }
 .canvas-wrap { position: relative; }
 .show-canvas { display: block; width: 100%; aspect-ratio: 3 / 2; cursor: crosshair; touch-action: none; }
-.buddy {
-  position: absolute; left: 12px; bottom: 48px;
-  display: flex; align-items: flex-end; gap: 7px;
-  pointer-events: none;
-}
-.buddy-ink {
-  width: 38px; height: 38px; flex: none;
-  animation: buddyBob 2.6s ease-in-out infinite;
-  filter: drop-shadow(0 2px 3px rgba(40, 35, 30, .15));
-}
-@keyframes buddyBob {
-  0%, 100% { transform: translateY(0) rotate(-3deg); }
-  50% { transform: translateY(-5px) rotate(3deg); }
-}
-.buddy-bubble {
-  position: relative;
-  font-size: 12px; color: #4a3f36;
-  background: rgba(255, 253, 248, .97);
-  border: 1px solid #d8cbb6;
-  border-radius: 12px 12px 12px 3px;
-  padding: 6px 10px;
-  box-shadow: 0 3px 10px rgba(60, 50, 35, .08);
-  margin-bottom: 4px;
-  max-width: 260px;
-  animation: bubblePop .32s cubic-bezier(.2, 1.4, .4, 1) both;
-}
-@keyframes bubblePop {
-  from { opacity: 0; transform: translateY(6px) scale(.9); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
 .show-hint {
   position: absolute; left: 12px; bottom: 10px;
   font-size: 11px; color: #6d5b4c;
@@ -683,9 +716,5 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
   position: absolute; right: 12px; top: 10px;
   font-family: var(--font-serif); font-size: 13px; letter-spacing: 2px;
   color: rgba(50, 45, 40, .6); writing-mode: vertical-rl; pointer-events: none;
-}
-@media (max-width: 600px) {
-  .buddy-bubble { font-size: 11px; max-width: 170px; }
-  .buddy-ink { width: 30px; height: 30px; }
 }
 </style>
