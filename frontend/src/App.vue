@@ -1,8 +1,20 @@
 <script setup>
+import { ref } from 'vue'
 import { useRoute } from 'vue-router'
 import CopyFooter from '@/components/CopyFooter.vue'
+import FavoritesDrawer from '@/components/FavoritesDrawer.vue'
+import PaintingInfo from '@/components/PaintingInfo.vue'
+import { useFavorites } from '@/composables/useFavorites'
 
 const route = useRoute()
+const { total } = useFavorites()
+const showFav = ref(false)
+const drawerPid = ref('')
+
+function onSelectPainting(pid) {
+  showFav.value = false
+  drawerPid.value = pid
+}
 </script>
 
 <template>
@@ -16,6 +28,9 @@ const route = useRoute()
         <router-link to="/learn">学作画</router-link>
         <router-link to="/pixel-lab">拼豆工坊</router-link>
         <router-link to="/levels">闯关</router-link>
+        <button type="button" class="fav-entry" @click="showFav = true">
+          ♥ 我的收藏 <em v-if="total">{{ total }}</em>
+        </button>
       </nav>
     </header>
 
@@ -28,6 +43,15 @@ const route = useRoute()
     </main>
 
     <CopyFooter />
+
+    <button type="button" class="fav-float" title="我的收藏" @click="showFav = true">
+      <span>♥</span>
+      <small>收藏</small>
+      <em v-if="total">{{ total }}</em>
+    </button>
+
+    <FavoritesDrawer :open="showFav" @close="showFav = false" @select-painting="onSelectPainting" />
+    <PaintingInfo :visible="!!drawerPid" :pid="drawerPid" @close="drawerPid = ''" />
   </div>
 </template>
 
@@ -66,6 +90,88 @@ const route = useRoute()
 .nav a.router-link-exact-active {
   color: var(--color-accent);
   font-weight: 600;
+}
+
+.fav-entry {
+  border: 1px solid rgba(140, 75, 62, 0.35);
+  background: #faf5ec;
+  color: var(--color-accent);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.fav-entry:hover {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.fav-entry em {
+  font-style: normal;
+  font-size: 11px;
+  background: #b44b3b;
+  color: #fff;
+  border-radius: 999px;
+  min-width: 17px;
+  text-align: center;
+  padding: 0 4px;
+}
+
+.fav-entry:hover em {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.fav-float {
+  position: fixed;
+  right: 22px;
+  bottom: 24px;
+  z-index: 50;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1px solid rgba(180, 75, 59, 0.35);
+  background: var(--color-card);
+  color: #b44b3b;
+  box-shadow: 0 6px 20px rgba(31, 35, 40, 0.16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.fav-float:hover {
+  transform: translateY(-3px);
+  background: #b44b3b;
+  color: #fff;
+}
+
+.fav-float span { font-size: 18px; line-height: 1; }
+.fav-float small { font-size: 10px; font-family: var(--font-serif); }
+
+.fav-float em {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  font-style: normal;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #b44b3b;
+  color: #fff;
+  font-size: 11px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--color-card);
 }
 
 .site-main {

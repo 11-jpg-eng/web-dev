@@ -5,6 +5,7 @@ import LoadingMask from '@/components/LoadingMask.vue'
 import EmptyTip from '@/components/EmptyTip.vue'
 import PaintingInfo from '@/components/PaintingInfo.vue'
 import GalleryQuiz from '@/components/GalleryQuiz.vue'
+import FavoriteButton from '@/components/FavoriteButton.vue'
 import { getPainterList, getPaintingList } from '@/api/business'
 import { withCache } from '@/utils/cache'
 import { anecdoteOf } from '@/data/painterAnecdotes'
@@ -134,6 +135,7 @@ function openBio(hid) {
               <p class="category">{{ g.painter.category || '' }}</p>
               <p class="p-intro">{{ g.painter.intro || '' }}</p>
             </div>
+            <FavoriteButton type="painter" :item="g.painter" compact class="painter-fav" />
           </div>
 
           <div v-if="anecdoteOf(g.painter.hid)" class="anecdote">
@@ -144,16 +146,21 @@ function openBio(hid) {
           <div class="works">
             <div class="works-label">传世作品 <em>{{ g.works.length }}</em></div>
             <div v-if="g.works.length" class="works-grid">
-              <button
+              <div
                 v-for="w in g.works" :key="w.pid"
-                type="button"
                 class="work"
+                role="button"
+                tabindex="0"
                 @click="activePid = w.pid"
+                @keydown.enter="activePid = w.pid"
               >
-                <img v-lazy="w.img_url" :alt="w.name" />
+                <div class="w-img-wrap">
+                  <img v-lazy="w.img_url" :alt="w.name" />
+                  <FavoriteButton type="painting" :item="w" compact class="work-fav" />
+                </div>
                 <span class="w-title">《{{ w.name }}》</span>
                 <span class="w-theme">{{ w.theme || '' }}</span>
-              </button>
+              </div>
             </div>
             <p v-else class="no-work">暂无收录作品</p>
           </div>
@@ -270,11 +277,18 @@ function openBio(hid) {
 }
 
 .painter-head {
+  position: relative;
   display: flex;
   gap: 16px;
   padding: 16px;
   cursor: pointer;
   background: linear-gradient(180deg, #faf6ee 0%, var(--color-card) 100%);
+}
+
+.painter-fav {
+  position: absolute;
+  top: 12px;
+  right: 12px;
 }
 
 .painter-head:hover .p-meta h2 { color: var(--color-accent); }
@@ -380,6 +394,16 @@ function openBio(hid) {
 }
 
 .work:hover { transform: translateY(-2px); border-color: var(--color-accent); }
+
+.w-img-wrap {
+  position: relative;
+}
+
+.work-fav {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
 
 .work img {
   width: 100%;

@@ -2,6 +2,7 @@
 import { ref, watch, computed, onMounted, onUnmounted } from 'vue'
 import LoadingMask from './LoadingMask.vue'
 import EmptyTip from './EmptyTip.vue'
+import FavoriteButton from './FavoriteButton.vue'
 import { getPainting } from '@/api/business'
 import { withCache } from '@/utils/cache'
 import { useRequestState } from '@/composables/useRequestState'
@@ -149,7 +150,10 @@ onUnmounted(() => {
               </div>
 
               <div class="info">
-                <h2 class="title">{{ data.name || '未命名作品' }}</h2>
+                <div class="title-row">
+                  <h2 class="title">{{ data.name || '未命名作品' }}</h2>
+                  <FavoriteButton type="painting" :item="data" show-label />
+                </div>
                 <p class="subtitle">
                   <span>{{ data.theme || '题材未标注' }}</span>
                   <span v-if="authorLine">　{{ authorLine }}</span>
@@ -348,10 +352,18 @@ onUnmounted(() => {
   color: var(--color-muted);
 }
 
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
 .title {
   font-family: var(--font-serif);
   font-size: 26px;
-  margin: 0 0 4px;
+  margin: 0;
 }
 
 .subtitle {

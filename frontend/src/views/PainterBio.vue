@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import LoadingMask from '@/components/LoadingMask.vue'
 import EmptyTip from '@/components/EmptyTip.vue'
 import PaintingInfo from '@/components/PaintingInfo.vue'
+import FavoriteButton from '@/components/FavoriteButton.vue'
 import { getPainter, getPaintingList } from '@/api/business'
 import { withCache } from '@/utils/cache'
 import { useRequestState } from '@/composables/useRequestState'
@@ -73,7 +74,10 @@ watch(
             <span class="no-portrait-text">暂无画像</span>
           </div>
           <div>
-            <h1 class="page-title">{{ painter.name || '未命名画家' }}</h1>
+            <div class="bio-title-row">
+              <h1 class="page-title">{{ painter.name || '未命名画家' }}</h1>
+              <FavoriteButton type="painter" :item="painter" show-label />
+            </div>
             <p class="meta">{{ painter.dynasty || '朝代未详' }}　{{ painter.category || '' }}</p>
             <p v-if="painter.intro || painter.summary" class="lead">{{ painter.intro || painter.summary }}</p>
           </div>
@@ -119,6 +123,14 @@ watch(
 .stage {
   position: relative;
   min-height: 260px;
+}
+
+.bio-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .head {
