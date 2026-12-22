@@ -249,50 +249,78 @@ loadList()
   <div class="page appreciation-page">
     <!-- 页面背景：缓缓飘落的花瓣与浮动墨点 -->
     <div class="page-deco" aria-hidden="true">
-      <span v-for="n in 5" :key="'p' + n" class="petal" :class="'p' + n"></span>
+      <span v-for="n in 6" :key="'p' + n" class="petal-wrap" :class="'pw' + n">
+        <span class="petal" :class="'p' + n"></span>
+      </span>
       <span v-for="n in 4" :key="'i' + n" class="float-ink" :class="'i' + n"></span>
     </div>
 
     <!-- 卷首：会呼吸的水墨横幅 -->
     <header class="banner">
-      <svg class="banner-art" viewBox="0 0 1200 130" preserveAspectRatio="none" aria-hidden="true">
+      <svg class="banner-art" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id="apMount" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#8d999f" stop-opacity=".24" />
             <stop offset="100%" stop-color="#8d999f" stop-opacity="0" />
           </linearGradient>
+          <linearGradient id="apWater" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#9db3b8" stop-opacity="0" />
+            <stop offset="100%" stop-color="#9db3b8" stop-opacity=".16" />
+          </linearGradient>
         </defs>
-        <path class="mt mt-1" d="M0 104 Q120 38 250 86 Q380 26 520 82 Q660 34 810 90 Q960 40 1200 88 L1200 130 L0 130Z" fill="url(#apMount)" />
-        <path class="mt mt-2" d="M0 112 Q160 66 320 104 Q480 56 640 102 Q820 58 1000 106 Q1120 74 1200 98 L1200 130 L0 130Z" fill="rgba(90,102,108,.12)" />
-        <!-- 流动水波 -->
-        <path class="wave-line w1" d="M-40 118 Q40 113 120 118 T280 118 T440 118 T600 118 T760 118 T920 118 T1080 118 T1240 118" fill="none" stroke="rgba(90,110,118,.26)" stroke-width="1.2" />
-        <path class="wave-line w2" d="M-40 124 Q60 120 160 124 T360 124 T560 124 T760 124 T960 124 T1160 124 T1360 124" fill="none" stroke="rgba(90,110,118,.16)" stroke-width="1" />
-        <circle class="drop-ring r1" cx="880" cy="112" r="2" fill="none" stroke="rgba(90,110,118,.45)" stroke-width="1" />
-        <circle class="drop-ring r2" cx="880" cy="112" r="2" fill="none" stroke="rgba(90,110,118,.32)" stroke-width="1" />
+        <path class="mt mt-1" d="M0 104 Q120 38 250 86 Q380 26 520 82 Q660 34 810 90 Q960 40 1200 88 L1200 150 L0 150Z" fill="url(#apMount)" />
+        <path class="mt mt-2" d="M0 112 Q160 66 320 104 Q480 56 640 102 Q820 58 1000 106 Q1120 74 1200 98 L1200 150 L0 150Z" fill="rgba(90,102,108,.12)" />
+        <!-- 水面与流动水波 -->
+        <rect y="108" width="1200" height="42" fill="url(#apWater)" />
+        <path class="wave-line w1" d="M-40 119 Q20 113 80 119 T200 119 T320 119 T440 119 T560 119 T680 119 T800 119 T920 119 T1040 119 T1160 119 T1280 119" fill="none" stroke="rgba(72,100,110,.48)" stroke-width="1.7" />
+        <path class="wave-line w2" d="M-40 127 Q30 122 100 127 T240 127 T380 127 T520 127 T660 127 T800 127 T940 127 T1080 127 T1220 127 T1360 127" fill="none" stroke="rgba(72,100,110,.34)" stroke-width="1.4" />
+        <path class="wave-line w3" d="M-40 136 Q40 132 120 136 T280 136 T440 136 T600 136 T760 136 T920 136 T1080 136 T1240 136" fill="none" stroke="rgba(72,100,110,.22)" stroke-width="1.2" />
+        <!-- 落水涟漪：水滴落下，水圈一圈圈荡开 -->
+        <g class="ripple-spot rs-1" transform="translate(865 120)">
+          <circle class="water-drop" r="2.6" fill="rgba(62,86,96,.62)" />
+          <ellipse class="drop-ring dr1" rx="9" ry="3.2" fill="none" stroke="rgba(70,98,108,.62)" stroke-width="1.4" />
+          <ellipse class="drop-ring dr2" rx="9" ry="3.2" fill="none" stroke="rgba(70,98,108,.48)" stroke-width="1.2" />
+          <ellipse class="drop-ring dr3" rx="9" ry="3.2" fill="none" stroke="rgba(70,98,108,.34)" stroke-width="1" />
+        </g>
+        <g class="ripple-spot rs-2" transform="translate(430 131) scale(.85)">
+          <circle class="water-drop" r="2.2" fill="rgba(62,86,96,.52)" />
+          <ellipse class="drop-ring dr1" rx="8" ry="2.8" fill="none" stroke="rgba(70,98,108,.52)" stroke-width="1.3" />
+          <ellipse class="drop-ring dr2" rx="8" ry="2.8" fill="none" stroke="rgba(70,98,108,.38)" stroke-width="1.1" />
+          <ellipse class="drop-ring dr3" rx="8" ry="2.8" fill="none" stroke="rgba(70,98,108,.26)" stroke-width="1" />
+        </g>
         <g class="cloud cloud-1"><ellipse cx="220" cy="62" rx="120" ry="18" fill="rgba(255,253,248,.6)" /><ellipse cx="300" cy="70" rx="90" ry="14" fill="rgba(255,253,248,.55)" /></g>
         <g class="cloud cloud-2"><ellipse cx="760" cy="48" rx="150" ry="20" fill="rgba(255,253,248,.58)" /><ellipse cx="860" cy="58" rx="96" ry="14" fill="rgba(255,253,248,.5)" /></g>
-        <g class="bird bird-1"><path d="M0 0 Q6 -6 12 0 Q18 -6 24 0" fill="none" stroke="rgba(62,66,72,.45)" stroke-width="1.5" stroke-linecap="round" /></g>
-        <g class="bird bird-2"><path d="M0 0 Q5 -5 10 0 Q15 -5 20 0" fill="none" stroke="rgba(62,66,72,.32)" stroke-width="1.3" stroke-linecap="round" /></g>
-        <g class="bird bird-3"><path d="M0 0 Q4 -4 8 0 Q12 -4 16 0" fill="none" stroke="rgba(62,66,72,.26)" stroke-width="1.1" stroke-linecap="round" /></g>
-        <!-- 一叶小舟缓缓漂过 -->
+        <!-- 三只飞鸟：各自高度、速度不同，翅膀会扇动 -->
+        <g class="bird bird-1"><g class="wing-flap"><path d="M0 0 Q7 -8 14 0 Q21 -8 28 0" fill="none" stroke="rgba(44,50,56,.78)" stroke-width="2" stroke-linecap="round" /></g></g>
+        <g class="bird bird-2"><g class="wing-flap"><path d="M0 0 Q6 -6 12 0 Q18 -6 24 0" fill="none" stroke="rgba(44,50,56,.66)" stroke-width="1.8" stroke-linecap="round" /></g></g>
+        <g class="bird bird-3"><g class="wing-flap"><path d="M0 0 Q5.5 -5.5 11 0 Q16.5 -5.5 22 0" fill="none" stroke="rgba(44,50,56,.64)" stroke-width="1.6" stroke-linecap="round" /></g></g>
+        <!-- 一叶小舟：乌篷船、船夫撑篙，带水痕缓缓漂过 -->
         <g class="boat">
           <g class="boat-bob">
-            <path d="M0 0 Q13 7 26 0 Q13 3 0 0Z" fill="rgba(58,62,68,.55)" />
-            <circle cx="13" cy="-4" r="2.6" fill="rgba(58,62,68,.65)" />
-            <path d="M16 -4 L23 -14" fill="none" stroke="rgba(58,62,68,.55)" stroke-width="1.2" stroke-linecap="round" />
+            <path class="boat-wake" d="M-30 11 Q-18 7 -6 10" fill="none" stroke="rgba(70,98,108,.4)" stroke-width="1.4" stroke-linecap="round" />
+            <path d="M0 5 Q27 16 58 4 L51 12 Q28 19 9 12 Z" fill="rgba(44,50,56,.8)" />
+            <path d="M31 5 L31 -24" fill="none" stroke="rgba(44,50,56,.78)" stroke-width="1.7" stroke-linecap="round" />
+            <path d="M33 -23 Q48 -12 45 1 L33 1 Z" fill="rgba(120,132,132,.38)" stroke="rgba(44,50,56,.5)" stroke-width="1" />
+            <path d="M18 1 L18 -1 M14 1 Q18 -7 23 1 Z" fill="rgba(44,50,56,.85)" stroke="rgba(44,50,56,.85)" stroke-width="1.2" stroke-linejoin="round" />
+            <circle cx="18.5" cy="-1.5" r="2.6" fill="rgba(44,50,56,.82)" />
+            <path d="M21 2 L39 -13" fill="none" stroke="rgba(44,50,56,.62)" stroke-width="1.4" stroke-linecap="round" />
           </g>
         </g>
       </svg>
       <span class="ink-dust d1" aria-hidden="true"></span>
       <span class="ink-dust d2" aria-hidden="true"></span>
       <span class="ink-dust d3" aria-hidden="true"></span>
-      <span class="ink-dust d4" aria-hidden="true"></span>
       <div class="banner-inner">
         <div>
           <span class="banner-eyebrow">会动的笔墨小课堂 · 一点就开演</span>
           <h1 class="page-title" aria-label="笔墨图式交互赏析">
-            <span v-for="(ch, i) in TITLE_CHARS" :key="i" class="title-ch"
-              :style="{ animationDelay: (0.06 + i * 0.055) + 's' }" aria-hidden="true">{{ ch }}</span>
+            <span class="title-chars">
+              <span v-for="(ch, i) in TITLE_CHARS" :key="i" class="title-ch"
+                :style="{ animationDelay: (0.15 + i * 0.11) + 's' }" aria-hidden="true">{{ ch }}</span>
+            </span>
+            <svg class="title-stroke" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
+              <path class="title-stroke-path" pathLength="100" d="M3 8 Q42 3 88 6 T168 6 T236 5" fill="none" stroke="rgba(140,75,62,.72)" stroke-width="2.6" stroke-linecap="round" />
+            </svg>
           </h1>
           <p class="page-subtitle">看一笔怎么画 · 记住一个特点 · 再去名画里找到它</p>
         </div>
@@ -396,16 +424,18 @@ loadList()
                 <header class="hero-card">
                   <div class="hero-top">
                     <span class="group-pill">{{ profile.groupLabel }}</span>
-                    <span class="hero-seal" aria-hidden="true">{{ groupSeal }}</span>
+                    <span class="hero-seal-wrap"><span class="hero-seal" aria-hidden="true">{{ groupSeal }}</span></span>
                   </div>
                   <h2 class="hero-name" :aria-label="titleOf(detail)">
                     <span v-for="(ch, i) in titleChars" :key="i" class="hero-char"
-                      :style="{ animationDelay: (0.05 + i * 0.055) + 's' }" aria-hidden="true">{{ ch }}</span>
+                      :style="{ animationDelay: (0.15 + i * 0.085) + 's' }" aria-hidden="true">{{ ch }}</span>
                   </h2>
-                  <p class="analogy">{{ profile.analogy }}</p>
+                  <div class="analogy-bar">
+                    <p class="analogy">{{ profile.analogy }}</p>
+                  </div>
                   <div class="action-chips">
                     <span v-for="(step, i) in actionSteps" :key="i" class="action-chip"
-                      :style="{ animationDelay: (0.2 + i * 0.085) + 's' }">{{ step }}</span>
+                      :style="{ animationDelay: (1.45 + i * 0.22) + 's' }">{{ step }}</span>
                   </div>
                   <p class="origin"><span class="origin-dot" aria-hidden="true"></span>名字由来 · {{ originNote }}</p>
                 </header>
@@ -562,38 +592,56 @@ loadList()
 <style scoped>
 .appreciation-page { position: relative; overflow: hidden; }
 
-/* 页面背景动效：飘落花瓣 + 浮动墨点 */
+/* 页面背景动效：飘落花瓣 + 浮动墨点（铺在两侧留白与卡片缝隙里，看得见） */
 .page-deco { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.petal-wrap {
+  position: absolute; top: -34px; left: var(--x, 6%);
+  animation: petalFall var(--t, 22s) linear var(--dl, 0s) infinite;
+  will-change: transform;
+}
 .petal {
-  position: absolute; top: -24px; width: 12px; height: 8px;
+  display: block; width: var(--w, 12px); height: var(--h, 8px);
   border-radius: 80% 0 80% 0;
-  background: linear-gradient(135deg, rgba(206, 138, 124, .78), rgba(184, 64, 44, .32));
-  animation: petalFall 22s linear infinite;
+  background: linear-gradient(135deg, #f4c8bf 0%, #de968b 46%, #bc5d4c 100%);
+  box-shadow: 0 0 5px rgba(184, 74, 60, .14);
+  animation: petalSway 3.8s ease-in-out infinite alternate;
 }
-.p1 { left: 7%; animation-duration: 23s; animation-delay: -4s; }
-.p2 { left: 26%; width: 8px; height: 6px; animation-duration: 27s; animation-delay: -12s; }
-.p3 { left: 47%; animation-duration: 25s; animation-delay: -18s; }
-.p4 { left: 69%; width: 9px; height: 6px; animation-duration: 29s; animation-delay: -8s; }
-.p5 { left: 88%; animation-duration: 22s; animation-delay: -15s; }
 @keyframes petalFall {
-  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
-  8% { opacity: .6; }
-  50% { transform: translate(44px, 48vh) rotate(160deg); opacity: .55; }
-  90% { opacity: .45; }
-  100% { transform: translate(-26px, 105vh) rotate(340deg); opacity: 0; }
+  0% { transform: translate3d(0, -10px, 0) rotate(0deg); opacity: 0; }
+  8% { opacity: .8; }
+  50% { transform: translate3d(var(--dx, 34px), 52vh, 0) rotate(170deg); opacity: .72; }
+  92% { opacity: .6; }
+  100% { transform: translate3d(calc(var(--dx, 34px) * -.5), calc(100vh + 50px), 0) rotate(360deg); opacity: .15; }
 }
+@keyframes petalSway {
+  from { transform: translateX(-5px) rotate(-15deg) scaleX(1); }
+  to { transform: translateX(5px) rotate(18deg) scaleX(.76); }
+}
+/* 只在两侧留白各飘三片，不往内容里堆 */
+.pw1 { --x: 1.6%; --w: 14px; --h: 10px; --t: 21s; --dl: -4s; --dx: 26px; }
+.pw2 { --x: 4.4%; --w: 10px; --h: 7px; --t: 27s; --dl: -15s; --dx: 32px; }
+.pw3 { --x: 2.8%; --w: 12px; --h: 8px; --t: 24s; --dl: -23s; --dx: 22px; }
+.pw4 { --x: 95.6%; --w: 13px; --h: 9px; --t: 22s; --dl: -8s; --dx: 28px; }
+.pw5 { --x: 97.4%; --w: 10px; --h: 7px; --t: 28s; --dl: -18s; --dx: 24px; }
+.pw6 { --x: 92.8%; --w: 11px; --h: 8px; --t: 25s; --dl: -12s; --dx: 34px; }
 .float-ink {
   position: absolute; border-radius: 50%;
-  background: radial-gradient(circle, rgba(64, 68, 74, .14), rgba(64, 68, 74, 0) 70%);
-  animation: inkFloat 12s ease-in-out infinite;
+  background: radial-gradient(circle at 38% 36%, rgba(48, 53, 58, .2) 0%, rgba(48, 53, 58, .08) 42%, rgba(48, 53, 58, 0) 68%);
+  animation: inkFloat var(--t, 12s) ease-in-out var(--dl, 0s) infinite;
 }
-.i1 { width: 36px; height: 36px; left: 4%; top: 42%; }
-.i2 { width: 22px; height: 22px; right: 5%; top: 26%; animation-delay: -4s; }
-.i3 { width: 44px; height: 44px; right: 11%; top: 68%; animation-delay: -8s; }
-.i4 { width: 18px; height: 18px; left: 13%; top: 76%; animation-delay: -6s; }
+.float-ink::after {
+  content: ''; position: absolute; inset: 34%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(38, 43, 48, .3), rgba(38, 43, 48, 0) 78%);
+  filter: blur(.8px);
+}
+.i1 { width: 34px; height: 34px; left: 1.6%; top: 36%; --t: 12s; --dl: -2s; }
+.i2 { width: 26px; height: 26px; right: 1.8%; top: 24%; --t: 14s; --dl: -5s; }
+.i3 { width: 38px; height: 38px; right: 3.2%; top: 70%; --t: 15s; --dl: -8s; }
+.i4 { width: 22px; height: 22px; left: 3%; top: 78%; --t: 11s; --dl: -4s; }
 @keyframes inkFloat {
-  0%, 100% { transform: translate(0, 0) scale(1); opacity: .5; }
-  50% { transform: translate(14px, -18px) scale(1.3); opacity: .9; }
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: .45; }
+  40% { transform: translate(8px, -14px) scale(1.14); opacity: .72; }
+  70% { transform: translate(-4px, -20px) scale(.94); opacity: .58; }
 }
 
 /* 卷首动态横幅 */
@@ -606,51 +654,76 @@ loadList()
 .mt-1 { animation: mtDrift 18s ease-in-out infinite alternate; }
 .mt-2 { animation: mtDrift 13s ease-in-out infinite alternate-reverse; }
 @keyframes mtDrift { from { transform: translateX(-18px); } to { transform: translateX(18px); } }
-.wave-line { stroke-dasharray: 46 30; animation: waveFlow 5s linear infinite; }
-.wave-line.w2 { animation-duration: 7.5s; animation-delay: -2s; }
-@keyframes waveFlow { to { stroke-dashoffset: -152; } }
-.drop-ring { transform-box: fill-box; transform-origin: center; animation: dropRing 3.8s ease-out infinite; }
-.drop-ring.r2 { animation-delay: 1.5s; }
-@keyframes dropRing {
-  0% { transform: scale(.4); opacity: .75; }
-  100% { transform: scale(5.2); opacity: 0; }
+.wave-line { stroke-dasharray: 54 28; animation: waveFlow 4.2s linear infinite; }
+.wave-line.w2 { animation-duration: 6.4s; animation-direction: reverse; animation-delay: -2s; }
+.wave-line.w3 { animation-duration: 8.6s; animation-delay: -1.2s; }
+@keyframes waveFlow { to { stroke-dashoffset: -164; } }
+/* 落水涟漪：水滴落下，三圈水纹依次荡开 */
+.water-drop { transform-box: fill-box; transform-origin: center; animation: dropFall 2.8s ease-in infinite; }
+@keyframes dropFall {
+  0% { transform: translateY(-22px) scale(.6); opacity: 0; }
+  14% { opacity: 1; }
+  23% { transform: translateY(0) scale(1); opacity: 1; }
+  27% { transform: translateY(1px) scale(.45); opacity: 0; }
+  100% { transform: translateY(1px) scale(.45); opacity: 0; }
 }
-.boat { animation: boatDrift 32s linear infinite; }
-.boat-bob { animation: boatBob 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: 13px 2px; }
+.drop-ring { transform-box: fill-box; transform-origin: center; animation: ringWave 2.8s ease-out infinite; opacity: 0; }
+@keyframes ringWave {
+  0%, 24% { transform: scale(.35); opacity: 0; }
+  29% { opacity: .95; }
+  64% { transform: scale(4.8); opacity: 0; }
+  100% { transform: scale(4.8); opacity: 0; }
+}
+.rs-1 .water-drop { animation-delay: -.5s; }
+.rs-1 .dr1 { animation-delay: .15s; }
+.rs-1 .dr2 { animation-delay: .41s; }
+.rs-1 .dr3 { animation-delay: .67s; }
+.rs-2 .water-drop { animation-delay: -1.8s; }
+.rs-2 .dr1 { animation-delay: -1.15s; }
+.rs-2 .dr2 { animation-delay: -.89s; }
+.rs-2 .dr3 { animation-delay: -.63s; }
+/* 小舟缓缓横渡，随波轻晃 */
+.boat { animation: boatDrift 26s linear -5s infinite; }
+.boat-bob { animation: boatBob 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes boatDrift {
-  0% { transform: translate(-60px, 106px); opacity: 0; }
-  6% { opacity: 1; }
-  94% { opacity: 1; }
-  100% { transform: translate(1260px, 102px); opacity: 0; }
+  0% { transform: translate(-90px, 128px); opacity: 0; }
+  5% { opacity: 1; }
+  95% { opacity: 1; }
+  100% { transform: translate(1280px, 124px); opacity: 0; }
 }
 @keyframes boatBob {
-  0%, 100% { transform: translateY(0) rotate(-3deg); }
-  50% { transform: translateY(-2px) rotate(3deg); }
+  0%, 100% { transform: translateY(0) rotate(-3.5deg); }
+  50% { transform: translateY(-2.5px) rotate(3.5deg); }
 }
+.boat-wake { animation: wakeFade 1.6s ease-in-out infinite alternate; }
+@keyframes wakeFade { from { opacity: .25; } to { opacity: .85; } }
 .cloud { animation: cloudMove 22s linear infinite; }
 .cloud-2 { animation-duration: 30s; animation-delay: -9s; }
 @keyframes cloudMove { from { transform: translateX(-180px); } to { transform: translateX(1250px); } }
-.bird { animation: birdFly 16s linear infinite; }
-.bird-1 { top: 26px; }
-.bird-2 { top: 44px; animation-duration: 21s; animation-delay: -7s; }
-.bird-3 { top: 34px; animation-duration: 26s; animation-delay: -14s; }
+/* 三只飞鸟：高度、速度、翅膀扇动各不相同（SVG 内用 --by 控制高度） */
+.bird { animation: birdFly var(--t, 16s) linear var(--dl, 0s) infinite; }
+.bird-1 { --by: 34px; --t: 14s; --dl: -2s; }
+.bird-2 { --by: 52px; --t: 18s; --dl: -9s; }
+.bird-3 { --by: 24px; --t: 23s; --dl: -15s; }
 @keyframes birdFly {
-  0% { transform: translate(-40px, 0); opacity: 0; }
-  8%, 88% { opacity: .75; }
-  100% { transform: translate(1260px, -18px); opacity: 0; }
+  0% { transform: translate(-34px, var(--by, 30px)); opacity: 0; }
+  5% { opacity: 1; }
+  93% { opacity: 1; }
+  100% { transform: translate(1260px, calc(var(--by, 30px) - 6px)); opacity: 0; }
 }
+.wing-flap { transform-box: fill-box; transform-origin: center; animation: wingFlap .62s ease-in-out infinite alternate; }
+@keyframes wingFlap { from { transform: scaleY(1); } to { transform: scaleY(.42); } }
 .ink-dust {
   position: absolute; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, rgba(60, 64, 70, .22), rgba(60, 64, 70, 0) 70%);
-  animation: dustFloat 9s ease-in-out infinite;
+  background: radial-gradient(circle at 40% 38%, rgba(56, 60, 66, .22), rgba(56, 60, 66, .08) 48%, rgba(56, 60, 66, 0) 72%);
+  animation: dustFloat var(--t, 10s) ease-in-out var(--dl, 0s) infinite;
 }
-.d1 { width: 16px; height: 16px; left: 12%; top: 62%; }
-.d2 { width: 10px; height: 10px; left: 46%; top: 24%; animation-delay: -3s; }
-.d3 { width: 20px; height: 20px; right: 18%; top: 60%; animation-delay: -5s; }
-.d4 { width: 9px; height: 9px; right: 34%; top: 30%; animation-delay: -7s; }
+.d1 { width: 16px; height: 16px; left: 12%; top: 64%; }
+.d2 { width: 10px; height: 10px; left: 52%; top: 22%; --dl: -3s; }
+.d3 { width: 18px; height: 18px; right: 14%; top: 58%; --t: 12s; --dl: -5s; }
 @keyframes dustFloat {
-  0%, 100% { transform: translate(0, 0) scale(1); opacity: .5; }
-  50% { transform: translate(18px, -14px) scale(1.35); opacity: .9; }
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: .4; }
+  50% { transform: translate(16px, -12px) scale(1.25); opacity: .75; }
 }
 .banner-inner {
   position: relative; z-index: 1;
@@ -661,14 +734,24 @@ loadList()
   display: inline-block; font-size: 11px; letter-spacing: 2px; color: #8c4b3e;
   margin-bottom: 4px; animation: inkAppear .6s ease both;
 }
-.page-title { font-family: var(--font-serif); font-size: 28px; margin: 0 0 4px; display: flex; flex-wrap: wrap; }
+.page-title {
+  position: relative; font-family: var(--font-serif); font-size: 28px; margin: 0 0 4px;
+  display: flex; flex-direction: column; align-items: flex-start;
+}
+.title-chars { display: flex; flex-wrap: wrap; }
 .title-ch {
-  display: inline-block; animation: charInk .55s cubic-bezier(.2, .8, .3, 1) both;
+  display: inline-block; transform-origin: 30% 75%;
+  animation: titleInk 1s cubic-bezier(.18, .75, .25, 1) both;
 }
-@keyframes charInk {
-  from { opacity: 0; transform: translateY(10px) scale(1.12); filter: blur(3px); }
-  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+@keyframes titleInk {
+  0% { opacity: 0; transform: translateY(12px) scale(1.45) rotate(-5deg); filter: blur(11px); }
+  45% { opacity: .55; filter: blur(4px); }
+  72% { opacity: .95; filter: blur(.8px); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); filter: blur(0); }
 }
+.title-stroke { display: block; width: 238px; max-width: 96%; height: 11px; margin-top: -2px; overflow: visible; }
+.title-stroke-path { stroke-dasharray: 100; stroke-dashoffset: 100; animation: titleStroke .95s cubic-bezier(.4, 0, .2, 1) 1.8s forwards; }
+@keyframes titleStroke { to { stroke-dashoffset: 0; } }
 .page-subtitle { color: var(--color-muted); font-size: 13px; margin: 0; animation: inkAppear .8s .25s ease both; }
 @keyframes inkAppear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 .to-levels {
@@ -782,50 +865,122 @@ loadList()
   position: relative; overflow: hidden;
   padding: 16px 18px; border-radius: 12px;
   border: 1px solid #e2d7c5; border-left: 4px solid var(--color-accent);
-  background: linear-gradient(120deg, #fffdf8, #f7f1e6);
+  background: linear-gradient(120deg, #fffdf8 0%, #f8f1e4 30%, #fdf7ec 52%, #f2e7d4 76%, #fffdf8 100%);
+  background-size: 240% 100%;
+  animation: cardBreath 7s ease-in-out infinite;
+}
+@keyframes cardBreath {
+  0%, 100% {
+    background-position: 0% 50%;
+    border-color: #e2d7c5; border-left-color: var(--color-accent);
+    box-shadow: 0 2px 8px rgba(60, 50, 35, .04), 0 0 0 0 rgba(140, 75, 62, 0);
+  }
+  50% {
+    background-position: 100% 50%;
+    border-color: rgba(140, 75, 62, .38); border-left-color: var(--color-accent);
+    box-shadow: 0 8px 22px rgba(140, 75, 62, .14), 0 0 0 3px rgba(140, 75, 62, .06);
+  }
 }
 .hero-card::before {
-  content: ''; position: absolute; right: -42px; top: -48px; width: 136px; height: 136px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(140, 75, 62, .15), rgba(140, 75, 62, 0) 70%);
-  animation: heroBreath 5.2s ease-in-out infinite; pointer-events: none;
+  content: ''; position: absolute; right: -56px; top: -64px; width: 190px; height: 190px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(140, 75, 62, .22), rgba(140, 75, 62, 0) 68%);
+  animation: heroBreath 5.5s ease-in-out infinite; pointer-events: none;
+}
+.hero-card::after {
+  content: ''; position: absolute; left: -60px; bottom: -76px; width: 190px; height: 190px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(86, 104, 112, .18), rgba(86, 104, 112, 0) 68%);
+  animation: heroBreath 6.5s ease-in-out .8s infinite reverse; pointer-events: none;
 }
 @keyframes heroBreath {
-  0%, 100% { transform: scale(1); opacity: .75; }
-  50% { transform: scale(1.28); opacity: 1; }
+  0%, 100% { transform: scale(.82) translate(0, 0); opacity: .5; }
+  50% { transform: scale(1.25) translate(-8px, 10px); opacity: 1; }
 }
 .hero-top { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .group-pill {
   font-size: 11px; color: #8c4b3e; background: rgba(140, 75, 62, .1);
   border: 1px solid rgba(140, 75, 62, .28); border-radius: 4px; padding: 3px 9px;
 }
+.hero-seal-wrap {
+  display: inline-grid; place-items: center; flex: none; transform-origin: 50% 60%;
+  animation: sealSway 3.3s ease-in-out 1.4s infinite;
+}
 .hero-seal {
-  display: grid; place-items: center; width: 27px; height: 27px; flex: none;
-  font-family: var(--font-serif); font-size: 15px; color: #fff; background: #b8402c;
-  border-radius: 4px; box-shadow: 0 2px 7px rgba(184, 64, 44, .28);
-  animation: sealStamp .6s cubic-bezier(.2, 1.5, .4, 1) both, sealSway 4.5s ease-in-out .7s infinite;
+  display: grid; place-items: center; width: 32px; height: 32px;
+  font-family: var(--font-serif); font-size: 17px; color: #fff9f2;
+  background: radial-gradient(circle at 32% 28%, #cf5a42, #b8402c 56%, #9b3121);
+  border-radius: 4px; box-shadow: 0 3px 9px rgba(184, 64, 44, .36), inset 0 0 0 2px rgba(255, 245, 232, .3);
+  animation: sealStamp .75s cubic-bezier(.2, 1.55, .35, 1) .65s both;
 }
 @keyframes sealStamp {
-  0% { opacity: 0; transform: scale(2.1) rotate(-18deg); }
-  60% { opacity: 1; transform: scale(.92) rotate(3deg); }
+  0% { opacity: 0; transform: scale(2.7) rotate(-24deg); }
+  55% { opacity: 1; transform: scale(.85) rotate(5deg); }
+  76% { transform: scale(1.08) rotate(-2deg); }
   100% { opacity: 1; transform: scale(1) rotate(0); }
 }
-@keyframes sealSway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(4deg); } }
+@keyframes sealSway {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  25% { transform: rotate(-6deg) translateY(-1px); }
+  75% { transform: rotate(6deg) translateY(-1px); }
+}
 .hero-name {
   position: relative; font-family: var(--font-serif); font-size: 25px; margin: 0 0 8px;
   line-height: 1.3; letter-spacing: 1px;
 }
-.hero-char { display: inline-block; animation: charInk .5s cubic-bezier(.2, .8, .3, 1) both; }
+.hero-char {
+  display: inline-block; transform-origin: 30% 75%;
+  animation: heroInk .8s cubic-bezier(.18, .75, .25, 1) both;
+}
+@keyframes heroInk {
+  0% { opacity: 0; transform: translateY(10px) scale(1.42) rotate(-4deg); filter: blur(9px); }
+  48% { opacity: .6; filter: blur(3px); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); filter: blur(0); }
+}
+/* 比喻放在一条浓墨条上，墨条从左往右铺开 */
+.analogy-bar {
+  position: relative; margin: 0 0 11px; padding: 9px 15px 9px 16px;
+  border-radius: 5px 16px 13px 6px / 11px 9px 12px 7px;
+  background:
+    radial-gradient(ellipse at 92% 28%, rgba(255, 255, 255, .16), transparent 46%),
+    linear-gradient(92deg, #34393d 0%, #464b4e 46%, #59524b 80%, #6f5c4e 100%);
+  box-shadow: 0 3px 10px rgba(36, 40, 44, .2), inset 0 0 0 1px rgba(255, 255, 255, .07);
+  overflow: hidden;
+  clip-path: inset(0 100% 0 0);
+  animation: inkBarIn .85s cubic-bezier(.3, .7, .25, 1) .95s forwards;
+}
+@keyframes inkBarIn {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.analogy-bar::before {
+  content: ''; position: absolute; right: -14px; top: -14px; width: 68px; height: 68px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, .16), transparent 66%); pointer-events: none;
+}
+.analogy-bar::after {
+  content: ''; position: absolute; left: 9px; right: 20px; bottom: 2px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 248, 238, .3), transparent); pointer-events: none;
+}
 .analogy {
-  position: relative; font-family: var(--font-serif); font-size: 14.5px; font-weight: 600;
-  color: #5a3b32; margin: 0 0 10px; line-height: 1.65; padding-left: 10px;
-  border-left: 2px solid rgba(184, 64, 44, .38);
+  position: relative; z-index: 1;
+  font-family: var(--font-serif); font-size: 14.5px; font-weight: 600;
+  color: #fff8ee; margin: 0; line-height: 1.65; letter-spacing: .3px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .28);
+  animation: analogyText .7s ease 1.35s both;
+}
+@keyframes analogyText {
+  from { opacity: 0; transform: translateX(-8px); filter: blur(4px); }
+  to { opacity: 1; transform: translateX(0); filter: blur(0); }
 }
 .action-chips { position: relative; display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
 .action-chip {
   font-size: 11.5px; color: #6d4a3b; background: #f6ecdf; border: 1px solid #e6d6c1;
-  border-radius: 999px; padding: 3px 9px; animation: chipIn .42s cubic-bezier(.2, 1.3, .4, 1) both;
+  border-radius: 999px; padding: 4px 10px; transform-origin: 20% 60%;
+  animation: chipPop .55s cubic-bezier(.2, 1.35, .4, 1) both;
 }
-@keyframes chipIn { from { opacity: 0; transform: translateY(6px) scale(.86); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes chipPop {
+  0% { opacity: 0; transform: translateY(8px) scale(.55) rotate(-3deg); }
+  60% { opacity: 1; transform: translateY(-2px) scale(1.12) rotate(1deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
 .origin {
   position: relative; font-size: 11.5px; color: var(--color-muted); margin: 0;
   display: flex; align-items: baseline; gap: 6px; line-height: 1.6;
@@ -1005,11 +1160,14 @@ loadList()
   .play-inner { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .petal, .float-ink, .wave-line, .drop-ring, .boat, .boat-bob,
-  .cloud, .bird, .ink-dust, .mt-1, .mt-2, .seek-ring,
+  .petal-wrap, .petal, .float-ink, .wave-line, .water-drop, .drop-ring, .boat, .boat-bob, .boat-wake,
+  .cloud, .bird, .wing-flap, .ink-dust, .mt-1, .mt-2, .seek-ring,
   .ripple, .ink-drop, .sway-boat, .tc-live, .story-ico,
-  .title-ch, .hero-char, .action-chip, .hero-seal, .dice, .draw-line, .pop-dot, .chop-sweep {
+  .title-ch, .title-stroke-path, .hero-card, .hero-char, .analogy-bar, .analogy,
+  .action-chip, .hero-seal, .hero-seal-wrap, .dice, .draw-line, .pop-dot, .chop-sweep {
     animation: none !important;
   }
+  .analogy-bar { clip-path: none !important; }
+  .title-stroke-path { stroke-dashoffset: 0 !important; }
 }
 </style>
