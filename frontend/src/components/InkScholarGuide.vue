@@ -200,7 +200,12 @@ const emit = defineEmits(['toggle'])
   background: rgba(255,253,248,.94); border: 1px solid #d8cbb6;
   border-radius: 4px; padding: 1px 6px;
 }
-.guide-stage { font-size: 10px; color: #7a6a5a; background: rgba(255,253,248,.88); padding: 1px 6px; border-radius: 4px; }
+.guide-stage {
+  font-size: 10px; color: #8c4b3e; background: rgba(184, 64, 44, .08);
+  border: 1px solid rgba(184, 64, 44, .22); padding: 1px 7px; border-radius: 999px;
+  transition: background .2s, color .2s;
+}
+.speaking .guide-stage { color: #fff; background: #b8402c; border-color: #b8402c; }
 .guide-bubble {
   position: relative; max-width: 300px; min-height: 58px; font-size: 11.5px; line-height: 1.65; color: #4a3f36;
   background: rgba(255,253,248,.97); border: 1px solid #d8cbb6;

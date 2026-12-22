@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import InkScholarGuide from '@/components/InkScholarGuide.vue'
-import { narrationFor, NARRATION_STAGES } from '@/data/brushNarration'
+import { narrationFor, NARRATION_STAGES, questFor } from '@/data/brushNarration'
 import {
   GUIDE_TRACKS, PRACTICE_INVITES, pointOnTrack, evaluateStroke
 } from '@/data/brushCoach'
@@ -26,30 +26,39 @@ const playing = ref(true)
 const tried = ref(0)
 const stageIndex = ref(0)
 const STAGE_NAMES = NARRATION_STAGES
+const quest = computed(() => questFor(props.profile?.id))
 const focusLabel = computed(() => props.profile?.traits?.[props.focus]?.title || '')
 
-// 小墨童讲解 + 画上跟练：连续讲四句 → 自动“轮到你” → 拖一笔立即点评
+// 小墨童闯关讲解 + 画上试炼：连续讲五关 → 自动“终极试炼” → 拖一笔立即点评
 const narrating = ref(false)
 const coachSpeaking = ref(false)
 const lineIndex = ref(0)
 const speechSupported = ref(typeof window !== 'undefined' && 'speechSynthesis' in window)
-const practice = ref(false)      // 跟练/点评阶段
+const practice = ref(false)      // 终极试炼/点评阶段
+const cleared = ref(false)       // 终极试炼是否已通关
 const guideOn = ref(false)       // 画布显示运笔引导虚线
 const guideActive = ref(false)   // 用户落笔中，引导自动变淡
 const coachLine = ref('')        // 小墨童插话（邀请 / 点评），优先于讲解句
-const coachStage = ref('')       // 轮到你 / 点评 / 跟练
-const showingIndex = computed(() => (narrating.value ? lineIndex.value : stageIndex.value))
+const coachStage = ref('')       // 终极试炼 / 试炼点评 / 试炼中
+// 不讲解时，画面自播的起笔/行笔/收锋/落印对应第 2~5 关
+const drawLineIndex = computed(() => Math.min(STAGE_NAMES.length - 1, stageIndex.value + 1))
+const showingIndex = computed(() => (narrating.value ? lineIndex.value : drawLineIndex.value))
 const currentLine = computed(() => {
   if (coachLine.value) return coachLine.value
   const lines = narrationFor(props.profile?.id)
   return lines[showingIndex.value] || lines[0]
 })
-const stageLabel = computed(() => coachStage.value || STAGE_NAMES[showingIndex.value] || STAGE_NAMES[0])
+const stageLabel = computed(() => {
+  if (coachStage.value) return coachStage.value
+  const i = showingIndex.value
+  return `第${i + 1}关 · ${STAGE_NAMES[i] || ''}`
+})
 const guideTalking = computed(() => narrating.value || coachSpeaking.value)
 const guideTrack = computed(() => GUIDE_TRACKS[props.profile?.id] || GUIDE_TRACKS.longline)
 const hint = computed(() => {
-  if (practice.value && guideOn.value) return `✋ ${guideTrack.value.tip}`
-  if (tried.value > 0) return `已试画 ${tried.value} 笔 · 换个方向或快慢再玩玩`
+  if (practice.value && cleared.value) return '🏅 试炼通关！再画一笔还能刷新招式'
+  if (practice.value && guideOn.value) return `🎯 终极试炼：${guideTrack.value.tip}`
+  if (tried.value > 0) return `已出招 ${tried.value} 次 · 换个方向或快慢再玩玩`
   return '按住笔，在纸上拖一笔试试 ✍'
 })
 const rewards = []
@@ -176,9 +185,10 @@ function speakCoach(text, cancel = true) {
 /** 讲完自动把画笔交给用户：亮出引导虚线 + 小墨童发出邀请 */
 function enterPractice(sayInvite = true) {
   practice.value = true
+  cleared.value = false
   guideOn.value = true
   guideActive.value = false
-  coachStage.value = '轮到你'
+  coachStage.value = '终极试炼'
   const invite = PRACTICE_INVITES[props.profile?.id] || PRACTICE_INVITES.longline
   coachLine.value = invite
   if (sayInvite) speakCoach(invite)
@@ -190,6 +200,7 @@ function resetCoach() {
   narrating.value = false
   coachSpeaking.value = false
   practice.value = false
+  cleared.value = false
   guideOn.value = false
   guideActive.value = false
   coachLine.value = ''
@@ -622,24 +633,25 @@ function drawEndSeal(ctx, loopT) {
   ctx.restore()
 }
 
-/** 底部右侧的「起笔 → 行笔 → 收锋 → 落印」动态进度条；讲解时高亮跟随小墨童讲到的那一步 */
+/** 底部右侧的「来历 → 起笔 → 行笔 → 收锋 → 落印」闯关进度条；讲解时高亮跟随当前关卡 */
 function drawStageBar(ctx, loopT, activeStage = null) {
-  const x = 208, y = 305, w = 256, seg = w / 4
+  const N = STAGE_NAMES.length
+  const x = 198, y = 305, w = 270, seg = w / N
   const p = clamp(loopT / totalDur)
   const cur = activeStage == null
-    ? Math.min(3, Math.floor(p * 4))
-    : Math.min(3, Math.max(0, activeStage))
+    ? Math.min(N - 1, Math.floor(p * 4) + 1)
+    : Math.min(N - 1, Math.max(0, activeStage))
   ctx.save()
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < N; i++) {
     const sx = x + i * seg
-    const on = activeStage == null ? p >= i / 4 : i <= cur
+    const on = i <= cur
     const isCur = i === cur
     ctx.fillStyle = isCur ? 'rgba(140,75,62,.95)' : on ? 'rgba(140,75,62,.45)' : 'rgba(120,108,92,.2)'
-    ctx.fillRect(sx, y, seg - 6, isCur ? 4 : 3)
+    ctx.beginPath(); ctx.roundRect(sx, y, seg - 8, isCur ? 4 : 3, 2); ctx.fill()
     ctx.fillStyle = isCur ? '#8c4b3e' : on ? 'rgba(140,75,62,.7)' : 'rgba(100,90,78,.72)'
-    ctx.font = isCur ? 'bold 11px sans-serif' : '11px sans-serif'
+    ctx.font = isCur ? 'bold 10.5px sans-serif' : '10.5px sans-serif'
     ctx.textAlign = 'center'
-    ctx.fillText(STAGE_NAMES[i], sx + (seg - 6) / 2, y - 5)
+    ctx.fillText(`${i + 1} ${STAGE_NAMES[i]}`, sx + (seg - 8) / 2, y - 5)
   }
   ctx.restore()
 }
@@ -1113,6 +1125,7 @@ function onDown(e) {
   curUser = [{ ...posOf(e), t: performance.now() }]
   userStrokes.push(curUser)
   if (guideOn.value) guideActive.value = true
+  cleared.value = false
   // 用户一落笔，小墨童先噤声，把画布让给这只手
   if (narrating.value) {
     narrToken += 1
@@ -1120,7 +1133,7 @@ function onDown(e) {
     narrating.value = false
     practice.value = true
     guideOn.value = true
-    coachStage.value = '跟练'
+    coachStage.value = '试炼中'
     coachLine.value = guideTrack.value.tip
   }
   if (coachSpeaking.value) {
@@ -1151,7 +1164,8 @@ function onUp() {
   rewards.push({ x: end.x, y: end.y, label: res.mark, tier: res.tier, t0: performance.now() })
   if (rewards.length > 4) rewards.shift()
   practice.value = true
-  coachStage.value = '点评'
+  cleared.value = res.tier === 'good'
+  coachStage.value = res.tier === 'good' ? '试炼通关' : '试炼点评'
   coachLine.value = res.line
   guideOn.value = res.tier !== 'good' || guideTrack.value.kind === 'dots'
   speakCoach(res.line)
@@ -1169,6 +1183,7 @@ function setupCanvas() {
   c.width = 480 * dpr; c.height = 320 * dpr
   c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0)
 }
+defineExpose({ restart, startNarration })
 onMounted(() => { setupCanvas(); restart() })
 onBeforeUnmount(() => {
   resetCoach()
@@ -1179,6 +1194,7 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
   resetCoach()
   rewards.length = 0
   tried.value = 0
+  cleared.value = false
   userStrokes = []
   setupCanvas(); restart()
 })
@@ -1193,7 +1209,7 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
       </div>
       <div class="show-ctrls">
         <button type="button" class="narrate-btn" :class="{ on: narrating }" @click="toggleNarration">
-          {{ narrating ? '⏹ 停止讲解' : practice ? (speechSupported ? '🔁 再听小墨童讲' : '🔁 再看讲解') : speechSupported ? '🔊 听小墨童讲' : '📖 字幕讲解' }}
+          {{ narrating ? '⏹ 停止闯关' : practice ? '🔁 再闯一遍' : speechSupported ? '🎮 开始闯关' : '📖 看闯关讲解' }}
         </button>
         <button type="button" @click="togglePlay">{{ playing ? '⏸ 暂停' : '▶ 继续' }}</button>
         <button type="button" @click="replayDemo">↻ 重看演示</button>
@@ -1201,10 +1217,39 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
       </div>
     </div>
 
+    <!-- 闯关任务条：第1关讲来历，第2~5关学四步，通关后进终极试炼 -->
+    <div class="quest-bar" :class="{ live: narrating, trial: practice, cleared }">
+      <template v-if="narrating">
+        <span class="qb-step">第 {{ lineIndex + 1 }} / {{ STAGE_NAMES.length }} 关</span>
+        <span class="qb-title">{{ quest.titles[lineIndex] }}</span>
+        <span class="qb-pips" aria-hidden="true">
+          <i v-for="(s, i) in STAGE_NAMES" :key="s" class="qb-pip"
+            :class="{ done: i < lineIndex, on: i === lineIndex }">{{ i < lineIndex ? '✓' : i + 1 }}</i>
+        </span>
+        <span class="qb-xp">+{{ (lineIndex + 1) * 20 }} 经验</span>
+      </template>
+      <template v-else-if="practice">
+        <span class="qb-step boss">{{ cleared ? '通关成功' : '终极试炼' }}</span>
+        <span class="qb-title">{{ cleared ? `徽章到手：${quest.reward.badge}` : guideTrack.tip }}</span>
+        <span class="qb-pips" aria-hidden="true">
+          <i v-for="s in STAGE_NAMES" :key="s" class="qb-pip done">✓</i>
+          <i class="qb-pip boss-pip" :class="{ on: !cleared }">{{ cleared ? '★' : 'Boss' }}</i>
+        </span>
+        <span v-if="cleared" class="qb-xp reward">🎉 {{ quest.reward.work }}</span>
+      </template>
+      <template v-else>
+        <span class="qb-step">笔法闯关</span>
+        <span class="qb-title">{{ STAGE_NAMES.length }} 关：来历故事 → 起笔 · 行笔 · 收锋 · 落印 → 亲手试炼</span>
+        <span class="qb-pips" aria-hidden="true">
+          <i v-for="(s, i) in STAGE_NAMES" :key="s" class="qb-pip">{{ i + 1 }}</i>
+        </span>
+      </template>
+    </div>
+
     <div class="canvas-wrap">
       <canvas ref="canvas" class="show-canvas"
         @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" />
-      <!-- 小墨童：先连讲四句，再自动邀你拖一笔，画完当场点评 -->
+      <!-- 小墨童：连讲五关（来历 + 四步），再自动进入终极试炼，画完当场点评 -->
       <InkScholarGuide :line="displayLine" :stage-label="stageLabel"
         :speaking="guideTalking" @toggle="toggleNarration" />
       <span class="show-hint">{{ hint }}</span>
@@ -1240,6 +1285,49 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
 .show-ctrls button:hover { color: #8c4b3e; border-color: #8c4b3e; }
 .show-ctrls .narrate-btn { color: #8c4b3e; border-color: rgba(140,75,62,.45); background: #fbf3ea; }
 .show-ctrls .narrate-btn.on { color: #fff; background: #8c4b3e; border-color: #8c4b3e; }
+
+/* 闯关任务条 */
+.quest-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  min-height: 38px; padding: 7px 14px;
+  border-bottom: 1px solid #ece4d7;
+  background: linear-gradient(90deg, #fbf5ea, #f8efe1 60%, #fbf5ea);
+  font-size: 12px; color: #5c4e42;
+}
+.quest-bar.live { background: linear-gradient(90deg, #fbf3e7, #f7ecd9 55%, #fbf3e7); }
+.quest-bar.cleared { background: linear-gradient(90deg, #f9e9dc, #f5e0cf 55%, #f9e9dc); }
+.qb-step {
+  flex: none; padding: 2px 9px; border-radius: 999px; font-size: 11px; letter-spacing: .5px;
+  color: #fff; background: #8c4b3e; box-shadow: 0 1px 0 rgba(140, 75, 62, .25);
+}
+.qb-step.boss { background: #b8402c; }
+.qb-title {
+  flex: 1 1 150px; min-width: 0; font-family: var(--font-serif); font-size: 13px; color: #4a3f36;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.qb-pips { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.qb-pip {
+  display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 4px;
+  border-radius: 999px; font-style: normal; font-size: 10px; line-height: 1;
+  color: #9a8b7c; background: #f3ebde; border: 1px solid #e2d7c5;
+  transition: all .25s;
+}
+.qb-pip.done { color: #8c4b3e; background: #f3e3d6; border-color: rgba(140, 75, 62, .35); }
+.qb-pip.on {
+  color: #fff; background: #b8402c; border-color: #b8402c; transform: scale(1.14);
+  animation: pipPulse 1s ease-in-out infinite;
+}
+.qb-pip.boss-pip { min-width: 30px; padding: 0 6px; font-weight: 700; letter-spacing: .5px; }
+.qb-xp { flex: none; font-size: 11px; font-weight: 600; color: #8c4b3e; font-variant-numeric: tabular-nums; }
+.qb-xp.reward {
+  color: #fff; background: #b8402c; padding: 2px 9px; border-radius: 999px;
+  animation: rewardPop .4s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+@keyframes pipPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(184, 64, 44, .14); }
+  50% { box-shadow: 0 0 0 5px rgba(184, 64, 44, .22); }
+}
+@keyframes rewardPop { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: scale(1); } }
 .canvas-wrap { position: relative; }
 .show-canvas { display: block; width: 100%; aspect-ratio: 3 / 2; cursor: crosshair; touch-action: none; }
 .show-hint {
@@ -1252,5 +1340,12 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
   position: absolute; right: 12px; top: 10px;
   font-family: var(--font-serif); font-size: 13px; letter-spacing: 2px;
   color: rgba(50, 45, 40, .6); writing-mode: vertical-rl; pointer-events: none;
+}
+@media (max-width: 600px) {
+  .qb-xp { display: none; }
+  .quest-bar { gap: 6px; padding: 7px 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qb-pip.on, .qb-xp.reward { animation: none !important; }
 }
 </style>

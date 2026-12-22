@@ -165,7 +165,8 @@ watch(items, (list) => {
 const showcase = ref(null)
 function replayWithStory() {
   document.querySelector('.stage-main')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  showcase.value?.restart()
+  if (showcase.value?.startNarration) showcase.value.startNarration()
+  else showcase.value?.restart()
 }
 function goLevels() { router.push({ name: 'LevelList' }) }
 loadList()
@@ -365,9 +366,9 @@ loadList()
                     </svg>
                   </div>
                   <div class="story-body">
-                    <h3>这个画法是怎么来的？</h3>
+                    <h3>这个画法是怎么来的？ <span class="story-quest">闯关第 1 关 · 来历</span></h3>
                     <p>{{ profile.story }}</p>
-                    <button type="button" class="replay-story" @click="replayWithStory">▶ 带着故事再看一遍</button>
+                    <button type="button" class="replay-story" @click="replayWithStory">▶ 带着故事闯关看一遍</button>
                   </div>
                 </section>
 
@@ -588,7 +589,12 @@ loadList()
 @keyframes inkFall { 0%, 12% { transform: translateY(-16px); opacity: 0; } 30% { opacity: 1; } 55% { transform: translateY(30px); opacity: 1; } 60%, 100% { transform: translateY(34px); opacity: 0; } }
 .seal-drop { animation: sealDrop .6s cubic-bezier(.2,1.5,.4,1) 1s both; transform-origin: center; }
 @keyframes sealDrop { from { transform: translateY(-24px) scale(1.5); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
-.story-body h3 { font-family: var(--font-serif); font-size: 14px; color: var(--color-accent); margin: 0 0 6px; }
+.story-body h3 { font-family: var(--font-serif); font-size: 14px; color: var(--color-accent); margin: 0 0 6px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.story-quest {
+  font-family: var(--font-sans); font-size: 10px; font-weight: 400; color: #8c4b3e;
+  background: rgba(184, 64, 44, .08); border: 1px solid rgba(184, 64, 44, .22);
+  border-radius: 999px; padding: 1px 7px;
+}
 .story-body p { margin: 0 0 9px; font-size: 12.5px; line-height: 1.8; color: var(--color-ink-light); }
 .replay-story {
   font-size: 11.5px; padding: 5px 11px; border-radius: 999px; cursor: pointer;
