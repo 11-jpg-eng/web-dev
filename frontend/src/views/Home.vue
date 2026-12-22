@@ -32,6 +32,24 @@ function toggleMusic() {
 }
 function openStand(hid) { router.push('/painters/' + hid) }
 function openPortal(path) { router.push(path) }
+
+/* ===== 游戏大厅 Hub ===== */
+const hubStage = ref('splash') // splash 开场 -> hub 大厅
+function enterHub() { hubStage.value = 'hub'; nextTick(observeReveals) }
+function backToSplash() { hubStage.value = 'splash' }
+const portals = [
+  { key: 'painters', no: '01', title: '画家与作品', en: 'PAINTERS & WORKS', desc: '64 位文人真容与传世名迹，逐一收藏', icon: '🖼️', path: '/gallery', color: 'c1',
+    art: '/images/p23.png' },
+  { key: 'brush', no: '02', title: '笔墨图式', en: 'BRUSH & STYLE', desc: '皴、点、染、留白，读懂线条的秘密', icon: '🖌️', path: '/brush', color: 'c2',
+    art: '/images/p15.png' },
+  { key: 'learn', no: '03', title: '学作画', en: 'LEARN PAINTING', desc: '分步演示，亲手试笔，从零画一幅', icon: '✍️', path: '/learn', color: 'c3',
+    art: '/images/p13.png' },
+  { key: 'pixel', no: '04', title: '拼豆工坊', en: 'PIXEL LAB', desc: '用墨色拼珠，临摹一幅名画', icon: '🧩', path: '/pixel-lab', color: 'c4',
+    art: '/images/p49.png' },
+  { key: 'levels', no: '05', title: '图式闯关', en: 'CHALLENGE', desc: '描红跟画，实时纠错，闯关升级', icon: '⚔️', path: '/levels', color: 'c5',
+    art: '/images/p39.png' }
+]
+function enterPortal(path) { openPortal(path) }
 import { getPaintingList } from '@/api/business'
 import { withCache } from '@/utils/cache'
 import { useRequestState } from '@/composables/useRequestState'
@@ -190,7 +208,7 @@ function onHeroMove(e) {
 <template>
   <div class="home">
     <!-- ===== 游戏化开场：星空 + 全身立绘 + 大字 ===== -->
-    <section class="game-hero">
+    <section class="game-hero" v-if="hubStage === 'splash'">
       <div class="game-sky" aria-hidden="true">
         <div class="game-glow"></div>
         <span v-for="s in skyStars" :key="'s' + s.id" class="game-star"
@@ -212,18 +230,48 @@ function onHeroMove(e) {
           </div>
         </div>
         <div class="game-actions">
-          <button type="button" class="game-cta" @click="enterGame">进入雅集 <i>▶</i></button>
-          <div class="game-quick">
-            <button type="button" @click="openPortal('/painters')">画家与作品</button>
-            <button type="button" @click="openPortal('/brush')">笔墨图式</button>
-            <button type="button" @click="openPortal('/learn')">学作画</button>
-            <button type="button" @click="openPortal('/pixel-lab')">拼豆工坊</button>
-            <button type="button" @click="openPortal('/levels')">闯关</button>
-          </div>
+          <button type="button" class="game-cta" @click="enterHub">进入雅集 <i>▶</i></button>
+          <p class="game-hint">点击上方文人，可直接拜访他的画室</p>
         </div>
       </div>
       <span class="scroll-rod rod-top" aria-hidden="true"></span>
       <span class="scroll-rod rod-bottom" aria-hidden="true"></span>
+    </section>
+
+    <!-- ===== 游戏大厅 Hub：中心大界面，各场景任意进 ===== -->
+    <section class="hub-hall" v-else>
+      <div class="game-sky" aria-hidden="true">
+        <div class="game-glow"></div>
+        <span v-for="s in skyStars" :key="'h' + s.id" class="game-star"
+          :style="{ left: s.left + '%', top: s.top + '%', width: s.size + 'px', height: s.size + 'px', animationDelay: s.delay + 's', animationDuration: s.dur + 's' }"></span>
+      </div>
+      <button type="button" class="music-btn" :class="{ on: musicOn }" @click="toggleMusic">
+        <span class="music-ico">{{ musicOn ? '♪' : '✦' }}</span> {{ musicOn ? '音乐开' : '音乐关' }}
+      </button>
+      <button type="button" class="hub-back" @click="backToSplash">‹ 返回封面</button>
+      <div class="container hub-container">
+        <div class="hub-badge">THE GATHERING · 雅集大厅</div>
+        <h2 class="hub-title">墨 海 寻 踪</h2>
+        <p class="hub-sub">选择一处景致，开启你的文人画之旅</p>
+        <div class="portal-grid">
+          <button v-for="p in portals" :key="p.key" type="button" class="portal-card" :class="p.color" @click="enterPortal(p.path)">
+            <span class="portal-no">{{ p.no }}</span>
+            <div class="portal-art"><img :src="p.art" :alt="p.title" loading="lazy" /></div>
+            <span class="portal-icon">{{ p.icon }}</span>
+            <div class="portal-body">
+              <h3>{{ p.title }}</h3>
+              <span class="portal-en">{{ p.en }}</span>
+              <p>{{ p.desc }}</p>
+              <span class="portal-go">进入 <i>→</i></span>
+            </div>
+            <span class="portal-glow"></span>
+          </button>
+        </div>
+        <div class="hub-foot">
+          <span>✦ 已收集 {{ visited.length }} / 6 关</span>
+          <button type="button" @click="openPortal('/pixel-gallery')">逛名画图鉴 →</button>
+        </div>
+      </div>
     </section>
 
     <!-- 旧水墨卷首（保留元素引用，隐藏） -->
@@ -336,7 +384,7 @@ function onHeroMove(e) {
 
     <div class="container body-container">
       <!-- ===== 游戏式选关面板：六个入口，各出现一次 ===== -->
-      <section id="paths" class="section reveal">
+      <section id="paths" class="section reveal" v-if="hubStage === 'hub'">
         <header class="section-head">
           <span class="section-index">01</span>
           <h2>选择板块</h2>
@@ -1158,4 +1206,71 @@ function onHeroMove(e) {
   .stand-line { gap: 4px; }
   .game-quick button { padding: 7px 12px; font-size: 12px; }
 }
+
+/* ===== 游戏大厅 Hub ===== */
+.game-hint { margin-top: 16px; font-size: 13px; color: #8fa9cc; letter-spacing: 2px; }
+.hub-hall {
+  position: relative; margin: 0 0 48px; padding: 0 0 44px;
+  min-height: 760px; overflow: hidden; color: #e8eef8;
+  background: radial-gradient(ellipse 120% 80% at 50% 8%, #1a2b4d 0%, #0f1b33 45%, #070c19 100%);
+  border-bottom: 1px solid rgba(255, 209, 102, .25);
+}
+.hub-back {
+  position: absolute; top: 22px; left: 26px; z-index: 6;
+  padding: 8px 16px; border-radius: 20px; cursor: pointer;
+  border: 1px solid rgba(143, 169, 204, .4); background: rgba(10, 18, 36, .6);
+  color: #b9cbe4; font-size: 13px; letter-spacing: 1px; transition: .25s;
+}
+.hub-back:hover { border-color: #ffd166; color: #ffd98a; }
+.hub-container { position: relative; z-index: 2; text-align: center; padding-top: 46px; }
+.hub-badge { font-size: 12px; letter-spacing: 3px; color: #6fd6c8; margin-bottom: 12px; }
+.hub-title {
+  font-family: var(--font-serif, serif); font-size: clamp(40px, 6vw, 72px); font-weight: 800;
+  letter-spacing: 12px; margin: 0; color: #ffcf5c;
+  text-shadow: 0 2px 0 #fff2c4, 0 4px 26px rgba(255, 190, 70, .55);
+}
+.hub-sub { font-size: 15px; letter-spacing: 3px; color: #b9cbe4; margin: 12px 0 34px; }
+.portal-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
+  max-width: 1080px; margin: 0 auto; text-align: left;
+}
+.portal-card {
+  position: relative; overflow: hidden; cursor: pointer; padding: 0;
+  border-radius: 16px; border: 1px solid rgba(255, 209, 102, .35);
+  background: linear-gradient(160deg, rgba(30, 48, 78, .85), rgba(12, 20, 38, .92));
+  color: #e8eef8; transition: transform .3s, box-shadow .3s, border-color .3s;
+  min-height: 210px; animation: cardIn .6s ease both;
+}
+.portal-card:nth-child(1) { animation-delay: .05s; }
+.portal-card:nth-child(2) { animation-delay: .12s; }
+.portal-card:nth-child(3) { animation-delay: .19s; }
+.portal-card:nth-child(4) { animation-delay: .26s; }
+.portal-card:nth-child(5) { animation-delay: .33s; grid-column: 1 / -1; min-height: 150px; }
+@keyframes cardIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+.portal-card:hover { transform: translateY(-8px) scale(1.02); border-color: #ffd166; box-shadow: 0 14px 40px rgba(255, 190, 70, .28); }
+.portal-no { position: absolute; top: 12px; right: 16px; z-index: 3; font-size: 26px; font-weight: 800; color: rgba(255, 209, 102, .5); }
+.portal-art { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+.portal-art img { width: 100%; height: 100%; object-fit: cover; opacity: .28; filter: grayscale(.4); transition: .4s; }
+.portal-card:hover .portal-art img { opacity: .4; transform: scale(1.08); }
+.portal-card::after { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(10, 18, 36, .2), rgba(10, 18, 36, .92)); }
+.portal-icon { position: absolute; top: 16px; left: 18px; z-index: 3; font-size: 30px; filter: drop-shadow(0 2px 8px rgba(0,0,0,.5)); }
+.portal-body { position: relative; z-index: 3; padding: 58px 22px 20px; }
+.portal-body h3 { font-size: 21px; margin: 0 0 3px; letter-spacing: 2px; }
+.portal-en { font-size: 11px; letter-spacing: 2px; color: #6fd6c8; }
+.portal-body p { font-size: 13px; color: #b9cbe4; margin: 10px 0 14px; line-height: 1.5; }
+.portal-go { display: inline-block; font-size: 13px; color: #ffd98a; letter-spacing: 2px; }
+.portal-go i { font-style: normal; transition: transform .2s; }
+.portal-card:hover .portal-go i { transform: translateX(5px); }
+.portal-glow { position: absolute; inset: -2px; z-index: 0; border-radius: 16px; opacity: 0; transition: .3s; pointer-events: none; }
+.portal-card.c1 .portal-glow { box-shadow: inset 0 0 40px rgba(255, 209, 102, .3); }
+.portal-card.c2 .portal-glow { box-shadow: inset 0 0 40px rgba(111, 214, 200, .3); }
+.portal-card.c3 .portal-glow { box-shadow: inset 0 0 40px rgba(255, 138, 128, .3); }
+.portal-card.c4 .portal-glow { box-shadow: inset 0 0 40px rgba(160, 150, 255, .3); }
+.portal-card.c5 .portal-glow { box-shadow: inset 0 0 40px rgba(120, 200, 255, .3); }
+.portal-card:hover .portal-glow { opacity: 1; }
+.hub-foot { display: flex; justify-content: center; align-items: center; gap: 24px; margin-top: 30px; font-size: 13px; color: #8fa9cc; letter-spacing: 1px; }
+.hub-foot button { padding: 8px 18px; border-radius: 20px; cursor: pointer; border: 1px solid rgba(111, 214, 200, .4); background: rgba(20, 40, 60, .5); color: #bfe9e2; font-size: 13px; transition: .25s; }
+.hub-foot button:hover { background: rgba(111, 214, 200, .18); border-color: #6fd6c8; color: #fff; }
+@media (max-width: 820px) { .portal-grid { grid-template-columns: repeat(2, 1fr); } .portal-card:nth-child(5) { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .portal-grid { grid-template-columns: 1fr; } .hub-title { letter-spacing: 6px; } }
 </style>
