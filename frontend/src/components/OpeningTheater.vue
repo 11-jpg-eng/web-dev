@@ -273,10 +273,10 @@ onBeforeUnmount(() => { stopSpeech(); clearTimers() })
           <div class="th-ring r2"></div>
           <div class="th-portrait-frame">
             <img :src="LECTURER.portrait" :alt="LECTURER.name + '肖像'" />
-          </div>
-          <div class="th-nameplate">
-            <b>{{ LECTURER.name }}</b>
-            <span>主讲老师</span>
+            <div class="th-nameplate">
+              <b>{{ LECTURER.name }}</b>
+              <span>主讲老师</span>
+            </div>
           </div>
           <div class="th-title">{{ LECTURER.title }}</div>
           <div class="th-wave" :class="{ active: speaking }">
@@ -419,7 +419,7 @@ onBeforeUnmount(() => { stopSpeech(); clearTimers() })
   background: linear-gradient(180deg, transparent 55%, rgba(18,16,20,.72) 100%);
 }
 .th-nameplate {
-  position: absolute; bottom: 8%; left: 50%; transform: translateX(-50%);
+  position: absolute; z-index: 2; bottom: 5%; left: 50%; transform: translateX(-50%);
   display: flex; align-items: baseline; gap: 8px; white-space: nowrap;
   padding: 6px 16px; border-radius: 999px;
   background: rgba(20,18,22,.78); border: 1px solid rgba(243,215,155,.5);
