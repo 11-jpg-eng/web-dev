@@ -749,13 +749,12 @@ resetCanvas()
   --color-ink-light: #e9dec8;
   --color-muted: rgba(247, 239, 224, .6);
   --color-accent: #f3d79b;
-  position: relative;
-  margin: 0 calc(50% - 50vw);
+  position: fixed; inset: 0; z-index: 150;
   min-height: 100vh;
   padding-bottom: 44px;
   color: #f7efe0;
   background: radial-gradient(ellipse at 18% 10%, #2d2a35 0%, #191a22 46%, #0f1118 100%);
-  overflow: hidden;
+  overflow-y: auto; overflow-x: hidden;
   font-family: var(--font-sans, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif);
 }
 .lab-bg { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
@@ -795,7 +794,12 @@ resetCanvas()
 .lt-btn:hover { background: rgba(243,215,155,.18); }
 
 .lab-navrow { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 16px 0 18px; }
-.lab-navrow .work-picker { margin-bottom: 0; flex: 1; }
+.lab-navrow .work-picker {
+  margin-bottom: 0; flex: 1; min-width: 0;
+  flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px;
+  scrollbar-width: thin; scrollbar-color: rgba(243,215,155,.35) transparent;
+}
+.lab-navrow .work-chip { flex: 0 0 auto; }
 .lab-theater .mode-switch { margin-bottom: 0; background: rgba(255,255,255,.06); border: 1px solid rgba(243,215,155,.22); }
 .lab-theater .mode-switch button.active { background: linear-gradient(120deg, #f3d79b, #d6a55c); color: #231a12; }
 .lab-theater .work-chip { background: rgba(255,250,238,.07); }
@@ -814,7 +818,9 @@ resetCanvas()
 .lab-theater .submit-btn { color: #231a12; background: linear-gradient(120deg, #f3d79b, #d6a55c); }
 .lab-theater .submit-btn:disabled { background: rgba(243,215,155,.15); color: rgba(247,239,224,.4); }
 .lab-theater .text-btn { color: #f3d79b; }
-.lab-theater .point-num, .lab-theater .step-no { border-color: rgba(243,215,155,.4); }
+.lab-theater :deep(.step.active .step-btn) { background: rgba(243,215,155,.18); }
+.lab-theater :deep(.step.done .step-btn) { background: rgba(255,250,238,.06); }
+.lab-theater :deep(.step.active .dot) { color: #231a12; }
 
 .lab-grid {
   display: grid;
@@ -893,7 +899,6 @@ resetCanvas()
   .lab-grid { grid-template-columns: 1fr; }
   .side-col { grid-column: auto; display: flex; }
   .lab-inner { padding: 0 18px; }
-  .lab-theater { margin: 0 calc(50% - 50vw); }
   .page-head { align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) {

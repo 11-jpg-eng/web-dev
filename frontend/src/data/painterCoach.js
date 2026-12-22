@@ -140,7 +140,8 @@ export function coachStroke({ work, r, c, ink, brush, stepIndex = 0, target = []
   const diff = used - t
   const direction = diff > 0 ? '偏浓了' : '偏淡了'
   const adviceInk = inkName(t)
-  const suggestBrush = brushOk ? brush : expectedStepBrush
+  // 墨色错时，以当前临摹步骤建议的笔刷为准，避免指导与步骤文字打架
+  const suggestBrush = step?.brush && step.brush !== 'blank' ? step.brush : expectedStepBrush
   const inkReason = t <= 2
     ? '远山与烟岚要清淡，墨重了便压不住空灵。'
     : t >= 4
