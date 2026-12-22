@@ -22,8 +22,8 @@ const artHover = ref(false)
 const artLens = ref({ x: 50, y: 50 })      // 鼠标在画中的百分比位置
 const artTilt = ref({ rx: 0, ry: 0 })      // 3D 倾斜角度
 const artStage = ref({ w: 0, h: 0 })       // 画幅实际尺寸
-const LENS_SIZE = 158                     // 放大镜直径 px
-const ART_ZOOM = 2.5                      // 放大倍率
+const LENS_SIZE = 190                     // 放大镜直径 px
+const ART_ZOOM = 3.6                      // 放大倍率
 
 const artTiltStyle = computed(() => ({
   transform: `rotateX(${artTilt.value.rx}deg) rotateY(${artTilt.value.ry}deg) scale(1.02)`
@@ -1315,7 +1315,7 @@ function onHeroMove(e) {
 }
 @keyframes idlePulse { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
 .master-lens {
-  position: absolute; z-index: 8; width: 158px; height: 158px; border-radius: 50%;
+  position: absolute; z-index: 8; width: 190px; height: 190px; border-radius: 50%;
   transform: translate(-50%, -50%); overflow: hidden; pointer-events: none;
   border: 5px solid #f6e6b8;
   box-shadow: 0 0 0 2px rgba(90, 62, 20, .9), 0 14px 34px rgba(0, 0, 0, .65), inset 0 0 18px rgba(0,0,0,.35);
