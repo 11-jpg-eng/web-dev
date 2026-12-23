@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { QUEST_ACTS, buildBrushQuest, brushNameById, ACT_CHEERS } from '@/data/brushQuest'
 import { evaluateStroke, pointOnTrack, trackLength } from '@/data/brushCoach'
 import BrushMiniDemo from '@/components/BrushMiniDemo.vue'
+import { sfx, isSfxMuted, setSfxMuted } from '@/utils/sfx'
 
 /**
  * 闯关第二段 · 「笔法四幕 · 墨趣版」
@@ -15,11 +16,69 @@ import BrushMiniDemo from '@/components/BrushMiniDemo.vue'
  * 全程有墨韵值进度条与连击提示；判分数据交给关卡页进入现有成绩体系。
  */
 const props = defineProps({
-  lesson: { type: Object, default: null }
+  lesson: { type: Object, default: null },
+  stageNo: { type: Number, default: 0 }
 })
 const emit = defineEmits(['complete', 'progress'])
 
 const quest = computed(() => buildBrushQuest(props.lesson))
+
+/* ---------- 关卡入场幕布：进关时亮一下「第 N 关 · 名作」 ---------- */
+const intro = ref(null)
+let introTimer = null
+function playIntro() {
+  const title = props.lesson?.title || ''
+  if (!title) return
+  intro.value = {
+    key: Date.now(),
+    no: props.stageNo || 0,
+    title,
+    brush: quest.value.name
+  }
+  if (introTimer) clearTimeout(introTimer)
+  introTimer = setTimeout(() => { intro.value = null }, 1550)
+}
+
+/* ---------- 游戏音效开关 ---------- */
+const sfxMuted = ref(isSfxMuted())
+function toggleSfx() {
+  sfxMuted.value = !sfxMuted.value
+  setSfxMuted(sfxMuted.value)
+  if (!sfxMuted.value) sfx.tap()
+}
+
+/* ---------- 成就徽章：达成即弹出，多条自动排队 ---------- */
+const ACHIEVEMENTS = {
+  story: { icon: '📜', title: '读尽来历', desc: '启封三枚封签，读懂这笔法怎么来的' },
+  insight: { icon: '💡', title: '灵感如泉', desc: '第一幕灵感卡一次就选对' },
+  sharp: { icon: '👁️', title: '火眼金睛', desc: '第一幅小画就认出本关笔法' },
+  combo: { icon: '⚡', title: '一气呵成', desc: '三对特点全部一次配对成功' },
+  master: { icon: '🖌️', title: '妙笔生花', desc: '亲手试笔拿到「妙」' },
+  full: { icon: '🌟', title: '墨韵圆满', desc: '四幕走完，墨韵值攒满 100' },
+  seal: { icon: '🔖', title: '朱印落定', desc: '为这幅小画盖章落款' }
+}
+const unlockedAchv = ref([])
+const achvToast = ref(null)
+const achvQueue = []
+let achvTimer = null
+function pumpAchv() {
+  if (achvToast.value) return
+  const next = achvQueue.shift()
+  if (!next) return
+  achvToast.value = next
+  sfx.achv()
+  achvTimer = setTimeout(() => {
+    achvToast.value = null
+    achvTimer = setTimeout(pumpAchv, 200)
+  }, 2300)
+}
+function unlockAchv(id) {
+  const def = ACHIEVEMENTS[id]
+  if (!def || unlockedAchv.value.includes(id)) return
+  unlockedAchv.value = [...unlockedAchv.value, id]
+  achvQueue.push({ ...def, id, k: Date.now() })
+  pumpAchv()
+}
 
 /* ---------- 四幕总状态 ---------- */
 const act = ref('origin')
@@ -68,6 +127,8 @@ function flipStory(i) {
   const next = [...storyOpen.value]
   next[i] = true
   storyOpen.value = next
+  sfx.flip()
+  if (next.every(Boolean)) unlockAchv('story')
 }
 function pickOrigin(i) {
   if (originPicked.value >= 0) return
@@ -75,8 +136,12 @@ function pickOrigin(i) {
   if (i === quest.value.origin.answer) {
     bumpCombo()
     cheer(ACT_CHEERS.origin)
+    unlockAchv('insight')
+    sfx.correct()
+    if (combo.value >= 2) sfx.combo(combo.value)
   } else {
     breakCombo()
+    sfx.wrong()
   }
 }
 
@@ -97,9 +162,12 @@ function pickSpy(i) {
   if (spyFirst.value === null) spyFirst.value = i === spyAnswerIdx.value
   if (i === spyAnswerIdx.value) {
     spyFound.value = true
+    sfx.correct()
     if (spyFirst.value) {
       bumpCombo()
       cheer(ACT_CHEERS.spy)
+      unlockAchv('sharp')
+      if (combo.value >= 2) sfx.combo(combo.value)
     } else {
       breakCombo()
     }
@@ -108,6 +176,7 @@ function pickSpy(i) {
     spyWrong.value = [...spyWrong.value, i]
     spyShake.value = i
     breakCombo()
+    sfx.wrong()
     if (spyTimer) clearTimeout(spyTimer)
     spyTimer = setTimeout(() => { spyShake.value = -1 }, 430)
   }
@@ -149,13 +218,19 @@ function pickRight(j) {
       bumpCombo()
       matchMsgBad.value = false
       matchMsg.value = `配对成功：「${quest.value.traits[li].title}」——${quest.value.traits[li].note}`
+      sfx.correct()
+      if (combo.value >= 2) sfx.combo(combo.value)
     } else {
       breakCombo()
       matchMsgBad.value = false
       matchMsg.value = `这次对上了：「${quest.value.traits[li].title}」——${quest.value.traits[li].note}（这一对第一次配错，不计分）`
+      sfx.correct()
     }
     matchSel.value = -1
-    if (next.every(Boolean) && matchScoredCount.value >= 0) cheer(ACT_CHEERS.match)
+    if (next.every(Boolean)) {
+      cheer(ACT_CHEERS.match)
+      if (matchScored.value.every(Boolean)) unlockAchv('combo')
+    }
   } else {
     const sel = matchSel.value
     matchScored.value = matchScored.value.map((v, idx) => (idx === sel ? false : v))
@@ -164,6 +239,7 @@ function pickRight(j) {
     matchMsgBad.value = true
     matchMsg.value = '这两个对不上，再想想～'
     matchSel.value = -1
+    sfx.wrong()
     if (matchTimer) clearTimeout(matchTimer)
     matchTimer = setTimeout(() => { matchShake.value = -1 }, 430)
   }
@@ -237,13 +313,18 @@ function pickApply(i) {
   if (i === quest.value.apply.answer) {
     bumpCombo()
     cheer(ACT_CHEERS.apply)
+    sfx.correct()
+    if (combo.value >= 2) sfx.combo(combo.value)
   } else {
     breakCombo()
+    sfx.wrong()
   }
 }
 function stampSeal() {
   if (!applyCorrect.value || sealed.value) return
   sealed.value = true
+  sfx.stamp()
+  unlockAchv('seal')
   cheer('啪！朱印落定，四幕闯关完成')
 }
 
@@ -282,11 +363,13 @@ function optMark(picked, answer, i) {
 function goAct(key, force = false) {
   if (!key) return
   if (!force && !canOpen.value[key]) return
+  if (act.value !== key) sfx.tap()
   act.value = key
   if (key === 'paint') nextTick(startPaint)
 }
 function finish() {
   if (!sealed.value) return
+  sfx.fanfare()
   emit('complete', {
     originCorrect: originCorrect.value,
     senseCorrect: senseCorrect.value,
@@ -341,6 +424,42 @@ const scoreLabel = computed(() => {
   return '待落第一笔'
 })
 
+/* ---------- 墨童陪练：跟着当前一幕给一句提示 ---------- */
+const coachLine = computed(() => {
+  const q = quest.value
+  if (act.value === 'origin') {
+    if (originPicked.value >= 0) {
+      return originCorrect.value
+        ? '灵感对上了！去下一幕，辨一辨它的笔法特点～'
+        : '没关系，记住这段画法口诀，去下一幕接着闯。'
+    }
+    if (!storyAllOpen.value) return `先点开三枚封签，看看「${q.name}」是怎么来的（还剩 ${storyLeft.value} 枚）。`
+    return '口诀到手！从四张灵感卡里，挑出最合拍的一张。'
+  }
+  if (act.value === 'sense') {
+    if (senseStage.value === 'spy') {
+      if (spyFound.value) {
+        return spyFirst.value
+          ? '好眼力！一眼就认出本关笔法，去玩连连看吧～'
+          : '找到啦！下次争取第一眼就认出来，接着玩连连看～'
+      }
+      return `仔细看四幅小画的落笔样子，哪一幅是「${q.name}」？`
+    }
+    if (matchAllDone.value) return '三对都配上了！下一幕，该你亲手落一笔。'
+    return matchMsg.value || '先点左边一张特点卡，再找右边对应的大白话。'
+  }
+  if (act.value === 'paint') {
+    if (strokeTier.value === 'good') return '妙！这一笔成了，去入画把它补进名作里～'
+    if (strokeTier.value === 'ok') return '有味道了！想拿满 30 墨韵，可以重画一笔冲「妙」。'
+    if (strokeTier.value === 'retry') return '别急，顺着朱红虚线再落一笔，中锋走稳。'
+    return '按住毛笔，顺着朱红虚线落一笔，抬笔就会盖印点评。'
+  }
+  if (sealed.value) return '朱印落定！点右边按钮，收下你的笔法印吧。'
+  if (applyCorrect.value) return '补对啦！快盖上朱印，为这幅小画落款。'
+  if (applyPicked.value >= 0) return '差一点～看看反馈里的解释，记住这一招。'
+  return `看右边的情境，挑出最合适的那一招，把「${q.name}」补进画里。`
+})
+
 function rankOf(t) {
   return t === 'good' ? 3 : t === 'ok' ? 2 : t === 'retry' ? 1 : 0
 }
@@ -358,6 +477,7 @@ watch(liveScore, (nv, ov) => {
   if (nv >= 100 && ov < 100) {
     fullBurst.value = Date.now()
     cheer('墨韵满满 · 妙笔生花！')
+    unlockAchv('full')
     if (burstTimer) clearTimeout(burstTimer)
     burstTimer = setTimeout(() => { fullBurst.value = 0 }, 1700)
   }
@@ -370,9 +490,12 @@ function applyResult(tier, mark, line) {
     bestTier.value = tier
     bestLine.value = line
   }
+  sfx.paint(tier === 'good' || tier === 'ok')
   if (tier === 'good') {
     bumpCombo()
     cheer(ACT_CHEERS.paint)
+    unlockAchv('master')
+    if (combo.value >= 2) sfx.combo(combo.value)
   } else if (tier === 'retry') {
     breakCombo()
   }
@@ -421,6 +544,10 @@ function reset() {
   bestLine.value = ''
   combo.value = 0
   cheerText.value = ''
+  unlockedAchv.value = []
+  achvQueue.length = 0
+  achvToast.value = null
+  if (achvTimer) clearTimeout(achvTimer)
   clearPaint()
   demoStart = 0
 }
@@ -971,6 +1098,7 @@ watch(act, (val) => {
 })
 watch(() => props.lesson?.lid, () => {
   reset()
+  playIntro()
   nextTick(() => { if (act.value === 'paint') startPaint() })
 })
 watch([act, walked, practiced, originPicked, senseDone, spyFirst, matchDone, strokePassed, sealed], () => {
@@ -985,7 +1113,10 @@ watch([act, walked, practiced, originPicked, senseDone, spyFirst, matchDone, str
   })
 }, { immediate: true, deep: true })
 
-onMounted(() => { if (act.value === 'paint') nextTick(startPaint) })
+onMounted(() => {
+  playIntro()
+  if (act.value === 'paint') nextTick(startPaint)
+})
 onBeforeUnmount(() => {
   stopPaint()
   dropMatchObserver()
@@ -995,6 +1126,8 @@ onBeforeUnmount(() => {
   if (actBannerTimer) clearTimeout(actBannerTimer)
   if (deltaTimer) clearTimeout(deltaTimer)
   if (burstTimer) clearTimeout(burstTimer)
+  if (introTimer) clearTimeout(introTimer)
+  if (achvTimer) clearTimeout(achvTimer)
 })
 
 defineExpose({
@@ -1006,6 +1139,29 @@ defineExpose({
 
 <template>
   <div class="bq">
+    <!-- 关卡入场幕布：进关时亮一下「第 N 关 · 名作」，不挡操作，自动淡出 -->
+    <div v-if="intro" :key="intro.key" class="level-intro" aria-hidden="true">
+      <div class="li-inner">
+        <span v-if="intro.no" class="li-no">第 {{ intro.no }} 关</span>
+        <b class="li-title">{{ intro.title }}</b>
+        <span class="li-sub">本关笔法 · {{ intro.brush }}</span>
+        <span class="li-go">开 闯 ▸</span>
+      </div>
+    </div>
+
+    <!-- 成就解锁：达成即从右侧滑出，多条自动排队 -->
+    <transition name="achv">
+      <div v-if="achvToast" :key="achvToast.k" class="achv-toast" role="status">
+        <span class="achv-icon" aria-hidden="true">{{ achvToast.icon }}</span>
+        <div class="achv-copy">
+          <small>成就解锁 · ACHIEVEMENT</small>
+          <b>{{ achvToast.title }}</b>
+          <span>{{ achvToast.desc }}</span>
+        </div>
+        <i class="achv-shine" aria-hidden="true"></i>
+      </div>
+    </transition>
+
     <!-- 满值礼花：墨韵攒到 100 时撒一把金屑 -->
     <div v-if="fullBurst" :key="fullBurst" class="score-burst" aria-hidden="true">
       <i v-for="n in 18" :key="n" :style="{ '--i': n }"></i>
@@ -1061,7 +1217,16 @@ defineExpose({
     <!-- 四幕进度 -->
     <div class="bq-track-head">
       <span><i></i> 本关进程</span>
-      <em>已过 {{ actsDoneCount }} / {{ QUEST_ACTS.length }} 幕</em>
+      <div class="bq-track-right">
+        <em>已过 {{ actsDoneCount }} / {{ QUEST_ACTS.length }} 幕</em>
+        <button
+          type="button" class="sfx-toggle" :class="{ off: sfxMuted }"
+          :aria-pressed="!sfxMuted" :title="sfxMuted ? '打开游戏音效' : '关掉游戏音效'"
+          @click="toggleSfx"
+        >
+          <span aria-hidden="true">{{ sfxMuted ? '🔇' : '🔊' }}</span>{{ sfxMuted ? '音效关' : '音效开' }}
+        </button>
+      </div>
     </div>
 
     <!-- 四幕导航：一章一关，逐幕解锁 -->
@@ -1075,6 +1240,14 @@ defineExpose({
         <span class="act-copy"><b>{{ a.name }}</b><small>{{ a.hint }}</small></span>
       </button>
     </nav>
+
+    <!-- 墨童陪练：跟着当前一幕给一句提示 -->
+    <div class="bq-coach" aria-live="polite">
+      <span class="coach-face" aria-hidden="true"><i></i><i></i><b></b></span>
+      <transition name="coach" mode="out-in">
+        <p :key="coachLine"><b>墨童陪练</b>{{ coachLine }}</p>
+      </transition>
+    </div>
 
     <div class="bq-body">
       <!-- 第一幕 · 溯源：启封签读来历 + 翻灵感卡 -->
@@ -1872,6 +2045,120 @@ defineExpose({
 
 .fade-enter-active, .fade-leave-active { transition: opacity .22s ease, transform .22s ease; }
 .fade-enter-from, .fade-leave-to { opacity: 0; transform: translateY(5px); }
+
+/* ============================ 游戏化增强：入场幕布 / 成就 / 音效 / 墨童陪练 ============================ */
+/* 关卡入场幕布 */
+.level-intro {
+  position: absolute; inset: -8px; z-index: 36; pointer-events: none;
+  display: grid; place-items: center; border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 46%, rgba(14, 32, 64, .72), rgba(5, 12, 28, .9));
+  backdrop-filter: blur(5px);
+  animation: introCut 1.55s cubic-bezier(.2, .8, .25, 1) both;
+}
+.li-inner { display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center; padding: 0 20px; }
+.li-no {
+  font-size: 12px; letter-spacing: 4px; color: #241705; font-weight: 700;
+  background: linear-gradient(180deg, #ffe39a, #ffd166); border-radius: 999px; padding: 3px 16px;
+  box-shadow: 0 4px 16px rgba(255, 190, 70, .35);
+}
+.li-title {
+  font-family: var(--font-serif); font-size: 40px; letter-spacing: 4px; line-height: 1.15;
+  background: linear-gradient(180deg, #fff8e3 10%, #ffd166 60%, #e8ae44);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(255, 190, 70, .35));
+}
+.li-sub { font-size: 13px; letter-spacing: 2px; color: #c5d4ea; }
+.li-go {
+  margin-top: 6px; font-family: var(--font-serif); font-size: 13px; letter-spacing: 6px; color: #ffd166;
+  border: 1px solid rgba(255, 209, 102, .55); border-radius: 999px; padding: 5px 18px 5px 22px;
+  animation: introGo 1s ease-in-out infinite;
+}
+@keyframes introCut {
+  0% { opacity: 0; transform: scale(1.04); }
+  12% { opacity: 1; transform: scale(1); }
+  72% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.05); visibility: hidden; }
+}
+@keyframes introGo { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
+
+/* 成就解锁 toast */
+.achv-toast {
+  position: fixed; right: 22px; top: 86px; z-index: 900;
+  display: flex; align-items: center; gap: 12px; overflow: hidden;
+  padding: 11px 18px 11px 12px; border-radius: 14px;
+  background: linear-gradient(120deg, rgba(26, 48, 88, .97), rgba(12, 26, 54, .97));
+  border: 1px solid rgba(255, 209, 102, .55);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .45), 0 0 24px rgba(255, 190, 70, .22);
+}
+.achv-icon {
+  flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+  font-size: 22px; background: linear-gradient(160deg, #ffe39a, #ffd166 60%, #eab54a);
+  box-shadow: inset 0 0 0 2px rgba(36, 23, 5, .16);
+  animation: achvIcon .6s cubic-bezier(.2, 1.6, .4, 1) both;
+}
+.achv-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.achv-copy small { font-size: 9.5px; letter-spacing: 1.5px; color: #ffd166; }
+.achv-copy b { font-family: var(--font-serif); font-size: 16px; color: #fff6de; letter-spacing: 1px; }
+.achv-copy span { font-size: 11.5px; color: #b9c9e3; }
+.achv-shine {
+  position: absolute; inset: 0; width: 46%; pointer-events: none;
+  background: linear-gradient(105deg, transparent, rgba(255, 230, 160, .22), transparent);
+  animation: achvShine 1.5s ease .2s both;
+}
+@keyframes achvIcon { 0% { transform: scale(.3) rotate(-18deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+@keyframes achvShine { 0% { transform: translateX(-140%); } 100% { transform: translateX(320%); } }
+.achv-enter-active { transition: transform .38s cubic-bezier(.2, 1.3, .4, 1), opacity .3s ease; }
+.achv-leave-active { transition: transform .3s ease, opacity .25s ease; }
+.achv-enter-from, .achv-leave-to { opacity: 0; transform: translateX(36px) scale(.96); }
+
+/* 音效开关 */
+.bq-track-right { display: inline-flex; align-items: center; gap: 10px; }
+.sfx-toggle {
+  display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+  border: 1px solid rgba(255, 209, 102, .38); background: rgba(255, 209, 102, .1);
+  color: #ffe2a0; font-size: 11px; line-height: 1; border-radius: 999px; padding: 5px 10px;
+  transition: background .18s, border-color .18s, color .18s;
+}
+.sfx-toggle span { font-size: 12px; }
+.sfx-toggle:hover { border-color: #ffd166; background: rgba(255, 209, 102, .2); }
+.sfx-toggle.off { color: #93a8c8; border-color: rgba(160, 192, 232, .28); background: rgba(255, 255, 255, .05); }
+
+/* 墨童陪练 */
+.bq-coach {
+  display: flex; align-items: center; gap: 10px; margin: -6px 0 14px;
+  padding: 8px 14px 8px 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(160, 192, 232, .2);
+}
+.coach-face {
+  position: relative; flex: none; width: 34px; height: 34px; border-radius: 50% 50% 50% 46%;
+  background: radial-gradient(circle at 34% 28%, #fff8e3, #ffd166 55%, #d99a34);
+  box-shadow: inset 0 -3px 6px rgba(120, 70, 10, .25), 0 2px 8px rgba(255, 190, 70, .3);
+}
+.coach-face::before {
+  content: ''; position: absolute; left: 50%; top: -5px; width: 10px; height: 9px; transform: translateX(-50%);
+  background: #1a2740; border-radius: 50% 50% 40% 40%;
+}
+.coach-face i { position: absolute; top: 13px; width: 4px; height: 5px; border-radius: 50%; background: #241705; }
+.coach-face i:nth-child(1) { left: 9px; }
+.coach-face i:nth-child(2) { right: 9px; }
+.coach-face b {
+  position: absolute; left: 50%; bottom: 8px; width: 9px; height: 5px; transform: translateX(-50%);
+  border-bottom: 2px solid #241705; border-radius: 0 0 50% 50%;
+}
+.bq-coach p { margin: 0; font-size: 12.5px; line-height: 1.55; color: #c5d4ea; }
+.bq-coach p b { color: #ffd166; font-family: var(--font-serif); letter-spacing: 1px; margin-right: 8px; }
+.coach-enter-active, .coach-leave-active { transition: opacity .18s ease, transform .18s ease; }
+.coach-enter-from { opacity: 0; transform: translateY(4px); }
+.coach-leave-to { opacity: 0; transform: translateY(-4px); }
+
+@media (max-width: 620px) {
+  .li-title { font-size: 28px; }
+  .achv-toast { left: 12px; right: 12px; top: 76px; padding: 9px 12px 9px 10px; }
+  .achv-icon { width: 36px; height: 36px; font-size: 19px; }
+  .bq-coach { border-radius: 14px; align-items: flex-start; padding: 8px 12px 8px 9px; }
+  .coach-face { margin-top: 1px; }
+  .bq-track-head { flex-wrap: wrap; row-gap: 6px; }
+}
 
 @media (max-width: 980px) {
   .origin-panel, .paint-panel, .apply-panel { grid-template-columns: 1fr; }

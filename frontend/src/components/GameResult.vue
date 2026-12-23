@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { BRUSH_LESSON } from '@/data/levelQuiz'
 
 /**
@@ -19,6 +19,36 @@ const newCard = computed(() => BRUSH_LESSON[props.newCardCode] || null)
 const passed = () => props.result.stars > 0
 const starList = [1, 2, 3]
 
+/* ---------- 分数滚动：打开面板时从 0 滚到最终分 ---------- */
+const shownScore = ref(0)
+let rafId = null
+function countUp() {
+  const target = Number(props.result.accuracy) || 0
+  const dur = 760
+  const start = performance.now()
+  if (rafId) cancelAnimationFrame(rafId)
+  const tick = (now) => {
+    const p = Math.min(1, (now - start) / dur)
+    const eased = 1 - Math.pow(1 - p, 3)
+    shownScore.value = Math.round(target * eased)
+    if (p < 1) rafId = requestAnimationFrame(tick)
+    else { shownScore.value = target; rafId = null }
+  }
+  rafId = requestAnimationFrame(tick)
+}
+onMounted(countUp)
+onBeforeUnmount(() => { if (rafId) cancelAnimationFrame(rafId) })
+watch(() => props.result, countUp)
+
+/* ---------- 本关评定：按通关完成度给印章与称号 ---------- */
+const grade = computed(() => {
+  const a = Number(props.result.accuracy) || 0
+  if (a >= 95) return { mark: '甲上', title: '笔法宗师', rank: 's' }
+  if (a >= 85) return { mark: '甲', title: '妙笔生花', rank: 'a' }
+  if (a >= 70) return { mark: '乙', title: '渐入佳境', rank: 'b' }
+  return { mark: '丙', title: '初窥门径', rank: 'c' }
+})
+
 function comment() {
   const a = props.result.accuracy
   if (a >= 90) return '笔法来历、特点、亲手落墨、入画落款全都在行，这一笔你已经真正吃透了！'
@@ -30,11 +60,16 @@ function comment() {
 
 <template>
   <div class="result-overlay" role="dialog" aria-modal="true" aria-label="判分结果">
+    <!-- 通关星屑：从面板两侧缓缓飘落 -->
+    <div v-if="passed()" class="result-sparks" aria-hidden="true">
+      <i v-for="n in 16" :key="n" :style="{ '--i': n }"></i>
+    </div>
+
     <div class="result-panel">
       <button type="button" class="close-btn" @click="emit('list')" aria-label="关闭">✕</button>
 
-      <div class="score-ring" :class="{ pass: passed() }">
-        <span class="score-num">{{ result.accuracy }}</span>
+      <div class="score-ring" :class="{ pass: passed() }" :aria-label="`${result.accuracy} 分`">
+        <span class="score-num">{{ shownScore }}</span>
         <span class="score-unit">分</span>
       </div>
 
@@ -43,6 +78,12 @@ function comment() {
 
       <div class="stars" :aria-label="`${result.stars} 星`">
         <i v-for="s in starList" :key="s" :class="{ on: s <= result.stars }">★</i>
+      </div>
+
+      <!-- 本关评定：甲上 / 甲 / 乙 / 丙 -->
+      <div v-if="passed()" class="grade-row">
+        <span class="grade-seal" :class="grade.rank">{{ grade.mark }}</span>
+        <span class="grade-copy"><small>本关评定</small><b>{{ grade.title }}</b></span>
       </div>
 
       <p class="comment">{{ comment() }}</p>
@@ -91,8 +132,8 @@ function comment() {
 </template>
 
 <style scoped>
-.result-overlay { position: fixed; inset: 0; background: rgba(20,22,26,.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
-.result-panel { position: relative; width: min(420px, 100%); background: var(--color-card); border-radius: var(--radius-lg); box-shadow: var(--shadow-modal); padding: 32px 28px 28px; text-align: center; animation: resultPop .38s cubic-bezier(.2, 1.2, .3, 1) both; }
+.result-overlay { position: fixed; inset: 0; background: rgba(20,22,26,.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px; overflow: hidden; }
+.result-panel { position: relative; z-index: 1; width: min(420px, 100%); background: var(--color-card); border-radius: var(--radius-lg); box-shadow: var(--shadow-modal); padding: 32px 28px 28px; text-align: center; animation: resultPop .38s cubic-bezier(.2, 1.2, .3, 1) both; }
 @keyframes resultPop {
   0% { opacity: 0; transform: translateY(16px) scale(.95); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
@@ -119,6 +160,44 @@ function comment() {
   50% { box-shadow: 0 0 0 8px rgba(200, 145, 42, .12); }
 }
 .comment { font-size: 14px; color: var(--color-ink-light); line-height: 1.7; margin: 14px 0 12px; }
+
+/* 本关评定印章 */
+.grade-row { display: inline-flex; align-items: center; gap: 10px; margin: 10px auto 2px; padding: 6px 14px 6px 8px; border-radius: 999px; background: #faf3e2; border: 1px solid #e6d6b6; animation: gradeIn .5s cubic-bezier(.2, 1.4, .4, 1) .45s both; }
+.grade-seal {
+  width: 38px; height: 38px; border-radius: 8px; display: grid; place-items: center;
+  font-family: var(--font-serif); font-size: 14px; line-height: 1.1; letter-spacing: 1px;
+  color: #fff; background: linear-gradient(160deg, #d2513a, #a83b2f);
+  box-shadow: 0 3px 10px rgba(168, 59, 47, .32), inset 0 0 0 2px rgba(255, 255, 255, .28);
+  transform: rotate(-6deg);
+}
+.grade-seal.s { background: linear-gradient(160deg, #e08a2c, #b5671f); box-shadow: 0 3px 10px rgba(181, 103, 31, .35), inset 0 0 0 2px rgba(255, 255, 255, .3); }
+.grade-seal.a { background: linear-gradient(160deg, #d2513a, #a83b2f); }
+.grade-seal.b { background: linear-gradient(160deg, #8a6a3a, #6b4f28); }
+.grade-seal.c { background: linear-gradient(160deg, #7f8a99, #5f6b7a); }
+.grade-copy { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.25; }
+.grade-copy small { font-size: 10px; letter-spacing: 2px; color: #a08a6a; }
+.grade-copy b { font-family: var(--font-serif); font-size: 15px; color: #7a4a20; letter-spacing: 1px; }
+@keyframes gradeIn {
+  0% { opacity: 0; transform: scale(.6) rotate(-8deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+/* 通关星屑 */
+.result-sparks { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.result-sparks i {
+  position: absolute; top: -14px; left: calc((var(--i) - 1) * 6.5% + 1%);
+  width: 8px; height: 8px; border-radius: 2px; background: #ffd166; opacity: 0;
+  animation: sparkFall 2.6s linear infinite;
+  animation-delay: calc((var(--i) - 1) * -0.37s);
+}
+.result-sparks i:nth-child(3n) { background: #ff9a8a; border-radius: 50%; }
+.result-sparks i:nth-child(4n) { background: #8fe3c4; width: 6px; height: 10px; }
+@keyframes sparkFall {
+  0% { opacity: 0; transform: translateY(-10px) rotate(0); }
+  10% { opacity: .9; }
+  85% { opacity: .7; }
+  100% { opacity: 0; transform: translateY(102vh) rotate(420deg); }
+}
 .new-card { display: flex; align-items: center; gap: 10px; text-align: left; background: linear-gradient(120deg, #fffdf7, #f6efe2); border: 1px solid #c9bda6; border-radius: var(--radius-sm); padding: 9px 12px; margin-bottom: 14px; }
 .nc-mark { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 4px; background: var(--color-accent); color: #fff; display: grid; place-items: center; font-family: var(--font-serif); font-size: 18px; }
 .nc-copy b { display: block; font-family: var(--font-serif); font-size: 13px; color: var(--color-ink); }

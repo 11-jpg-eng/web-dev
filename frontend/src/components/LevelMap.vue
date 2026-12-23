@@ -42,7 +42,7 @@ function shortTitle(lv) {
   <section v-if="visible.length" class="level-map" aria-label="闯关路线">
     <div class="lm-head">
       <b>闯关路线</b>
-      <span>点节点直接进关 · 绿点已通关，红点正在进行</span>
+      <span>点节点直接进关 · 绿点已通关，金点正在进行</span>
     </div>
     <div class="lm-track">
       <template v-for="(lv, i) in visible" :key="lv.lid">

@@ -187,7 +187,10 @@ const heroArt = computed(() => lesson.value?.img_url || '/images/p39.png')
 
         <!-- 笔法四幕：溯源 · 辨法 · 试笔 · 入画 -->
         <section class="phase-study">
-          <BrushQuest ref="studioRef" :lesson="lesson" @progress="onStudioProgress" @complete="onStudyComplete" />
+          <BrushQuest
+            ref="studioRef" :lesson="lesson" :stage-no="lessonIndex + 1"
+            @progress="onStudioProgress" @complete="onStudyComplete"
+          />
         </section>
       </div>
     </div>

@@ -30,6 +30,16 @@ function enterLevel(lid) {
 const difficultyLabel = (n) => ['入门', '进阶', '进阶', '挑战', '高级', '宗师'][Number(n) - 1] || `难度 ${n}`
 const nextLevel = computed(() => nextLevelFor(lessons.value, progress.value))
 
+/** 闯关段位：随累计星数提升，给玩家一个看得见的头衔 */
+const RANKS = [
+  { min: 82, name: '墨海宗师' },
+  { min: 56, name: '丹青妙手' },
+  { min: 30, name: '笔墨行家' },
+  { min: 10, name: '墨门学徒' },
+  { min: 0, name: '初入墨门' }
+]
+const rankTitle = computed(() => (RANKS.find((r) => totalStars.value >= r.min) || RANKS[RANKS.length - 1]).name)
+
 function starsOf(lid) {
   return progress.value[lid]?.stars || 0
 }
@@ -60,6 +70,7 @@ function skillOf(lv) {
       <template #extra>
         <span class="ph-chip">已通关 <b>{{ completedCount }} / {{ lessons.length || 31 }}</b></span>
         <span class="ph-chip">累计星数 <b>★ {{ totalStars }}</b></span>
+        <span class="ph-chip">当前段位 <b>{{ rankTitle }}</b></span>
         <span class="ph-chip">下一关 <b>{{ nextLevel ? nextLevel.title : '已全部走完' }}</b></span>
       </template>
     </PortalHero>
@@ -101,7 +112,7 @@ function skillOf(lv) {
             <span v-if="!isUnlocked(lv.lid)" class="lock">🔒</span>
             <span v-else-if="progress[lv.lid]?.completed" class="done-badge">✓ 已通关</span>
             <span v-else-if="nextLevel?.lid === lv.lid" class="next-badge">从这里开始</span>
-            <span class="order">{{ String(i + 1).padStart(2, '0') }}</span>
+            <span class="order"><small>STAGE</small>{{ String(i + 1).padStart(2, '0') }}</span>
           </div>
           <div class="body">
             <h2>{{ lv.title }}</h2>
@@ -112,6 +123,12 @@ function skillOf(lv) {
               <span class="stars" :aria-label="`${starsOf(lv.lid)} 星`">
                 <i v-for="s in 3" :key="s" :class="{ on: s <= starsOf(lv.lid) }">★</i>
               </span>
+            </div>
+            <div class="card-foot">
+              <span v-if="progress[lv.lid]?.bestScore" class="best-score">最佳 <b>{{ progress[lv.lid].bestScore }}</b> 分</span>
+              <span v-else-if="!isUnlocked(lv.lid)" class="lock-note">通关上一关后解锁</span>
+              <span v-else class="lock-note">尚未挑战</span>
+              <span v-if="nextLevel?.lid === lv.lid" class="go-chip">开始挑战 <i aria-hidden="true">▸</i></span>
             </div>
           </div>
         </button>
@@ -140,7 +157,28 @@ function skillOf(lv) {
 .lock, .done-badge, .next-badge { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; padding: 4px 10px; border-radius: 999px; }
 .done-badge { background: var(--color-accent); }
 .next-badge { background: #fff; color: var(--color-accent); border: 1px solid var(--color-accent); font-weight: 600; }
-.order { position: absolute; bottom: 8px; left: 10px; font-family: var(--font-serif); font-size: 22px; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.order {
+  position: absolute; bottom: 8px; left: 10px; font-family: var(--font-serif);
+  display: inline-flex; align-items: baseline; gap: 5px;
+  font-size: 22px; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.5); line-height: 1;
+}
+.order small { font-family: var(--font-sans); font-size: 9px; letter-spacing: 2px; opacity: .85; font-weight: 600; }
+.card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 9px; border-top: 1px dashed rgba(160, 192, 232, .2); }
+.best-score { font-size: 11.5px; color: #9db1cf; }
+.best-score b { color: #ffd166; font-family: var(--font-serif); font-size: 13px; }
+.lock-note { font-size: 11.5px; color: #7f93b3; }
+.go-chip {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: #241705;
+  background: linear-gradient(180deg, #ffe39a, #ffd166 62%, #eab54a); border-radius: 999px; padding: 3px 11px;
+  box-shadow: 0 3px 12px rgba(255, 190, 70, .3);
+}
+.go-chip i { font-style: normal; animation: goNudge 1.1s ease-in-out infinite; }
+@keyframes goNudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
+.level-card.is-next { animation: nextBreath 2.6s ease-in-out infinite; }
+@keyframes nextBreath {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(255, 209, 102, .18), 0 10px 24px rgba(0, 0, 0, .35); }
+  50% { box-shadow: 0 0 0 5px rgba(255, 209, 102, .1), 0 10px 30px rgba(255, 190, 70, .2); }
+}
 .body { padding: 14px 16px 16px; }
 .body h2 { margin: 0 0 4px; font-size: 18px; font-family: var(--font-serif); color: var(--color-ink); }
 .master { margin: 0 0 8px; font-size: 12px; color: var(--color-accent); }

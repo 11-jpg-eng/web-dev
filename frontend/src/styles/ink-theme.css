@@ -598,3 +598,28 @@
 }
 .ink-sheet.ink-sheet .big-seal.stamped::after { border-color: rgba(255, 209, 102, .85); }
 
+
+/* ============================ 闯关 · 游戏化增强 ============================ */
+/* 音效开关（在「本关进程」右侧） */
+.ink-sheet.ink-sheet .bq-track-head .sfx-toggle {
+  color: #ffe2a0; border-color: rgba(255, 209, 102, .38); background: rgba(255, 209, 102, .1);
+}
+.ink-sheet.ink-sheet .bq-track-head .sfx-toggle span { color: inherit; }
+.ink-sheet.ink-sheet .bq-track-head .sfx-toggle:hover {
+  border-color: #ffd166; background: rgba(255, 209, 102, .2);
+}
+.ink-sheet.ink-sheet .bq-track-head .sfx-toggle.off {
+  color: #93a8c8; border-color: rgba(160, 192, 232, .28); background: rgba(255, 255, 255, .05);
+}
+/* 墨童陪练条 */
+.ink-sheet.ink-sheet .bq-coach {
+  background: rgba(255, 255, 255, .05); border-color: rgba(160, 192, 232, .2);
+}
+.ink-sheet.ink-sheet .bq-coach p { color: #c5d4ea; }
+.ink-sheet.ink-sheet .bq-coach p b { color: #ffd166; }
+/* 闯关路线 · 当前关节点呼吸 */
+.ink-sheet.ink-sheet .lm-node.current .lm-dot { animation: lmDotBreath 1.8s ease-in-out infinite; }
+@keyframes lmDotBreath {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(255, 209, 102, .18); }
+  50% { box-shadow: 0 0 0 8px rgba(255, 209, 102, .07), 0 0 16px rgba(255, 209, 102, .45); }
+}
