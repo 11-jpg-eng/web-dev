@@ -477,6 +477,8 @@ renderDynastyBar();
 refreshHUD();
 // 动态填充画家总数
 ['hubTotal','galTotal','gateTotal'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=PAINTERS.length;});
+// 支持从拼豆工坊等子页通过 hash 直达主界面 / 关卡地图
+(function(){const h=(location.hash||'').replace('#','');if(h==='hub'||h==='game')go(h);})();
 </script>
 </body>
 </html>

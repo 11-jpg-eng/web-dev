@@ -282,6 +282,12 @@ function close() {
   clearTransTimers()
   emit('close')
 }
+function goMainHub() {
+  stopSpeech()
+  clearTimers()
+  clearTransTimers()
+  window.location.href = '../#hub'
+}
 
 /** 演示画板：按当前幕展示成品 / 底稿 / 逐步填色 / 完成态 */
 const demoCells = computed(() => {
@@ -346,6 +352,7 @@ onBeforeUnmount(() => { stopSpeech(); clearTimers(); clearTransTimers() })
         <button type="button" class="th-icon-btn" @click="toggleSfx" :title="sfxOn ? '关闭音效与转场声' : '开启音效与转场声'">
           {{ sfxOn ? '🎵 音效开' : '🔕 音效关' }}
         </button>
+        <button type="button" class="th-icon-btn th-home-btn" @click="goMainHub" title="返回主关卡（主界面）">🏯 返回主关卡</button>
         <button type="button" class="th-icon-btn" @click="close">跳过 ×</button>
       </div>
     </header>
@@ -478,6 +485,12 @@ onBeforeUnmount(() => { stopSpeech(); clearTimers(); clearTransTimers() })
   background: rgba(255,255,255,.07); border: 1px solid rgba(243,215,155,.28); border-radius: 999px;
 }
 .th-icon-btn:hover { background: rgba(243,215,155,.18); }
+.th-home-btn {
+  color: #231a12; font-weight: 600;
+  background: linear-gradient(120deg, #f3d79b, #d6a55c);
+  border-color: #f3d79b; box-shadow: 0 4px 16px rgba(214,165,92,.28);
+}
+.th-home-btn:hover { background: linear-gradient(120deg, #fbe4b3, #e2b56e); }
 
 /* 主体 */
 .th-main {

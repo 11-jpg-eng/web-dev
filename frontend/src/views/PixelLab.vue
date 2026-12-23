@@ -176,6 +176,11 @@ function toggleCoachSfx() {
   setTheaterAudioEnabled(coachSfxOn.value)
   if (coachSfxOn.value) playTheaterClick()
 }
+function goMainHub() {
+  stopCoachSpeech()
+  try { window.speechSynthesis?.cancel?.() } catch { /* 忽略浏览器差异 */ }
+  window.location.href = '../#hub'
+}
 
 /** 当前步骤建议的墨色/笔刷（点击步骤时同步到调色板） */
 const activeStep = computed(() => work.value.steps?.[stepIndex.value] || null)
@@ -359,6 +364,7 @@ resetCanvas()
             </div>
           </div>
           <div class="lt-actions">
+            <button type="button" class="lt-btn lt-home-btn" @click="goMainHub" title="返回主关卡（主界面）">🏯 返回主关卡</button>
             <button type="button" class="lt-btn" @click="rewatchExample">重看开场教学</button>
             <button type="button" class="lt-btn" @click="openTutorial">不会拼？看教程</button>
           </div>
@@ -463,6 +469,7 @@ resetCanvas()
             </div>
           </div>
           <div class="lt-actions">
+            <button type="button" class="lt-btn lt-home-btn" @click="goMainHub" title="返回主关卡（主界面）">🏯 返回主关卡</button>
             <button type="button" class="lt-btn" @click="rewatchExample">重看示例</button>
             <button type="button" class="lt-btn" @click="openTutorial">不会拼？看教程</button>
             <button type="button" class="lt-btn" :title="coachVoiceOn ? '关闭作者语音朗读' : '开启作者语音朗读'" @click="toggleCoachVoice">
@@ -850,6 +857,12 @@ resetCanvas()
   background: rgba(255,255,255,.07); border: 1px solid rgba(243,215,155,.28); border-radius: 999px;
 }
 .lt-btn:hover { background: rgba(243,215,155,.18); }
+.lt-home-btn {
+  color: #231a12; font-weight: 600;
+  background: linear-gradient(120deg, #f3d79b, #d6a55c);
+  border-color: #f3d79b; box-shadow: 0 4px 16px rgba(214,165,92,.26);
+}
+.lt-home-btn:hover { background: linear-gradient(120deg, #fbe4b3, #e2b56e); }
 
 .lab-navrow { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 16px 0 18px; }
 .lab-navrow .work-picker {
