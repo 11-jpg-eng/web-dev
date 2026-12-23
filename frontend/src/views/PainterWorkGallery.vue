@@ -114,11 +114,18 @@ function openBio(hid) {
         </h1>
         <p class="page-subtitle">画家肖像与传世名作同屏对照，每人附一则画史趣事，看完还能来一场趣味问答</p>
       </div>
-      <button type="button" class="quiz-entry" @click="showQuiz = true">
-        <span class="quiz-icon">✦</span>
-        <span>趣味问答</span>
-        <small>10 题</small>
-      </button>
+      <div class="head-actions">
+        <router-link to="/levels" class="levels-entry" title="前往墨海寻踪关卡列表">
+          <span class="quiz-icon">❖</span>
+          <span>墨海寻踪 · 闯关</span>
+          <small>关卡</small>
+        </router-link>
+        <button type="button" class="quiz-entry" @click="showQuiz = true">
+          <span class="quiz-icon">✦</span>
+          <span>趣味问答</span>
+          <small>10 题</small>
+        </button>
+      </div>
     </header>
 
     <div class="toolbar">
@@ -283,6 +290,55 @@ function openBio(hid) {
   text-shadow: 0 2px 0 #fff2c4, 0 4px 24px rgba(255, 190, 70, .55);
 }
 .page-subtitle { color: #b9cbe4; font-size: 13px; letter-spacing: 1px; margin: 0; }
+
+.head-actions {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.levels-entry {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(111, 214, 200, .75);
+  border-radius: 30px;
+  background: linear-gradient(180deg, rgba(24, 58, 74, .92), rgba(12, 32, 52, .95));
+  color: #c9f6ee;
+  padding: 11px 20px;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: var(--font-serif);
+  letter-spacing: 1px;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 6px 26px rgba(111, 214, 200, .18), inset 0 1px 0 rgba(255, 255, 255, .12);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  animation: ctaFloat 3.6s ease-in-out infinite 1.2s, fadeUp .7s ease .25s both;
+  position: relative;
+  overflow: hidden;
+}
+.levels-entry::after {
+  content: '';
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(180, 255, 244, .35) 50%, transparent 65%);
+  transform: translateX(-130%);
+}
+.levels-entry:hover::after { animation: btnSheen .7s ease; }
+.levels-entry:hover {
+  transform: translateY(-3px);
+  border-color: #9df3e6;
+  box-shadow: 0 10px 32px rgba(111, 214, 200, .35);
+}
+.levels-entry small {
+  font-size: 11px;
+  background: rgba(111, 214, 200, .18);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
 
 .quiz-entry {
   flex: none;
@@ -541,7 +597,7 @@ function openBio(hid) {
 .no-work { font-size: 12px; color: #8fa9cc; margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .petal, .title-char, .head-eyebrow, .page-subtitle, .quiz-entry, .card, .portrait img {
+  .petal, .title-char, .head-eyebrow, .page-subtitle, .quiz-entry, .levels-entry, .card, .portrait img {
     animation: none !important;
   }
 }

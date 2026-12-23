@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import Pixiu3D from '@/components/Pixiu3D.vue'
 import { askPixiu, GREETING, QUICK_ASK } from '@/data/pixiuBrain'
 
 /**
@@ -14,7 +15,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['open-painter', 'open-painting'])
 
-const PET = 64
+const PET = 84
 const PAD = 12
 const MIN_Y = 74
 
@@ -34,7 +35,12 @@ const chatPos = ref({ left: 0, top: 0, origin: 'bottom right' })
 const walking = ref(false)
 const dragging = ref(false)
 const action = ref(null)
+const heading = ref(0)
 const bumpText = ref('')
+const reduceMotion = computed(() =>
+  typeof window !== 'undefined' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches
+)
 
 const ACTIONS = [
   { cls: 'act-hop', speech: '蹦一蹦~', ms: 1100 },
@@ -45,10 +51,6 @@ const ACTIONS = [
   { cls: 'act-wiggle', speech: '摇摇尾巴~', ms: 1100 },
   { cls: 'act-treasure', speech: '招财进宝~', ms: 1300 }
 ]
-
-const reducedMotion = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 let seq = 0
 const uid = () => ++seq
@@ -145,6 +147,7 @@ function wander() {
     if (tx > vw.value - 130 && ty > vh.value - 130) continue
     if (Math.hypot(tx - pos.value.x, ty - pos.value.y) >= 130) break
   }
+  heading.value = tx > pos.value.x + 8 ? 0.5 : tx < pos.value.x - 8 ? -0.5 : 0
   walking.value = true
   pos.value = { x: tx, y: ty }
   savePos()
@@ -154,7 +157,7 @@ function wander() {
 
 function scheduleNext() {
   clearTimeout(wanderTimer)
-  if (reducedMotion()) return
+  if (reduceMotion.value) return
   const delay = 1800 + Math.random() * 2200
   wanderTimer = setTimeout(() => {
     if (open.value || dragging.value || Date.now() < pauseUntil) {
@@ -190,6 +193,7 @@ function onPointerMove(e) {
   const dy = e.clientY - dragFrom.py
   if (Math.hypot(dx, dy) > 6) dragFrom.moved = true
   if (dragFrom.moved) {
+    heading.value = dx > 6 ? 0.5 : dx < -6 ? -0.5 : heading.value
     pos.value = clampPos(dragFrom.x + dx, dragFrom.y + dy)
     if (open.value) updateChatPos()
   }
@@ -320,12 +324,12 @@ function onLink(link) {
       >
         <span class="px-halo" aria-hidden="true"></span>
         <span class="px-ring" aria-hidden="true"></span>
-        <img
-          src="/assistant/pixiu.jpg"
-          alt="小貔貅"
+        <Pixiu3D
           class="px-face"
-          :class="action?.cls"
-          draggable="false"
+          :action="action?.cls || ''"
+          :walking="walking"
+          :heading="heading"
+          :reduced="reduceMotion"
         />
       </button>
       <span v-if="showSpeech" class="px-tip" :class="{ 'on-right': tipOnRight }">
@@ -425,8 +429,8 @@ function onLink(link) {
 /* 宠物本体 */
 .px-pet {
   position: fixed;
-  width: 64px;
-  height: 64px;
+  width: 84px;
+  height: 84px;
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -437,12 +441,12 @@ function onLink(link) {
   transition: left 2.7s ease-in-out, top 2.7s ease-in-out;
 }
 .px-pet.is-dragging { cursor: grabbing; }
-.px-pet:focus-visible .px-face { box-shadow: 0 0 0 3px #ffe6a0, 0 6px 24px rgba(255, 190, 70, .55); }
+.px-pet:focus-visible .px-face { filter: drop-shadow(0 0 6px #ffe6a0); }
 
 .pixiu-fab {
   position: relative;
-  width: 64px;
-  height: 64px;
+  width: 84px;
+  height: 84px;
   border: 0;
   padding: 0;
   border-radius: 50%;
@@ -454,79 +458,33 @@ function onLink(link) {
 .px-pet.is-dragging .pixiu-fab,
 .px-pet.is-acting .pixiu-fab { animation: none; }
 .px-halo {
-  position: absolute; inset: -8px; border-radius: 50%;
+  position: absolute; inset: -10px; border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 209, 102, .42), transparent 70%);
   animation: pxHalo 2.8s ease-in-out infinite alternate;
 }
 .px-ring {
-  position: absolute; inset: -3px; border-radius: 50%;
+  position: absolute; inset: -4px; border-radius: 50%;
   border: 2px dashed rgba(255, 209, 102, .75);
   animation: pxSpin 18s linear infinite;
 }
 .px-face {
   position: relative; z-index: 1;
-  width: 100%; height: 100%;
+  width: 84px; height: 84px;
   border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid #ffd166;
-  box-shadow: 0 6px 24px rgba(255, 190, 70, .45), inset 0 0 0 2px rgba(255, 255, 255, .35);
+  filter: drop-shadow(0 8px 16px rgba(255, 190, 70, .4));
   transition: transform .25s ease;
 }
-.px-pet:hover .px-face { transform: scale(1.08) rotate(-5deg); }
+.px-pet:hover .px-face { transform: scale(1.08); }
 .px-pet.is-dragging .px-face { transform: scale(1.12); }
 .pixiu-fab.is-open .px-ring { animation-duration: 9s; border-style: solid; }
-
-/* 自主动作 */
-.act-hop { animation: pxActHop 1.1s ease-in-out 1 !important; }
-.act-spin { animation: pxActSpin 1.2s ease-in-out 1 !important; }
-.act-stretch { animation: pxActStretch 1.4s ease-in-out 1 !important; }
-.act-nod { animation: pxActNod 1s ease-in-out 1 !important; }
-.act-sleep { animation: pxActSleep 2.2s ease-in-out 1 !important; }
-.act-wiggle { animation: pxActWiggle 1.1s ease-in-out 1 !important; }
-.act-treasure { animation: pxActTreasure 1.3s ease-in-out 1 !important; }
 
 @keyframes pxFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 @keyframes pxHalo { from { opacity: .5; transform: scale(.95); } to { opacity: 1; transform: scale(1.12); } }
 @keyframes pxSpin { to { transform: rotate(360deg); } }
-@keyframes pxActHop {
-  0%, 100% { transform: translateY(0) scale(1, 1); }
-  25% { transform: translateY(-18px) scale(.94, 1.08); }
-  55% { transform: translateY(-2px) scale(1.08, .92); }
-  75% { transform: translateY(-10px) scale(.97, 1.04); }
-}
-@keyframes pxActSpin {
-  0% { transform: rotate(0) scale(1); }
-  50% { transform: rotate(180deg) scale(1.1); }
-  100% { transform: rotate(360deg) scale(1); }
-}
-@keyframes pxActStretch {
-  0%, 100% { transform: scale(1, 1); }
-  40% { transform: scale(1.16, .86) translateY(6px); }
-  70% { transform: scale(.92, 1.12) translateY(-4px); }
-}
-@keyframes pxActNod {
-  0%, 100% { transform: rotate(0); }
-  30% { transform: rotate(12deg) translateY(2px); }
-  65% { transform: rotate(-10deg) translateY(1px); }
-}
-@keyframes pxActSleep {
-  0%, 100% { transform: rotate(0) scale(1); }
-  40%, 70% { transform: rotate(-9deg) scale(.96, .92) translateY(5px); }
-}
-@keyframes pxActWiggle {
-  0%, 100% { transform: rotate(0); }
-  25% { transform: rotate(-14deg); }
-  75% { transform: rotate(14deg); }
-}
-@keyframes pxActTreasure {
-  0%, 100% { transform: scale(1) rotate(0); }
-  30% { transform: scale(1.16) rotate(-8deg); }
-  60% { transform: scale(1.1) rotate(8deg); }
-}
 
 /* 可爱字体气泡 */
 .px-tip {
-  position: absolute; right: 72px; top: 50%; transform: translateY(-50%);
+  position: absolute; right: 92px; top: 50%; transform: translateY(-50%);
   white-space: nowrap;
   padding: 6px 13px 7px;
   border-radius: 999px;
@@ -541,7 +499,7 @@ function onLink(link) {
   animation: pxTip 3s ease-in-out infinite;
   pointer-events: none;
 }
-.px-tip.on-right { right: auto; left: 72px; }
+.px-tip.on-right { right: auto; left: 92px; }
 .px-tip::after {
   content: '';
   position: absolute; right: -6px; top: 50%;
