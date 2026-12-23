@@ -5,10 +5,11 @@ import { usePaintingGame } from '@/composables/usePaintingGame'
 import { useGameJourney } from '@/composables/useGameJourney'
 import QuestBoard from '@/components/QuestBoard.vue'
 import LevelMap from '@/components/LevelMap.vue'
+import { brushNameForLesson } from '@/data/brushQuest'
 
 /**
- * 分步学画闯关 · 关卡列表页
- * 展示后端 lesson 接口的 5 个关卡，标注解锁/完成状态与星级进度。
+ * 笔法闯关 · 关卡列表页
+ * 以「笔墨图式赏析」的九种笔法为线索，展示后端 lesson 关卡的解锁 / 完成状态与星级。
  */
 const router = useRouter()
 const {
@@ -35,13 +36,9 @@ function starsOf(lid) {
   return progress.value[lid]?.stars || 0
 }
 
-/** 每关学会的核心笔法，让卡片价值一眼可见 */
+/** 每关对应的笔法（取自「笔墨图式赏析」的九类笔法） */
 function skillOf(lv) {
-  const theme = lv.theme || ''
-  if (/人物|写意/.test(theme)) return '学会泼墨减笔'
-  if (/山水/.test(theme)) return '学会皴法与留白'
-  if (/梅|花|竹|鸟/.test(theme + lv.title)) return '学会中锋与侧锋'
-  return '学会一笔一画的用笔'
+  return `本关笔法 · ${brushNameForLesson(lv)}`
 }
 </script>
 
@@ -53,7 +50,7 @@ function skillOf(lv) {
         <span class="tag">图式进阶 · 后端联调</span>
       </div>
       <h1 class="page-title">笔墨图式闯关</h1>
-      <p class="page-subtitle">30+ 幅名作由简到难：入门竹石 → 进阶山水 → 宗师人物。每关只需三步：答趣味题、看演示、亲手画一笔。</p>
+      <p class="page-subtitle">30+ 幅名作由简到难，每关四幕：溯源（笔法怎么来）→ 辨法（特点与用笔）→ 试笔（亲手落墨）→ 入画（运用与落款）。内容取自「笔墨图式赏析」的九种笔法。</p>
     </header>
 
     <!-- 今日任务：明确下一步 + 成就反馈 -->

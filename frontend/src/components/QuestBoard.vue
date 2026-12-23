@@ -61,7 +61,7 @@ function enterNext() {
           <b>{{ goalDone }} / 1</b>
         </div>
         <div class="qb-goal-bar"><i :style="{ width: (goalDone * 100) + '%' }"></i></div>
-        <span class="qb-goal-note">{{ goalDone ? '今天的份额完成啦，想再画一关也可以' : '只花几分钟，看完十步演示并亲手画一笔就算完成' }}</span>
+        <span class="qb-goal-note">{{ goalDone ? '今天的份额完成啦，想再闯一关也可以' : '只花几分钟，走完笔法四幕并亲手试出这一笔就算完成' }}</span>
       </div>
 
       <button v-if="next" type="button" class="qb-cta" @click="enterNext">

@@ -118,7 +118,7 @@ defineExpose({ reset })
       <p class="done-score">答对 <b>{{ correctCount }}</b> / {{ questions.length }} 题</p>
       <p class="done-tip">
         {{ allRight
-          ? '画家与作品的典故都掌握了，带着这份理解去临摹吧！'
+          ? '画家与作品的典故都掌握了，带着这份理解去闯笔法关吧！'
           : '再看一眼上面的画家故事与解析，会让你更懂这幅画。' }}
       </p>
       <slot name="after"></slot>

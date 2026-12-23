@@ -166,6 +166,16 @@ const ORIGIN_NOTES = [
   [/诗书画印/, '画完题诗、写字、盖印，四样凑齐']
 ]
 
+/** 按笔法 id 直接取赏析配置（供闯关页按笔法取来历、特点、动作口诀） */
+export function profileOfId(id) {
+  for (const g of GROUPS) {
+    const p = g.profiles.find((x) => x.id === id)
+    if (p) return { group: g.id, groupLabel: g.label, ...p }
+  }
+  const last = GROUPS[GROUPS.length - 1]
+  return { group: last.id, groupLabel: last.label, ...last.profiles[0] }
+}
+
 export function nameOriginOf(name) {
   const n = String(name || '')
   const hit = ORIGIN_NOTES.find(([re]) => re.test(n))

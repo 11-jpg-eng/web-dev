@@ -1,20 +1,22 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { usePaintingGame, judgeStudy } from '@/composables/usePaintingGame'
+import { usePaintingGame } from '@/composables/usePaintingGame'
 import { useGameJourney, brushCodeForLesson } from '@/composables/useGameJourney'
 import GameResult from '@/components/GameResult.vue'
 import GameQuiz from '@/components/GameQuiz.vue'
 import GoalRing from '@/components/GoalRing.vue'
-import LevelStudio from '@/components/LevelStudio.vue'
+import BrushQuest from '@/components/BrushQuest.vue'
 import { quizForLesson } from '@/data/levelQuiz'
-import { demoForLid } from '@/data/levelCourseMap'
+import { judgeBrushQuest } from '@/data/brushQuest'
 
 /**
- * 两段式作画教学 · 关卡页
- * 第一段：趣味知识问答（画家与作品的典故），先懂画再动笔；
- * 第二段：学作画式分步临摹——10 步 SVG 演示 + 逐步讲解 + 宣纸画板练习。
- * 完成学习后按“演示观看 + 画板练习 + 问答”判分，进度/星级/解锁由 composable 统一处理。
+ * 两段式笔法闯关 · 关卡页
+ * 第一段：趣味知识问答（画家与作品的典故），先懂画再去闯；
+ * 第二段：「笔法四幕」——溯源（笔法来历）→ 辨法（特点与用笔）→ 试笔（亲手落墨，
+ * 按九类笔法各自的标准判定）→ 入画（运用 + 落款盖章）。内容取材于「笔墨图式交互赏析」，
+ * 不再复用「跟着大师学作画」的分步临摹 / 画板 / 描红。
+ * 进度/星级/解锁由 composable 统一处理。
  */
 const route = useRoute()
 const router = useRouter()
@@ -49,19 +51,19 @@ function cacheResult(r) {
 }
 const hasResult = computed(() => !!result.value)
 
-// 两段式：先问答(quiz)，再分步学画(study)。答完小测进入学习，可跳过。
+// 两段式：先问答(quiz)，再闯笔法四幕(study)。答完小测进入闯关，可跳过。
 const phase = ref('quiz') // 'quiz' | 'study'
 const quiz = computed(() => quizForLesson(lid.value, lesson.value))
 const quizResult = ref(null)
 const quizSkipped = ref(false)
-// 学习环节的实时状态，由 LevelStudio 上报，用来点亮“本关三个小目标”
-const studioProgress = ref({ reachedLast: false, practiced: false, step: 0, total: 10 })
+// 四幕闯关实时状态，由 BrushQuest 上报，用来点亮“本关三个小目标”
+const studioProgress = ref({ reachedLast: false, practiced: false, step: 0, total: 4 })
 const { recordComplete, nextLevelFor, unlockBrushCard } = useGameJourney()
 
 const goals = computed(() => [
-  { key: 'quiz', mark: '题', label: '答完趣味小测', hint: '答错也没关系，点击回到问答', done: !!(quizResult.value || quizSkipped.value) },
-  { key: 'watch', mark: '眼', label: '看完十步演示', hint: '点击回到分步学画', done: !!studioProgress.value.reachedLast },
-  { key: 'draw', mark: '笔', label: '亲手画一笔', hint: '点击去「练」或「创」', done: !!studioProgress.value.practiced }
+  { key: 'quiz', mark: '题', label: '答完课前小测', hint: '答错也没关系，点击回到问答', done: !!(quizResult.value || quizSkipped.value) },
+  { key: 'watch', mark: '幕', label: '闯完笔法四幕', hint: '点击回到笔法溯源', done: !!studioProgress.value.reachedLast },
+  { key: 'draw', mark: '笔', label: '亲手试出这一笔', hint: '点击直接去试笔', done: !!studioProgress.value.practiced }
 ])
 const goalsDone = computed(() => goals.value.filter((g) => g.done).length)
 
@@ -76,11 +78,8 @@ function jumpToGoal(i) {
   if (showResult.value) return
   if (i === 0) { goQuiz(); return }
   toStudy()
-  nextTick(() => studioRef.value?.setTab?.(i === 2 ? 'practice' : 'learn'))
+  nextTick(() => studioRef.value?.goAct?.(i === 2 ? 'paint' : 'origin', i === 2))
 }
-
-// 学作画式演示数据（关卡 -> 课程映射）
-const demo = computed(() => demoForLid(lid.value, lesson.value))
 
 onMounted(() => {
   // 同时载入关卡列表：通关后才能算出“下一关”跳转
@@ -95,10 +94,12 @@ watch(lid, () => {
   phase.value = 'quiz'
   quizResult.value = null
   quizSkipped.value = false
-  studioProgress.value = { reachedLast: false, practiced: false, step: 0, total: 10 }
+  studioProgress.value = { reachedLast: false, practiced: false, step: 0, total: 4 }
   showResult.value = false
   // 切关后恢复该关在本会话的成绩，保证“收获”随时可回看
   result.value = readCachedResult()
+  // 同一路由组件内换关（如“下一关”），需要重新加载本关详情
+  if (lid.value) loadLesson(lid.value)
 })
 
 function onQuizFinish(payload) {
@@ -119,9 +120,9 @@ function goQuiz() {
   phase.value = 'quiz'
 }
 
-/** 学员完成分步学习后判分并保存进度 */
+/** 学员走完笔法四幕后判分并保存进度 */
 function onStudyComplete(progressInfo) {
-  const r = judgeStudy({ ...progressInfo, quiz: quizResult.value })
+  const r = judgeBrushQuest(progressInfo)
   r.quiz = quizResult.value || null
   // 通关收集一张笔法卡；未过关不收集，保留“再试一次”的动力
   const code = brushCodeForLesson(lesson.value)
@@ -145,6 +146,7 @@ function goNext() {
 function retry() {
   showResult.value = false
   phase.value = 'study'
+  nextTick(() => studioRef.value?.reset?.())
 }
 
 /** 点“收获”回看刚拿的成绩（有缓存即可打开） */
@@ -189,7 +191,7 @@ const best = computed(() => getProgress(lid.value))
         <button
           type="button" class="step" :class="{ active: phase === 'study' && !showResult, done: goalsDone >= 2 }"
           :disabled="!quizResult && !quizSkipped" @click="toStudy"
-        ><span class="seal"><span class="seal-top">笔</span><span class="seal-no">贰</span></span><span class="step-name">动笔</span></button>
+        ><span class="seal"><span class="seal-top">笔</span><span class="seal-no">贰</span></span><span class="step-name">试笔</span></button>
         <span class="step-link" aria-hidden="true"></span>
         <button
           type="button" class="step" :class="{ active: showResult, done: hasResult }"
@@ -203,19 +205,19 @@ const best = computed(() => getProgress(lid.value))
         <GameQuiz :quiz="quiz" :lid="lid" @finish="onQuizFinish">
           <template #after>
             <div class="quiz-actions">
-              <button type="button" class="btn primary" @click="toStudy">带着理解去学画 →</button>
+              <button type="button" class="btn primary" @click="toStudy">带着理解去闯笔法关 →</button>
               <button type="button" class="btn ghost" @click="goQuiz">再做一次</button>
             </div>
           </template>
         </GameQuiz>
         <div class="skip-line">
-          <button type="button" class="skip-btn" @click="skipQuiz">已了解典故，直接开始学画 →</button>
+          <button type="button" class="skip-btn" @click="skipQuiz">跳过典故，直接去笔法闯关 →</button>
         </div>
       </section>
 
-      <!-- 第二段：学作画式分步临摹 -->
+      <!-- 第二段：笔法四幕（溯源 · 辨法 · 试笔 · 入画，取材于笔墨图式赏析） -->
       <section v-else class="phase-study">
-        <LevelStudio ref="studioRef" :demo="demo" :lesson="lesson" @progress="onStudioProgress" @complete="onStudyComplete" />
+        <BrushQuest ref="studioRef" :lesson="lesson" @progress="onStudioProgress" @complete="onStudyComplete" />
       </section>
     </div>
 

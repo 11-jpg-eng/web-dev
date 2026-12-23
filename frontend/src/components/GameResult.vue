@@ -32,11 +32,19 @@ const tipByCode = computed(() => {
   return map
 })
 
+// 笔法四幕判分（quest 字段）
+const isQuest = computed(() => !!props.result.quest)
 // 学作画式判分（无 study 字段时为旧拼豆模式）
 const isStudy = computed(() => !!props.result.study)
 
 function comment() {
   const a = props.result.accuracy
+  if (isQuest.value) {
+    if (a >= 90) return '笔法来历、特点、亲手落墨、入画落款全都在行，这一笔你已经真正吃透了！'
+    if (a >= 75) return '四幕都走通了，笔法也会用了；把试笔再写出「妙」就圆满了。'
+    if (a >= 60) return '这一笔已经入门，回头再看看笔法来历与特点，下次更稳。'
+    return '别急，先弄清这笔法怎么来的，再亲手试一笔，很快就能过关。'
+  }
   if (isStudy.value) {
     if (a >= 90) return '十步画法都已学会，还在宣纸上亲自落笔练习，这幅名作的画法你已经掌握了！'
     if (a >= 75) return '画法已基本学全，再走到最后一步、在画板上多练几笔就更扎实了。'
@@ -61,7 +69,7 @@ function comment() {
       </div>
 
       <h2 class="result-title">{{ passed() ? '闯关成功' : '再接再厉' }}</h2>
-      <p class="result-sub">{{ lesson?.title || '本关' }} · {{ isStudy ? '学习完成度' : '图式匹配度' }}</p>
+      <p class="result-sub">{{ lesson?.title || '本关' }} · {{ isQuest ? '笔法闯关完成度' : isStudy ? '学习完成度' : '图式匹配度' }}</p>
 
       <div class="stars" :aria-label="`${result.stars} 星`">
         <i v-for="s in starList" :key="s" :class="{ on: s <= result.stars }">★</i>
@@ -78,8 +86,35 @@ function comment() {
         <div class="nc-copy"><b>新笔法卡 · {{ newCard.name }}</b><small>{{ newCard.note }} 已收入笔法图鉴</small></div>
       </div>
 
+      <!-- 笔法四幕：溯源 / 辨法 / 试笔 / 入画 明细 -->
+      <div v-if="isQuest" class="study-breakdown quest-breakdown">
+        <div class="study-line core">
+          <span>溯源·来历</span>
+          <span class="study-bar"><i :style="{ width: (result.quest.originScore / 20 * 100) + '%' }"></i></span>
+          <em>+{{ result.quest.originScore }}</em>
+        </div>
+        <div class="study-line core">
+          <span>辨法·特点</span>
+          <span class="study-bar"><i :style="{ width: (result.quest.senseScore / 30 * 100) + '%' }"></i></span>
+          <em>+{{ result.quest.senseScore }}</em>
+        </div>
+        <div class="study-line core">
+          <span>试笔·落墨</span>
+          <span class="study-bar"><i :style="{ width: (result.quest.strokeScore / 30 * 100) + '%' }"></i></span>
+          <em>+{{ result.quest.strokeScore }}</em>
+        </div>
+        <div class="study-line extra">
+          <span>入画·落款</span>
+          <span class="study-bar"><i :style="{ width: (result.quest.applyScore / 20 * 100) + '%' }"></i></span>
+          <em>+{{ result.quest.applyScore }}</em>
+        </div>
+        <p v-if="result.quest.badge" class="quest-badge-note">
+          已得笔法印：<b>{{ result.quest.badge }}</b>
+        </p>
+      </div>
+
       <!-- 学作画式：学习完成度明细（核心 70 + 创新 30） -->
-      <div v-if="isStudy" class="study-breakdown">
+      <div v-else-if="isStudy" class="study-breakdown">
         <div class="study-line core">
           <span>分步演示</span>
           <span class="study-bar"><i :style="{ width: (result.study.demoScore / 40 * 100) + '%' }"></i></span>
@@ -204,6 +239,8 @@ function comment() {
 .study-legend .lg { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-left: 8px; }
 .study-legend .lg.core { background: var(--color-accent); margin-left: 0; }
 .study-legend .lg.extra { background: #c8912a; }
+.quest-badge-note { font-size: 12px; color: var(--color-ink-light); margin: 10px 0 0; text-align: center; }
+.quest-badge-note b { color: #b8402c; font-family: var(--font-serif); }
 
 .mastery { margin-top: 18px; text-align: left; border-top: 1px dashed var(--color-line); padding-top: 14px; }
 .mastery-title { margin: 0 0 10px; font-size: 14px; font-family: var(--font-serif); color: var(--color-ink); }
