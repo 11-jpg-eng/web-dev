@@ -273,7 +273,7 @@ function goMainHub() {
   stopSpeech()
   clearTimers()
   clearTransTimers()
-  window.location.href = '../#hub'
+  window.location.href = './#/'
 }
 
 /** 演示画板：按当前幕展示成品 / 底稿 / 逐步填色 / 完成态 */

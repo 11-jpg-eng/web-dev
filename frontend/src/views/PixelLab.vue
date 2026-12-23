@@ -174,7 +174,7 @@ function toggleCoachSfx() {
 }
 function goMainHub() {
   cancelNarration()
-  window.location.href = '../#hub'
+  window.location.href = './#/'
 }
 
 /** 当前步骤建议的墨色/笔刷（点击步骤时同步到调色板） */
