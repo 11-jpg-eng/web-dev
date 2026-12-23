@@ -18,7 +18,7 @@ function onSelectPainting(pid) {
 </script>
 
 <template>
-  <div class="app-shell" :class="{ 'is-home': route.path === '/', 'is-ink': route.meta?.ink }">
+  <div class="app-shell" :class="{ 'is-home': route.path === '/', 'is-ink': route.meta?.ink, 'is-noheader': route.meta?.noHeader }">
     <header class="site-header">
       <router-link to="/" class="brand">中国文人画数字赏析平台</router-link>
       <nav class="nav">
@@ -219,4 +219,12 @@ function onSelectPainting(pid) {
   color: rgba(186, 202, 226, .55);
 }
 .is-ink :deep(.copy-footer .disclaimer) { color: rgba(186, 202, 226, .68); }
+
+/* 人物画室：纯游戏封面风格，隐藏右上角导航与右下收藏浮钮 */
+.is-noheader .site-header,
+.is-noheader .fav-float,
+.is-noheader :deep(.copy-footer) {
+  display: none;
+}
+:global(body:has(.app-shell.is-noheader)) { background: #080d1c; }
 </style>

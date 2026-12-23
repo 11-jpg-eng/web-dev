@@ -25,7 +25,7 @@ const routes = [
     path: '/painters/:hid',
     name: 'PainterBio',
     component: () => import('@/views/PainterBio.vue'),
-    meta: { title: '画家详情' }
+    meta: { title: '画家详情', ink: true, noHeader: true }
   },
   {
     path: '/brush',
