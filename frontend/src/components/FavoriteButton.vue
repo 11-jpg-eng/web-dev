@@ -4,15 +4,16 @@ import { useFavorites } from '@/composables/useFavorites'
 
 const props = defineProps({
   type: { type: String, default: 'painting' }, // 'painter' | 'painting'
-  item: { type: Object, required: true },
+  item: { type: Object, default: null },
   compact: { type: Boolean, default: false },
   showLabel: { type: Boolean, default: false }
 })
 
 const { isPainterFav, isPaintingFav, togglePainter, togglePainting } = useFavorites()
-const active = computed(() =>
-  props.type === 'painter' ? isPainterFav(props.item.hid) : isPaintingFav(props.item.pid)
-)
+const active = computed(() => {
+  if (!props.item) return false
+  return props.type === 'painter' ? isPainterFav(props.item.hid) : isPaintingFav(props.item.pid)
+})
 const pop = ref(false)
 const tip = ref('')
 let timer = null
@@ -20,6 +21,7 @@ let timer = null
 function onClick(e) {
   e.stopPropagation()
   e.preventDefault()
+  if (!props.item) return
   const added = props.type === 'painter' ? togglePainter(props.item) : togglePainting(props.item)
   pop.value = false
   requestAnimationFrame(() => { pop.value = true })
