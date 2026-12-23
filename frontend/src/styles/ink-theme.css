@@ -543,3 +543,58 @@
 /* 通用提示 */
 .ink-sheet.ink-sheet .hint { color: #93a8c8; }
 .ink-sheet.ink-sheet .hint.error { color: #ff9a88; }
+
+/* ============================ 闯关 · 游戏化反馈层 ============================ */
+/* 笔法印记徽章 */
+.ink-sheet.ink-sheet .bq-crest {
+  background: linear-gradient(160deg, #ffe7a6, #ffd166 58%, #eab54a);
+  color: #241705;
+  box-shadow: 0 6px 18px rgba(255, 190, 70, .28), inset 0 0 0 2px rgba(36, 23, 5, .18);
+}
+/* 幕间过场 */
+.ink-sheet.ink-sheet .act-cut {
+  background: linear-gradient(120deg, rgba(20, 40, 76, .97), rgba(12, 26, 52, .97));
+  border-color: rgba(255, 209, 102, .45);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 209, 102, .12);
+}
+.ink-sheet.ink-sheet .act-cut .ac-no { color: #241705; background: linear-gradient(180deg, #ffe39a, #ffd166); }
+.ink-sheet.ink-sheet .act-cut b { color: #fff6de; text-shadow: 0 2px 12px rgba(255, 190, 70, .35); }
+.ink-sheet.ink-sheet .act-cut small { color: #a9bcd9; }
+/* 墨韵值：徽章 / 飘分 / 连击 / 满值 */
+.ink-sheet.ink-sheet .im-badge {
+  color: #241705; background: linear-gradient(160deg, #ffe39a, #ffd166 60%, #eab54a);
+  box-shadow: 0 2px 10px rgba(255, 190, 70, .35);
+}
+.ink-sheet.ink-sheet .im-delta { color: #ffd166; text-shadow: 0 0 10px rgba(255, 209, 102, .45); }
+.ink-sheet.ink-sheet .im-combo.hot {
+  color: #2a1208; background: linear-gradient(120deg, #ffe39a, #ffb347 70%, #f0a742);
+  border-color: #ffd166; box-shadow: 0 3px 12px rgba(255, 180, 60, .35);
+}
+.ink-sheet.ink-sheet .im-full-note { color: #ffe2a0; }
+.ink-sheet.ink-sheet .score-burst i { background: #ffd166; }
+.ink-sheet.ink-sheet .score-burst i:nth-child(3n) { background: #ff9a8a; }
+.ink-sheet.ink-sheet .score-burst i:nth-child(4n) { background: #8fe3c4; }
+/* 本关进程 & 四幕步骤 */
+.ink-sheet.ink-sheet .bq-track-head span { color: #b9c9e3; }
+.ink-sheet.ink-sheet .bq-track-head span i { background: #ffd166; box-shadow: 0 0 8px rgba(255, 209, 102, .5); }
+.ink-sheet.ink-sheet .bq-track-head em { color: #ffd166; }
+.ink-sheet.ink-sheet .act-tab.on {
+  border-color: #ffd166; background: rgba(255, 209, 102, .14);
+  animation: inkTabPulse 1.6s ease-in-out infinite;
+}
+@keyframes inkTabPulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(255, 209, 102, .1); }
+  50% { box-shadow: 0 0 0 7px rgba(255, 209, 102, .03), 0 0 18px rgba(255, 209, 102, .18); }
+}
+.ink-sheet.ink-sheet .act-tab:not(:last-child)::after { color: rgba(255, 209, 102, .5); }
+.ink-sheet.ink-sheet .act-tab.done .act-no { background: #ffd166; color: #241705; border-color: #ffd166; }
+/* 连连看金线 */
+.ink-sheet.ink-sheet .match-lines path {
+  stroke: #ffd166; filter: drop-shadow(0 0 5px rgba(255, 209, 102, .5));
+}
+/* 试笔次数 & 印章落定 */
+.ink-sheet.ink-sheet .paint-tries {
+  color: #ffe2a0; border-color: rgba(255, 209, 102, .35); background: rgba(255, 209, 102, .1);
+}
+.ink-sheet.ink-sheet .big-seal.stamped::after { border-color: rgba(255, 209, 102, .85); }
+

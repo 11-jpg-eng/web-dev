@@ -92,7 +92,11 @@ function comment() {
 
 <style scoped>
 .result-overlay { position: fixed; inset: 0; background: rgba(20,22,26,.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
-.result-panel { position: relative; width: min(420px, 100%); background: var(--color-card); border-radius: var(--radius-lg); box-shadow: var(--shadow-modal); padding: 32px 28px 28px; text-align: center; }
+.result-panel { position: relative; width: min(420px, 100%); background: var(--color-card); border-radius: var(--radius-lg); box-shadow: var(--shadow-modal); padding: 32px 28px 28px; text-align: center; animation: resultPop .38s cubic-bezier(.2, 1.2, .3, 1) both; }
+@keyframes resultPop {
+  0% { opacity: 0; transform: translateY(16px) scale(.95); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
 .close-btn { position: absolute; top: 12px; right: 14px; border: 0; background: transparent; color: var(--color-muted); cursor: pointer; font-size: 16px; }
 .score-ring { width: 108px; height: 108px; margin: 0 auto 16px; border-radius: 50%; border: 6px solid #d8d2c4; display: flex; align-items: baseline; justify-content: center; gap: 2px; color: var(--color-ink-light); }
 .score-ring.pass { border-color: var(--color-accent); color: var(--color-accent); }
@@ -100,8 +104,20 @@ function comment() {
 .score-unit { font-size: 14px; }
 .result-title { font-family: var(--font-serif); font-size: 24px; margin: 0 0 4px; }
 .result-sub { font-size: 13px; color: var(--color-muted); margin: 0 0 10px; }
-.stars i { font-style: normal; font-size: 28px; color: #ddd6c8; margin: 0 3px; }
-.stars i.on { color: #c8912a; }
+.stars i { font-style: normal; font-size: 28px; color: #ddd6c8; margin: 0 3px; display: inline-block; }
+.stars i.on { color: #c8912a; animation: starPop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.stars i.on:nth-child(2) { animation-delay: .12s; }
+.stars i.on:nth-child(3) { animation-delay: .24s; }
+@keyframes starPop {
+  0% { opacity: 0; transform: scale(2.2) rotate(-18deg); }
+  70% { opacity: 1; transform: scale(.92) rotate(4deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+.score-ring.pass { animation: ringGlow 1.8s ease-in-out infinite; }
+@keyframes ringGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(200, 145, 42, 0); }
+  50% { box-shadow: 0 0 0 8px rgba(200, 145, 42, .12); }
+}
 .comment { font-size: 14px; color: var(--color-ink-light); line-height: 1.7; margin: 14px 0 12px; }
 .new-card { display: flex; align-items: center; gap: 10px; text-align: left; background: linear-gradient(120deg, #fffdf7, #f6efe2); border: 1px solid #c9bda6; border-radius: var(--radius-sm); padding: 9px 12px; margin-bottom: 14px; }
 .nc-mark { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 4px; background: var(--color-accent); color: #fff; display: grid; place-items: center; font-family: var(--font-serif); font-size: 18px; }

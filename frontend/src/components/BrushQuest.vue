@@ -24,6 +24,17 @@ const quest = computed(() => buildBrushQuest(props.lesson))
 /* ---------- 四幕总状态 ---------- */
 const act = ref('origin')
 
+/* ---------- 切幕过场：闪一下「第 N 幕」 ---------- */
+const actBanner = ref(null)
+let actBannerTimer = null
+watch(act, (key) => {
+  const i = QUEST_ACTS.findIndex((a) => a.key === key)
+  if (i < 0) return
+  actBanner.value = { key, no: i + 1, name: QUEST_ACTS[i].name, hint: QUEST_ACTS[i].hint, stamp: Date.now() }
+  if (actBannerTimer) clearTimeout(actBannerTimer)
+  actBannerTimer = setTimeout(() => { actBanner.value = null }, 1150)
+})
+
 /* ---------- 墨韵值 & 连击 ---------- */
 const combo = ref(0)
 const comboKick = ref(0)
@@ -158,6 +169,59 @@ function pickRight(j) {
   }
 }
 
+/* ---------- 连连看连线：配成一对就牵一条金线 ---------- */
+const matchBoardEl = ref(null)
+const matchLines = ref([])
+const matchBox = ref({ w: 0, h: 0 })
+let matchRO = null
+
+function layoutMatchLines() {
+  const board = matchBoardEl.value
+  if (!board) { matchLines.value = []; return }
+  const box = board.getBoundingClientRect()
+  if (!box.width) return
+  const leftEls = board.querySelectorAll('.left-item')
+  const rightEls = board.querySelectorAll('.right-item')
+  const lines = []
+  matchDone.value.forEach((done, li) => {
+    if (!done) return
+    const j = matchRightOrder.value.indexOf(li)
+    const le = leftEls[li]
+    const re = rightEls[j]
+    if (!le || !re) return
+    const a = le.getBoundingClientRect()
+    const b = re.getBoundingClientRect()
+    const x1 = a.right - box.left
+    const y1 = a.top + a.height / 2 - box.top
+    const x2 = b.left - box.left
+    const y2 = b.top + b.height / 2 - box.top
+    const dx = Math.max(26, Math.abs(x2 - x1) * 0.5)
+    lines.push({
+      key: li,
+      d: `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dx).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`
+    })
+  })
+  matchBox.value = { w: Math.round(box.width), h: Math.round(box.height) }
+  matchLines.value = lines
+}
+
+function dropMatchObserver() {
+  if (matchRO) { matchRO.disconnect(); matchRO = null }
+}
+function syncMatchLines() {
+  nextTick(() => {
+    layoutMatchLines()
+    if (matchBoardEl.value && !matchRO && typeof ResizeObserver !== 'undefined') {
+      matchRO = new ResizeObserver(() => layoutMatchLines())
+      matchRO.observe(matchBoardEl.value)
+    }
+  })
+}
+watch([act, senseStage, matchDone], ([a, stage]) => {
+  if (a === 'sense' && stage === 'match') syncMatchLines()
+  else { dropMatchObserver(); matchLines.value = [] }
+}, { deep: true })
+
 const spyScored = computed(() => (spyFirst.value === true ? 1 : 0))
 const senseCorrect = computed(() => spyScored.value + matchScoredCount.value)
 const senseDone = computed(() => spyFound.value && matchAllDone.value)
@@ -196,6 +260,7 @@ const actDone = computed(() => ({
   paint: strokePassed.value,
   apply: applyPicked.value >= 0 && sealed.value
 }))
+const actsDoneCount = computed(() => QUEST_ACTS.filter((a) => actDone.value[a.key]).length)
 const walked = computed(() =>
   originPicked.value >= 0 && senseDone.value && strokePassed.value && applyPicked.value >= 0 && sealed.value
 )
@@ -279,6 +344,24 @@ const scoreLabel = computed(() => {
 function rankOf(t) {
   return t === 'good' ? 3 : t === 'ok' ? 2 : t === 'retry' ? 1 : 0
 }
+
+/* ---------- 得分反馈：飘分 / 满值礼花 ---------- */
+const scoreDelta = ref(null)
+const fullBurst = ref(0)
+let deltaTimer = null
+let burstTimer = null
+watch(liveScore, (nv, ov) => {
+  if (nv <= ov) return
+  scoreDelta.value = { v: nv - ov, k: Date.now() }
+  if (deltaTimer) clearTimeout(deltaTimer)
+  deltaTimer = setTimeout(() => { scoreDelta.value = null }, 900)
+  if (nv >= 100 && ov < 100) {
+    fullBurst.value = Date.now()
+    cheer('墨韵满满 · 妙笔生花！')
+    if (burstTimer) clearTimeout(burstTimer)
+    burstTimer = setTimeout(() => { fullBurst.value = 0 }, 1700)
+  }
+})
 function applyResult(tier, mark, line) {
   strokeTier.value = tier
   strokeMark.value = mark
@@ -905,9 +988,13 @@ watch([act, walked, practiced, originPicked, senseDone, spyFirst, matchDone, str
 onMounted(() => { if (act.value === 'paint') nextTick(startPaint) })
 onBeforeUnmount(() => {
   stopPaint()
+  dropMatchObserver()
   if (cheerTimer) clearTimeout(cheerTimer)
   if (spyTimer) clearTimeout(spyTimer)
   if (matchTimer) clearTimeout(matchTimer)
+  if (actBannerTimer) clearTimeout(actBannerTimer)
+  if (deltaTimer) clearTimeout(deltaTimer)
+  if (burstTimer) clearTimeout(burstTimer)
 })
 
 defineExpose({
@@ -919,13 +1006,28 @@ defineExpose({
 
 <template>
   <div class="bq">
+    <!-- 满值礼花：墨韵攒到 100 时撒一把金屑 -->
+    <div v-if="fullBurst" :key="fullBurst" class="score-burst" aria-hidden="true">
+      <i v-for="n in 18" :key="n" :style="{ '--i': n }"></i>
+    </div>
+
+    <!-- 幕间过场：切幕时闪一下「第 N 幕 · 幕名」，不挡操作 -->
+    <div v-if="actBanner" :key="actBanner.stamp" class="act-cut" aria-hidden="true">
+      <span class="ac-no">第 {{ actBanner.no }} 幕</span>
+      <b>{{ actBanner.name }}</b>
+      <small>{{ actBanner.hint }}</small>
+    </div>
+
     <!-- 本关笔法名片 -->
     <header class="bq-head">
       <div class="bq-id">
-        <span class="bq-kicker"><i></i> 本关笔法 · {{ quest.groupLabel }}</span>
-        <h2>{{ quest.name }}<span class="bq-short">{{ quest.short }}</span></h2>
-        <p class="bq-analogy">「{{ quest.analogy }}」</p>
-        <p class="bq-lesson">闯关名作：{{ lesson?.title || '本关图式' }}</p>
+        <span class="bq-crest" aria-hidden="true"><b>{{ quest.name.slice(0, 1) }}</b><small>笔法</small></span>
+        <div class="bq-id-copy">
+          <span class="bq-kicker"><i></i> 本关笔法 · {{ quest.groupLabel }}</span>
+          <h2>{{ quest.name }}<span class="bq-short">{{ quest.short }}</span></h2>
+          <p class="bq-analogy">「{{ quest.analogy }}」</p>
+          <p class="bq-lesson">闯关名作：{{ lesson?.title || '本关图式' }}</p>
+        </div>
       </div>
       <div class="bq-dims" role="list" aria-label="笔法四维">
         <div v-for="d in quest.dims" :key="d.k" class="dim" role="listitem">
@@ -935,17 +1037,34 @@ defineExpose({
     </header>
 
     <!-- 墨韵值：一路攒分，连击有奖励 -->
-    <div class="ink-meter" :class="{ full: liveScore >= 100 }">
+    <div class="ink-meter" :class="{ full: liveScore >= 100, hot: combo >= 3 }">
       <div class="im-head">
+        <span class="im-badge" aria-hidden="true">墨</span>
         <span class="im-title"><i></i> 墨韵值</span>
         <span class="im-score"><b>{{ liveScore }}</b> / 100 · {{ scoreLabel }}</span>
-        <span v-if="cheerText" :key="cheerText" class="im-cheer">{{ cheerText }}</span>
-        <span v-if="combo >= 2" :key="comboKick" class="im-combo">连击 ×{{ combo }}</span>
+        <transition name="delta">
+          <span v-if="scoreDelta" :key="scoreDelta.k" class="im-delta">+{{ scoreDelta.v }}</span>
+        </transition>
+        <transition name="fade">
+          <span v-if="cheerText" :key="cheerText" class="im-cheer">{{ cheerText }}</span>
+        </transition>
+        <span v-if="combo >= 2" :key="comboKick" class="im-combo" :class="{ hot: combo >= 3 }">
+          <i aria-hidden="true">🔥</i> 连击 ×{{ combo }}
+        </span>
       </div>
-      <div class="im-track"><i :style="{ width: liveScore + '%' }"></i></div>
+      <div class="im-track">
+        <i :style="{ width: liveScore + '%' }"><span class="im-spark"></span></i>
+      </div>
+      <p v-if="liveScore >= 100" class="im-full-note">四幕圆满 · 墨韵满满，这一笔成了！</p>
     </div>
 
-    <!-- 四幕导航 -->
+    <!-- 四幕进度 -->
+    <div class="bq-track-head">
+      <span><i></i> 本关进程</span>
+      <em>已过 {{ actsDoneCount }} / {{ QUEST_ACTS.length }} 幕</em>
+    </div>
+
+    <!-- 四幕导航：一章一关，逐幕解锁 -->
     <nav class="bq-acts" aria-label="笔法四幕">
       <button
         v-for="(a, i) in QUEST_ACTS" :key="a.key" type="button" class="act-tab"
@@ -1061,7 +1180,14 @@ defineExpose({
             <div class="q-head"><span>第二幕 · 辨法</span><em>小游戏 ② 特点连连看</em></div>
             <h3>帮「{{ quest.name }}」的三个特点，各找到它的大白话解释</h3>
             <p class="match-tip">先点左边一张特点卡，再点右边的大白话；一次配对成功才计分。</p>
-            <div class="match-board">
+            <div ref="matchBoardEl" class="match-board" :class="{ linking: matchSel >= 0 }">
+              <!-- 配对成功的金线 -->
+              <svg
+                v-if="matchLines.length" class="match-lines" aria-hidden="true"
+                :viewBox="`0 0 ${matchBox.w} ${matchBox.h}`" preserveAspectRatio="none"
+              >
+                <path v-for="l in matchLines" :key="l.key" :d="l.d" pathLength="1" />
+              </svg>
               <div class="match-col">
                 <button
                   v-for="(t, i) in quest.traits" :key="i" type="button" class="match-item left-item"
@@ -1099,6 +1225,7 @@ defineExpose({
           <div class="paint-top">
             <span class="p-tag">{{ quest.name }} · 试笔</span>
             <span class="p-tip">{{ quest.track.tip }}</span>
+            <span v-if="strokeTried" class="paint-tries">已落 {{ strokeTried }} 笔</span>
           </div>
           <div class="canvas-wrap">
             <canvas
@@ -1127,7 +1254,7 @@ defineExpose({
               <li v-for="t in quest.traits" :key="t.title"><b>{{ t.title }}</b><span>{{ t.note }}</span></li>
             </ul>
           </div>
-          <div class="paint-result" :class="strokeTier || 'idle'">
+          <div class="paint-result" :class="strokeTier || 'idle'" :key="strokeTried + '-' + strokeTier">
             <span class="pr-mark">{{ strokeTier ? strokeMark : '墨' }}</span>
             <div>
               <b v-if="strokeTier">{{ strokeTier === 'good' ? '妙！这一笔成了' : strokeTier === 'ok' ? '有味道了，还能更妙' : '再试一次' }}</b>
@@ -1149,7 +1276,7 @@ defineExpose({
           <div class="restore-paper" :class="{ done: applyCorrect }">
             <span class="rp-tag">补画台</span>
             <div class="rp-art">
-              <BrushMiniDemo v-if="applyCorrect" :profile-id="quest.id" :seed="5" />
+              <BrushMiniDemo v-if="applyCorrect" class="rp-live" :profile-id="quest.id" :seed="5" />
               <div v-else class="rp-empty">
                 <span class="rp-blot" aria-hidden="true"></span>
                 <p>这里还缺「{{ quest.name }}」的一笔</p>
@@ -1210,7 +1337,44 @@ defineExpose({
 </template>
 
 <style scoped>
-.bq { max-width: 1180px; margin: 0 auto; }
+.bq { max-width: 1180px; margin: 0 auto; position: relative; }
+
+/* 幕间过场 & 满值礼花 */
+.act-cut {
+  position: absolute; left: 50%; top: 44%; z-index: 30; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 16px 40px 15px; border-radius: 16px;
+  background: linear-gradient(120deg, rgba(255, 253, 248, .97), rgba(246, 238, 224, .97));
+  border: 1px solid rgba(184, 64, 44, .3);
+  box-shadow: 0 18px 44px rgba(30, 20, 10, .22);
+  animation: actCut 1.15s cubic-bezier(.2, .8, .25, 1) both;
+}
+.ac-no {
+  font-family: var(--font-serif); font-size: 12px; letter-spacing: 3px; color: #fff;
+  background: #b8402c; border-radius: 999px; padding: 2px 12px;
+}
+.act-cut b { font-family: var(--font-serif); font-size: 30px; letter-spacing: 5px; color: #5a3b32; line-height: 1.2; }
+.act-cut small { font-size: 12px; letter-spacing: 1px; color: #8c7a68; }
+@keyframes actCut {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.86) translateY(16px); }
+  16% { opacity: 1; transform: translate(-50%, -50%) scale(1) translateY(0); }
+  76% { opacity: 1; transform: translate(-50%, -50%) scale(1) translateY(0); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.04) translateY(-12px); }
+}
+.score-burst { position: absolute; left: 0; right: 0; top: 128px; height: 0; pointer-events: none; z-index: 25; overflow: visible; }
+.score-burst i {
+  position: absolute; left: 50%; top: 0; width: 7px; height: 7px; border-radius: 2px;
+  background: #b8402c; opacity: 0;
+  animation: burstOut 1.5s cubic-bezier(.2, .7, .3, 1) both;
+  animation-delay: calc((var(--i) - 1) * 18ms);
+}
+.score-burst i:nth-child(3n) { background: #c8912a; }
+.score-burst i:nth-child(4n) { background: #7a9a6a; border-radius: 50%; }
+@keyframes burstOut {
+  0% { opacity: 0; transform: rotate(calc(var(--i) * 20deg)) translateY(0) scale(.4); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(calc(var(--i) * 20deg)) translateY(-120px) scale(1); }
+}
 
 /* 本关笔法名片 */
 .bq-head {
@@ -1219,6 +1383,17 @@ defineExpose({
   border: 1px solid #e2d7c5; border-left: 4px solid var(--color-accent);
   border-radius: 12px; padding: 16px 22px; margin-bottom: 12px;
 }
+.bq-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.bq-crest {
+  flex: none; width: 58px; height: 58px; border-radius: 14px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1px;
+  background: linear-gradient(160deg, #b8402c, #8c4b3e); color: #fff;
+  box-shadow: 0 6px 16px rgba(140, 75, 62, .28), inset 0 0 0 2px rgba(255, 255, 255, .3);
+  transform: rotate(-3deg);
+}
+.bq-crest b { font-family: var(--font-serif); font-size: 24px; line-height: 1; }
+.bq-crest small { font-size: 9px; letter-spacing: 2px; opacity: .85; }
+.bq-id-copy { min-width: 0; }
 .bq-kicker { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #8c4b3e; letter-spacing: .5px; }
 .bq-kicker i { width: 6px; height: 6px; border-radius: 50%; background: #b8402c; display: inline-block; }
 .bq-id h2 { font-family: var(--font-serif); font-size: 26px; margin: 4px 0 2px; color: var(--color-ink); letter-spacing: 1px; }
@@ -1261,18 +1436,66 @@ defineExpose({
 }
 .ink-meter.full .im-track i { background: linear-gradient(90deg, #e0b25e, #b8402c, #8c3b2a); }
 .ink-meter.full { border-color: rgba(184, 64, 44, .35); box-shadow: 0 4px 16px rgba(184, 64, 44, .1); }
+.im-badge {
+  flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--font-serif); font-size: 12px; color: #fff; background: #b8402c;
+  box-shadow: 0 2px 8px rgba(184, 64, 44, .3);
+}
+.im-delta {
+  display: inline-block; font-family: var(--font-serif); font-size: 14px; font-weight: 700; color: #b8402c;
+  animation: deltaFloat .9s cubic-bezier(.2, 1.2, .3, 1) both;
+}
+@keyframes deltaFloat {
+  0% { opacity: 0; transform: translateY(6px) scale(.7); }
+  25% { opacity: 1; transform: translateY(-2px) scale(1.08); }
+  75% { opacity: 1; transform: translateY(-8px) scale(1); }
+  100% { opacity: 0; transform: translateY(-16px) scale(.95); }
+}
+.delta-enter-active, .delta-leave-active { transition: none; }
+.im-combo i { font-style: normal; margin-right: 2px; }
+.im-combo.hot { color: #fff; background: linear-gradient(120deg, #d2513a, #b8402c); border-color: #b8402c; box-shadow: 0 3px 12px rgba(184, 64, 44, .35); }
+.im-track { position: relative; }
+.im-track i { position: relative; overflow: hidden; }
+.im-spark {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 34%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent);
+  animation: trackSpark 2.1s linear infinite;
+}
+@keyframes trackSpark { from { transform: translateX(-120%); } to { transform: translateX(320%); } }
+.im-full-note {
+  margin: 7px 0 0; font-family: var(--font-serif); font-size: 12px; color: #b8402c;
+  letter-spacing: 1px; animation: cheerPop .4s ease both;
+}
+
+/* 本关进程标题 */
+.bq-track-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 0 2px 7px; font-size: 12px; color: #8c7a68;
+}
+.bq-track-head span { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-serif); letter-spacing: 1px; color: #7a6856; }
+.bq-track-head span i { width: 6px; height: 6px; border-radius: 50%; background: #b8402c; display: inline-block; }
+.bq-track-head em { font-style: normal; font-weight: 600; color: #b8402c; }
 
 /* 四幕导航 */
 .bq-acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
 .act-tab {
+  position: relative;
   display: flex; align-items: center; gap: 10px; text-align: left;
   background: var(--color-card); border: 1px solid var(--color-line); border-radius: 10px;
   padding: 10px 14px; cursor: pointer; color: var(--color-muted); transition: all .2s;
 }
+.act-tab:not(:last-child)::after {
+  content: '›'; position: absolute; right: -10px; top: 50%; transform: translateY(-50%);
+  width: 10px; text-align: center; font-size: 15px; color: #c9a88f; z-index: 2; pointer-events: none;
+}
 .act-tab:hover:not(:disabled) { border-color: #c9a88f; transform: translateY(-1px); }
 .act-tab.locked { opacity: .5; cursor: not-allowed; }
-.act-tab.on { border-color: var(--color-accent); background: #fff8f2; box-shadow: 0 0 0 3px rgba(140, 75, 62, .1); }
+.act-tab.on { border-color: var(--color-accent); background: #fff8f2; box-shadow: 0 0 0 3px rgba(140, 75, 62, .1); animation: tabPulse 1.6s ease-in-out infinite; }
 .act-tab.done .act-no { background: #b8402c; color: #fff; border-color: #b8402c; }
+@keyframes tabPulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(140, 75, 62, .1); }
+  50% { box-shadow: 0 0 0 6px rgba(140, 75, 62, .04); }
+}
 .act-no {
   flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
   font-family: var(--font-serif); font-size: 14px; color: var(--color-muted);
@@ -1284,7 +1507,11 @@ defineExpose({
 .act-copy small { display: block; font-size: 11px; color: var(--color-muted); white-space: nowrap; }
 
 /* 面板通用 */
-.act-panel { display: grid; gap: 18px; align-items: start; }
+.act-panel { display: grid; gap: 18px; align-items: start; animation: panelIn .34s cubic-bezier(.2, .8, .25, 1) both; }
+@keyframes panelIn {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
 .origin-panel { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
 .sense-panel { grid-template-columns: 1fr; }
 .paint-panel { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
@@ -1430,7 +1657,21 @@ defineExpose({
 .spy-art { display: block; border-radius: 8px; overflow: hidden; background: #f6efe2; }
 .spy-art :deep(canvas) { display: block; width: 100%; height: auto; aspect-ratio: 168 / 96; }
 .spy-tag { display: block; margin-top: 6px; font-size: 11.5px; color: #8c7a68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.spy-item.right { border-color: #4a7a4a; background: #f2f8f1; box-shadow: 0 0 0 4px rgba(74, 122, 74, .12); }
+.spy-item.right { border-color: #4a7a4a; background: #f2f8f1; box-shadow: 0 0 0 4px rgba(74, 122, 74, .12); animation: rightPop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+.spy-item.right::after {
+  content: ''; position: absolute; inset: -5px; border-radius: 15px; pointer-events: none;
+  border: 2px solid rgba(255, 209, 102, .9);
+  animation: ringOut .9s ease-out both;
+}
+@keyframes rightPop {
+  0% { transform: scale(.94); }
+  60% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+@keyframes ringOut {
+  0% { opacity: .9; transform: scale(.92); }
+  100% { opacity: 0; transform: scale(1.14); }
+}
 .spy-item.right .spy-tag { color: #3f6b3f; font-weight: 700; }
 .spy-item.out { opacity: .45; border-style: dashed; }
 .spy-item.dim { opacity: .5; }
@@ -1443,10 +1684,22 @@ defineExpose({
 @keyframes sealPop { from { opacity: 0; transform: scale(1.8) rotate(-14deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
 
 .match-tip { margin: -6px 0 12px; font-size: 12.5px; color: #8c7a68; }
-.match-board { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 14px; }
+.match-board { position: relative; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 14px; }
+.match-lines {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3;
+  pointer-events: none; overflow: visible;
+}
+.match-lines path {
+  fill: none; stroke: #b8402c; stroke-width: 2.4; stroke-linecap: round;
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: matchDraw .5s cubic-bezier(.2, .8, .3, 1) forwards;
+  filter: drop-shadow(0 0 3px rgba(184, 64, 44, .35));
+}
+@keyframes matchDraw { to { stroke-dashoffset: 0; } }
 .match-col { display: grid; gap: 9px; align-content: start; }
 .match-item {
-  position: relative; display: flex; align-items: center; gap: 8px; text-align: left; width: 100%;
+  position: relative; z-index: 2;
+  display: flex; align-items: center; gap: 8px; text-align: left; width: 100%;
   padding: 11px 12px; border-radius: 10px; border: 1.5px solid var(--color-line);
   background: #fffdf8; color: var(--color-ink); font-size: 13px; line-height: 1.55; cursor: pointer;
   transition: border-color .18s, background .18s, transform .18s, box-shadow .18s;
@@ -1478,6 +1731,10 @@ defineExpose({
 .paint-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
 .p-tag { font-family: var(--font-serif); font-size: 12px; color: #fff; background: var(--color-accent); border-radius: 4px; padding: 3px 10px; }
 .p-tip { font-size: 12.5px; color: var(--color-ink-light); }
+.paint-tries {
+  margin-left: auto; font-size: 11.5px; font-weight: 600; color: #8c4b3e;
+  border: 1px solid #e0cdb8; border-radius: 999px; padding: 2px 10px; background: #fffaf3;
+}
 .canvas-wrap {
   position: relative; background: #f4eddf; border: 1px solid #e0d3bd; border-radius: 12px;
   overflow: hidden; box-shadow: inset 0 2px 10px rgba(120, 95, 60, .06);
@@ -1513,6 +1770,19 @@ defineExpose({
 .paint-result.good { background: #eef5ee; border-color: #cfe0cf; }
 .paint-result.ok { background: #fbf5e8; border-color: #e6d6b6; }
 .paint-result.retry { background: #fbeeee; border-color: #ecd2cc; }
+.paint-result.good, .paint-result.ok, .paint-result.retry { animation: resultIn .32s cubic-bezier(.2, 1.2, .3, 1) both; }
+.paint-result.good .pr-mark, .paint-result.ok .pr-mark, .paint-result.retry .pr-mark {
+  animation: stampDrop .42s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+@keyframes resultIn {
+  from { opacity: .4; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes stampDrop {
+  0% { opacity: 0; transform: scale(1.9) rotate(-18deg); }
+  65% { opacity: 1; transform: scale(.9) rotate(-2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-5deg); }
+}
 .pr-mark {
   flex: none; width: 42px; height: 42px; border-radius: 6px; display: grid; place-items: center;
   font-family: var(--font-serif); font-size: 18px; color: #fff; background: #b8402c;
@@ -1542,6 +1812,12 @@ defineExpose({
 }
 .restore-paper.done .rp-art { border-style: solid; border-color: #d6c2a6; background: #fbf6ec; animation: paperGlow .8s ease both; }
 .rp-art :deep(canvas) { display: block; width: 100%; height: auto; aspect-ratio: 168 / 96; }
+.rp-live { animation: rpReveal .65s cubic-bezier(.2, .8, .25, 1) both; }
+@keyframes rpReveal {
+  0% { opacity: 0; transform: scale(.92); filter: blur(4px); }
+  60% { opacity: 1; transform: scale(1.02); filter: blur(0); }
+  100% { opacity: 1; transform: scale(1); }
+}
 @keyframes paperGlow { 0% { box-shadow: 0 0 0 0 rgba(184, 64, 44, .35); } 100% { box-shadow: 0 0 0 12px rgba(184, 64, 44, 0); } }
 .rp-empty { text-align: center; color: #b3a08a; padding: 24px 10px; }
 .rp-empty p { margin: 10px 0 0; font-size: 12.5px; }
@@ -1582,6 +1858,16 @@ defineExpose({
   65% { transform: scale(.9) rotate(3deg); opacity: 1; }
   100% { transform: scale(1) rotate(-4deg); opacity: 1; }
 }
+.big-seal.stamped::after {
+  content: ''; position: absolute; inset: -5px; border-radius: 12px; pointer-events: none;
+  border: 2px solid rgba(184, 64, 44, .7);
+  animation: ringOut .85s ease-out both;
+}
+.btn.finish:not(:disabled) { animation: finishPulse 1.8s ease-in-out infinite; }
+@keyframes finishPulse {
+  0%, 100% { box-shadow: 0 4px 12px rgba(210, 81, 58, .28); }
+  50% { box-shadow: 0 6px 22px rgba(210, 81, 58, .55); }
+}
 .seal-hint { font-size: 12.5px; color: var(--color-ink-light); margin: 0; line-height: 1.7; text-align: center; }
 
 .fade-enter-active, .fade-leave-active { transition: opacity .22s ease, transform .22s ease; }
@@ -1594,13 +1880,22 @@ defineExpose({
 }
 @media (max-width: 620px) {
   .bq-head { padding: 14px 16px; }
+  .bq-crest { width: 48px; height: 48px; border-radius: 12px; }
+  .bq-crest b { font-size: 20px; }
+  .bq-id { align-items: flex-start; gap: 10px; }
   .bq-id h2 { font-size: 22px; }
   .bq-acts { grid-template-columns: repeat(2, 1fr); }
+  .act-tab:not(:last-child)::after { display: none; }
   .act-copy small { white-space: normal; }
   .q-card { padding: 16px; }
   .btn { padding: 8px 14px; font-size: 13px; }
   .idea-grid { grid-template-columns: 1fr; }
   .match-board { grid-template-columns: 1fr; }
+  .match-lines { display: none; }
   .im-combo { margin-left: 0; }
+  .im-badge { display: none; }
+  .act-cut { padding: 12px 24px; }
+  .act-cut b { font-size: 24px; }
+  .score-burst { top: 180px; }
 }
 </style>
