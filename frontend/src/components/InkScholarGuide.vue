@@ -17,7 +17,7 @@ const emit = defineEmits(['toggle'])
 <template>
   <div class="guide" :class="{ speaking }">
     <div class="guide-figure" role="button" tabindex="0"
-      :title="showSpeech ? '点小墨童，听他慢慢讲' : '点小墨童，开始闯关'"
+      :title="showSpeech ? '点小墨童，听他慢慢讲' : '点小墨童，开始讲笔法'"
       @click="emit('toggle')" @keydown.enter="emit('toggle')">
       <svg viewBox="0 0 110 132" class="guide-svg" aria-hidden="true">
         <defs>

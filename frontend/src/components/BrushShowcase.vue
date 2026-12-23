@@ -29,17 +29,17 @@ const STAGE_NAMES = NARRATION_STAGES
 const quest = computed(() => questFor(props.profile?.id))
 const focusLabel = computed(() => props.profile?.traits?.[props.focus]?.title || '')
 
-// 小墨童闯关讲解 + 画上试炼：连续讲五关 → 自动“终极试炼” → 拖一笔立即点评
+// 小墨童笔法五讲 + 亲手试笔：连续讲五讲 → 自动进入“亲手试笔” → 拖一笔立即点评
 const narrating = ref(false)
 const coachSpeaking = ref(false)
 const lineIndex = ref(0)
 const speechSupported = ref(typeof window !== 'undefined' && 'speechSynthesis' in window)
-const practice = ref(false)      // 终极试炼/点评阶段
-const cleared = ref(false)       // 终极试炼是否已通关
+const practice = ref(false)      // 亲手试笔/点评阶段
+const cleared = ref(false)       // 试笔是否画到位
 const guideOn = ref(false)       // 画布显示运笔引导虚线
 const guideActive = ref(false)   // 用户落笔中，引导自动变淡
 const coachLine = ref('')        // 小墨童插话（邀请 / 点评），优先于讲解句
-const coachStage = ref('')       // 终极试炼 / 试炼点评 / 试炼中
+const coachStage = ref('')       // 亲手试笔 / 试笔点评 / 试笔中
 // 点苔：三个亮圈要一个个亲手点亮
 const dotLit = ref([false, false, false])
 const dotTimes = [0, 0, 0]
@@ -47,7 +47,7 @@ function resetDots() {
   dotLit.value = [false, false, false]
   dotTimes[0] = dotTimes[1] = dotTimes[2] = 0
 }
-// 不讲解时，画面自播的起笔/行笔/收锋/落印对应第 2~5 关
+// 不讲解时，画面自播的起笔/行笔/收锋/落印对应第 2~5 讲
 const drawLineIndex = computed(() => Math.min(STAGE_NAMES.length - 1, stageIndex.value + 1))
 const showingIndex = computed(() => (narrating.value ? lineIndex.value : drawLineIndex.value))
 const currentLine = computed(() => {
@@ -58,17 +58,17 @@ const currentLine = computed(() => {
 const stageLabel = computed(() => {
   if (coachStage.value) return coachStage.value
   const i = showingIndex.value
-  return `第${i + 1}关 · ${STAGE_NAMES[i] || ''}`
+  return `第${i + 1}讲 · ${STAGE_NAMES[i] || ''}`
 })
 const guideTalking = computed(() => narrating.value || coachSpeaking.value)
 const guideTrack = computed(() => GUIDE_TRACKS[props.profile?.id] || GUIDE_TRACKS.longline)
 const hint = computed(() => {
-  if (practice.value && cleared.value) return '🏅 试炼通关！再画一笔还能刷新招式'
+  if (practice.value && cleared.value) return '🏅 试笔有成！再画一笔还能刷新招式'
   if (practice.value && guideOn.value && guideTrack.value.kind === 'dots') {
     const rest = dotLit.value.filter((x) => !x).length
-    return `🎯 终极试炼：在亮圈里啪、啪、啪点亮（还剩 ${rest} 个）`
+    return `🎯 亲手试笔：在亮圈里啪、啪、啪点亮（还剩 ${rest} 个）`
   }
-  if (practice.value && guideOn.value) return `🎯 终极试炼：${guideTrack.value.tip}`
+  if (practice.value && guideOn.value) return `🎯 亲手试笔：${guideTrack.value.tip}`
   if (tried.value > 0) return `已出招 ${tried.value} 次 · 换个方向或快慢再玩玩`
   return '按住笔，在纸上拖一笔试试 ✍'
 })
@@ -142,7 +142,7 @@ function startNarration(startIdx = 0) {
   restart() // 只重起一次动画，之后画面连续铺画，不再逐句硬跳
   if (!speechSupported.value) return
   try {
-    // 从所选关卡起一次性排队连读，中途不 cancel、不等 onend 再开口，听起来顺滑不卡
+    // 从所选讲次起一次性排队连读，中途不 cancel、不等 onend 再开口，听起来顺滑不卡
     for (let i = from; i < lines.length; i++) {
       const tx = lines[i]
       const u = new SpeechSynthesisUtterance(tx)
@@ -162,7 +162,7 @@ function startNarration(startIdx = 0) {
     }
   } catch { /* 已由安全阀兜底推进 */ }
 }
-/** 直接跳到某一关（0=来历 … 4=落印）：从这一关开始往后讲，不用一步步等 */
+/** 直接跳到某一讲（0=来历 … 4=落印）：从这一讲开始往后讲，不用一步步等 */
 function jumpToStage(i) {
   startNarration(i)
 }
@@ -206,7 +206,7 @@ function enterPractice(sayInvite = true) {
   cleared.value = false
   guideOn.value = true
   guideActive.value = false
-  coachStage.value = '终极试炼'
+  coachStage.value = '亲手试笔'
   const invite = PRACTICE_INVITES[props.profile?.id] || PRACTICE_INVITES.longline
   coachLine.value = invite
   if (sayInvite) speakCoach(invite)
@@ -652,7 +652,7 @@ function drawEndSeal(ctx, loopT) {
   ctx.restore()
 }
 
-/** 底部右侧的「来历 → 起笔 → 行笔 → 收锋 → 落印」闯关进度条；讲解时高亮跟随当前关卡 */
+/** 底部右侧的「来历 → 起笔 → 行笔 → 收锋 → 落印」五讲进度条；讲解时高亮跟随当前讲次 */
 function drawStageBar(ctx, loopT, activeStage = null) {
   const N = STAGE_NAMES.length
   const x = 198, y = 305, w = 270, seg = w / N
@@ -1551,7 +1551,7 @@ function posOf(e) {
 }
 function onDown(e) {
   const p = posOf(e)
-  // 点画布底部的闯关进度条也能直接跳关
+  // 点画布底部的五讲进度条也能直接跳讲
   if (p.y >= 282 && p.x >= 198 && p.x <= 468) {
     const idx = Math.floor((p.x - 198) / 54)
     jumpToStage(Math.max(0, Math.min(STAGE_NAMES.length - 1, idx)))
@@ -1575,7 +1575,7 @@ function onDown(e) {
     narrating.value = false
     practice.value = true
     guideOn.value = true
-    coachStage.value = '试炼中'
+    coachStage.value = '试笔中'
     coachLine.value = guideTrack.value.tip
   }
   if (coachSpeaking.value) {
@@ -1610,13 +1610,13 @@ function onUp() {
   if (rewards.length > 4) rewards.shift()
   practice.value = true
   cleared.value = res.tier === 'good'
-  coachStage.value = res.tier === 'good' ? '试炼通关' : '试炼点评'
+  coachStage.value = res.tier === 'good' ? '试笔有成' : '试笔点评'
   coachLine.value = res.line
   guideOn.value = res.tier !== 'good'
   speakCoach(res.line)
   if (!playing.value) kickRender()
 }
-/** 点苔：每一颗都要点进亮圈，三颗全亮才通关；拖成线或点偏都会给出专属提示 */
+/** 点苔：每一颗都要点进亮圈，三颗全亮才算画到位；拖成线或点偏都会给出专属提示 */
 function finishDotTap(stroke) {
   const len = strokeLen(stroke)
   const start = stroke[0], end = stroke[stroke.length - 1]
@@ -1628,7 +1628,7 @@ function finishDotTap(stroke) {
     if (rewards.length > 4) rewards.shift()
     practice.value = true
     cleared.value = tier === 'good'
-    coachStage.value = tier === 'good' ? '试炼通关' : '试炼点评'
+    coachStage.value = tier === 'good' ? '试笔有成' : '试笔点评'
     coachLine.value = line
     speakCoach(line)
     if (!playing.value) kickRender()
@@ -1653,7 +1653,7 @@ function finishDotTap(stroke) {
     if (all) {
       guideOn.value = false
       const line = tried.value % 2
-        ? '咚！三个墨点全被你点亮啦——聚散有致，整座山一下提神了，试炼通关！'
+        ? '咚！三个墨点全被你点亮啦——聚散有致，整座山一下提神了，试笔有成！'
         : '啪、啪、啪！聚散苔点全亮，这一手真精神，徽章到手～'
       showRes('good', '妙', line, start.x, start.y)
     } else {
@@ -1712,7 +1712,7 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
       </div>
       <div class="show-ctrls">
         <button type="button" class="narrate-btn" :class="{ on: narrating }" @click="toggleNarration">
-          {{ narrating ? '⏹ 停止闯关' : practice ? '🔁 再闯一遍' : speechSupported ? '🎮 开始闯关' : '📖 看闯关讲解' }}
+          {{ narrating ? '⏹ 停止讲解' : practice ? '🔁 再听一遍' : speechSupported ? '🎧 听小墨童讲笔法' : '📖 看笔法讲解' }}
         </button>
         <button type="button" @click="togglePlay">{{ playing ? '⏸ 暂停' : '▶ 继续' }}</button>
         <button type="button" @click="replayDemo">↻ 重看演示</button>
@@ -1720,46 +1720,46 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
       </div>
     </div>
 
-    <!-- 闯关任务条：第1关讲来历，第2~5关学四步，通关后进终极试炼 -->
+    <!-- 笔法五讲进度条：第1讲讲来历，第2~5讲学四步，讲完进亲手试笔 -->
     <div class="quest-bar" :class="{ live: narrating, trial: practice, cleared }">
       <template v-if="narrating">
-        <span class="qb-step">第 {{ lineIndex + 1 }} / {{ STAGE_NAMES.length }} 关</span>
+        <span class="qb-step">第 {{ lineIndex + 1 }} / {{ STAGE_NAMES.length }} 讲</span>
         <span class="qb-title">{{ quest.titles[lineIndex] }}</span>
-        <span class="qb-pips" role="group" aria-label="跳到指定关卡">
+        <span class="qb-pips" role="group" aria-label="跳到指定讲次">
           <button v-for="(s, i) in STAGE_NAMES" :key="s" type="button" class="qb-pip"
             :class="{ done: i < lineIndex, on: i === lineIndex }"
-            :title="`跳到第 ${i + 1} 关：${STAGE_NAMES[i]}`"
+            :title="`跳到第 ${i + 1} 讲：${STAGE_NAMES[i]}`"
             @click="jumpToStage(i)">{{ i < lineIndex ? '✓' : i + 1 }}</button>
         </span>
         <span class="qb-xp">+{{ (lineIndex + 1) * 20 }} 经验</span>
       </template>
       <template v-else-if="practice">
-        <span class="qb-step boss">{{ cleared ? '通关成功' : '终极试炼' }}</span>
+        <span class="qb-step boss">{{ cleared ? '试笔有成' : '亲手试笔' }}</span>
         <span class="qb-title">{{ cleared ? `徽章到手：${quest.reward.badge}` : guideTrack.tip }}</span>
-        <span class="qb-pips" role="group" aria-label="回到某一关再听">
+        <span class="qb-pips" role="group" aria-label="回到某一讲再听">
           <button v-for="(s, i) in STAGE_NAMES" :key="s" type="button" class="qb-pip done"
-            :title="`回到第 ${i + 1} 关：${STAGE_NAMES[i]}`"
+            :title="`回到第 ${i + 1} 讲：${STAGE_NAMES[i]}`"
             @click="jumpToStage(i)">✓</button>
-          <i class="qb-pip boss-pip" :class="{ on: !cleared }">{{ cleared ? '★' : 'Boss' }}</i>
+          <i class="qb-pip boss-pip" :class="{ on: !cleared }">{{ cleared ? '★' : '试笔' }}</i>
         </span>
         <span v-if="cleared" class="qb-xp reward">🎉 {{ quest.reward.work }}</span>
       </template>
       <template v-else>
-        <span class="qb-step">笔法闯关</span>
-        <span class="qb-title">{{ STAGE_NAMES.length }} 关：来历 → 起笔 · 行笔 · 收锋 · 落印 → 试炼</span>
-        <span class="qb-pips" role="group" aria-label="从某一关开始闯关">
+        <span class="qb-step">笔法五讲</span>
+        <span class="qb-title">{{ STAGE_NAMES.length }} 讲：来历 → 起笔 · 行笔 · 收锋 · 落印 → 亲手试笔</span>
+        <span class="qb-pips" role="group" aria-label="从某一讲开始听">
           <button v-for="(s, i) in STAGE_NAMES" :key="s" type="button" class="qb-pip"
-            :title="`直接从第 ${i + 1} 关开始：${STAGE_NAMES[i]}`"
+            :title="`直接从第 ${i + 1} 讲开始：${STAGE_NAMES[i]}`"
             @click="jumpToStage(i)">{{ i + 1 }}</button>
         </span>
-        <span class="qb-tip">点数字可跳关</span>
+        <span class="qb-tip">点数字可跳讲</span>
       </template>
     </div>
 
     <div class="canvas-wrap">
       <canvas ref="canvas" class="show-canvas"
         @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" />
-      <!-- 小墨童：点「开始闯关」后才开口，讲完自动进入终极试炼；未开始时只安静站着 -->
+      <!-- 小墨童：点「听小墨童讲笔法」后才开口，讲完自动进入亲手试笔；未开始时只安静站着 -->
       <InkScholarGuide :line="displayLine" :stage-label="stageLabel"
         :speaking="guideTalking" :show-speech="narrating || practice" @toggle="toggleNarration" />
       <span class="show-hint">{{ hint }}</span>
@@ -1796,7 +1796,7 @@ watch(() => [props.profile?.id, props.density, props.dots, props.whitespace, pro
 .show-ctrls .narrate-btn { color: #8c4b3e; border-color: rgba(140,75,62,.45); background: #fbf3ea; }
 .show-ctrls .narrate-btn.on { color: #fff; background: #8c4b3e; border-color: #8c4b3e; }
 
-/* 闯关任务条 */
+/* 笔法五讲进度条 */
 .quest-bar {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   min-height: 38px; padding: 7px 14px;
