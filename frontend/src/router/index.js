@@ -11,7 +11,7 @@ const routes = [
     path: '/gallery',
     name: 'PainterWorkGallery',
     component: () => import('@/views/PainterWorkGallery.vue'),
-    meta: { title: '画家与作品' }
+    meta: { title: '画家与作品', ink: true }
   },
   {
     path: '/painters',
@@ -37,7 +37,7 @@ const routes = [
     path: '/learn',
     name: 'LearnPainting',
     component: () => import('@/views/LearnPainting.vue'),
-    meta: { title: '学作画' }
+    meta: { title: '学作画', ink: true }
   },
   {
     path: '/pixel-lab',

@@ -204,7 +204,16 @@ function onSelectPainting(pid) {
   color: #ffd98a;
 }
 .is-ink .fav-entry:hover { background: #ffd166; color: #1f1608; }
+.is-ink .fav-float {
+  background: rgba(12, 24, 48, .9);
+  border-color: rgba(255, 209, 102, .5);
+  color: #ffd98a;
+}
+.is-ink .fav-float:hover { background: #b44b3b; border-color: #b44b3b; color: #fff; }
+.is-ink .fav-float em { border-color: rgba(12, 24, 48, .9); }
 .is-ink :deep(.copy-footer) {
+  position: relative;
+  z-index: 2;
   background: #071126;
   border-top-color: rgba(255, 255, 255, .08);
   color: rgba(186, 202, 226, .55);
