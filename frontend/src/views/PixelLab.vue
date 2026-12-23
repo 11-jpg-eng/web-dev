@@ -18,6 +18,7 @@ import {
   playCoachCorrect, playCoachWrong, playTheaterClick,
   setTheaterAudioEnabled, unlockTheaterAudio
 } from '@/utils/theaterAudio.js'
+import { cancelNarration, speakNarration, narratorVoiceName } from '@/utils/narratorVoice.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -120,31 +121,26 @@ const defaultBrushTip = computed(() =>
   `本画主图式「${work.value.brush}」：${knowledge.value?.points?.[0] || '墨分五色，皴点染留白各有其用。'}`
 )
 
+const coachVoiceLabel = computed(() => narratorVoiceName({ gender: 'male' }))
+
 function stopCoachSpeech() {
-  coachSpeakToken++
-  try { window.speechSynthesis?.cancel?.() } catch { /* 忽略浏览器差异 */ }
+  coachSpeakToken = cancelNarration()
 }
 function speakCoach(fb) {
   if (!coachVoiceOn.value || typeof window === 'undefined' || !('speechSynthesis' in window)) return
-  const token = ++coachSpeakToken
-  try {
-    window.speechSynthesis.cancel()
-    const body = fb.ok
-      ? fb.say
-      : `${fb.say} ${fb.advice || ''} ${fb.brushTip ? '画笔用法：' + fb.brushTip : ''}`
-    const text = [fb.title, body].filter(Boolean).join('。')
-    const u = new SpeechSynthesisUtterance(text.trim())
-    u.lang = 'zh-CN'
-    u.rate = 1.04
-    u.pitch = 0.96
-    u.volume = 0.95
-    const voices = window.speechSynthesis.getVoices?.() || []
-    const zh = voices.filter((v) => /zh|cmn/i.test(v.lang))
-    const calm = zh.find((v) => /yunxi|yunjian|kangkang|男|male|成人/i.test(v.name))
-    if (calm || zh[0]) u.voice = calm || zh[0]
-    u.onerror = () => { if (token === coachSpeakToken) { /* 保持文字点评可见 */ } }
-    window.speechSynthesis.speak(u)
-  } catch { /* 语音不可用时仍有文字与音效 */ }
+  const token = cancelNarration()
+  coachSpeakToken = token
+  const body = fb.ok
+    ? fb.say
+    : `${fb.say} ${fb.advice || ''} ${fb.brushTip ? '画笔用法：' + fb.brushTip : ''}`
+  const text = [fb.title, body].filter(Boolean).join('。')
+  speakNarration(text.trim(), {
+    seq: token,
+    gender: 'male',
+    rate: 0.95,
+    pitch: 0.93,
+    volume: 0.98
+  })
 }
 function toggleCoachVoice() {
   unlockTheaterAudio()
@@ -177,8 +173,7 @@ function toggleCoachSfx() {
   if (coachSfxOn.value) playTheaterClick()
 }
 function goMainHub() {
-  stopCoachSpeech()
-  try { window.speechSynthesis?.cancel?.() } catch { /* 忽略浏览器差异 */ }
+  cancelNarration()
   window.location.href = '../#hub'
 }
 
@@ -472,7 +467,7 @@ resetCanvas()
             <button type="button" class="lt-btn lt-home-btn" @click="goMainHub" title="返回主关卡（主界面）">🏯 返回主关卡</button>
             <button type="button" class="lt-btn" @click="rewatchExample">重看示例</button>
             <button type="button" class="lt-btn" @click="openTutorial">不会拼？看教程</button>
-            <button type="button" class="lt-btn" :title="coachVoiceOn ? '关闭作者语音朗读' : '开启作者语音朗读'" @click="toggleCoachVoice">
+            <button type="button" class="lt-btn" :title="(coachVoiceOn ? '关闭作者语音朗读' : '开启作者语音朗读') + (coachVoiceLabel ? ' · 当前音色：' + coachVoiceLabel : '')" @click="toggleCoachVoice">
               {{ coachVoiceOn ? '🗣 作者语音朗读 开' : '🔇 作者语音朗读 关' }}
             </button>
             <button type="button" class="lt-btn" :title="coachSfxOn ? '关闭音效' : '开启音效'" @click="toggleCoachSfx">
@@ -517,7 +512,7 @@ resetCanvas()
                   class="ch-voice-btn"
                   :class="{ on: coachVoiceOn }"
                   :aria-pressed="coachVoiceOn"
-                  :title="coachVoiceOn ? '关闭作者语音朗读' : '开启作者语音朗读'"
+                  :title="(coachVoiceOn ? '关闭作者语音朗读' : '开启作者语音朗读') + (coachVoiceLabel ? ' · 当前音色：' + coachVoiceLabel : '')"
                   @click="toggleCoachVoice"
                 >{{ coachVoiceOn ? '🔊 语音朗读 开' : '🔇 语音朗读 关' }}</button>
               </div>

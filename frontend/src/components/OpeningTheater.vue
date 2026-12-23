@@ -16,6 +16,7 @@ import {
   setTheaterAudioEnabled,
   unlockTheaterAudio
 } from '@/utils/theaterAudio.js'
+import { cancelNarration, speakNarration, narratorVoiceName } from '@/utils/narratorVoice.js'
 
 const props = defineProps({
   variant: { type: String, default: 'intro' }, // intro | tutorial
@@ -120,41 +121,27 @@ let transEndTimer = null
 let speakToken = 0
 let beadStep = 0
 
-function pickVoice() {
-  try {
-    const voices = window.speechSynthesis?.getVoices?.() || []
-    const zh = voices.filter((v) => /zh|cmn/i.test(v.lang))
-    // 沉稳成人讲解声，优先男声/沉稳音色
-    const calm = zh.find((v) => /yunxi|yunjian|kangkang|男|male|成人/i.test(v.name))
-    return calm || zh[0] || voices[0] || null
-  } catch { return null }
-}
+const voiceLabel = computed(() => narratorVoiceName({ gender: 'male' }))
 
 function stopSpeech() {
-  speakToken++
+  speakToken = cancelNarration()
   speaking.value = false
-  try { window.speechSynthesis?.cancel?.() } catch { /* 忽略浏览器差异 */ }
 }
 
 function speakCurrent() {
-  stopSpeech()
+  const token = cancelNarration()
+  speakToken = token
+  speaking.value = false
   if (!voiceOn.value || !playing.value) return
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
-  const token = speakToken
-  try {
-    const u = new SpeechSynthesisUtterance(scene.value.narration)
-    u.lang = 'zh-CN'
-    u.rate = 0.96
-    u.pitch = 0.92
-    u.volume = 1
-    const v = pickVoice()
-    if (v) u.voice = v
-    u.onstart = () => { if (token === speakToken) speaking.value = true }
-    u.onend = () => { if (token === speakToken) speaking.value = false }
-    u.onerror = () => { if (token === speakToken) speaking.value = false }
-    speaking.value = true
-    window.speechSynthesis.speak(u)
-  } catch { speaking.value = false }
+  speakNarration(scene.value.narration, {
+    seq: token,
+    gender: 'male',
+    rate: 0.92,
+    pitch: 0.94,
+    onStart: () => { if (token === speakToken) speaking.value = true },
+    onEnd: () => { if (token === speakToken) speaking.value = false }
+  })
 }
 
 function clearTimers() {
@@ -346,7 +333,7 @@ onBeforeUnmount(() => { stopSpeech(); clearTimers(); clearTransTimers() })
       </div>
       <div class="th-top-right">
         <span class="th-chapter-count">{{ scene.no }} <i>/</i> 0{{ scenes.length }}</span>
-        <button type="button" class="th-icon-btn" @click="toggleVoice" :title="voiceOn ? '关闭语音讲解' : '开启语音讲解'">
+        <button type="button" class="th-icon-btn" @click="toggleVoice" :title="(voiceOn ? '关闭语音讲解' : '开启语音讲解') + (voiceLabel ? ' · 当前音色：' + voiceLabel : '')">
           {{ voiceOn ? '🗣 作者语音朗读 开' : '🔇 作者语音朗读 关' }}
         </button>
         <button type="button" class="th-icon-btn" @click="toggleSfx" :title="sfxOn ? '关闭音效与转场声' : '开启音效与转场声'">
