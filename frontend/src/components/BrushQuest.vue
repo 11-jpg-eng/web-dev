@@ -1,18 +1,18 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { QUEST_ACTS, buildBrushQuest } from '@/data/brushQuest'
+import { QUEST_ACTS, buildBrushQuest, brushNameById, ACT_CHEERS } from '@/data/brushQuest'
 import { evaluateStroke, pointOnTrack, trackLength } from '@/data/brushCoach'
+import BrushMiniDemo from '@/components/BrushMiniDemo.vue'
 
 /**
- * 闯关第二段 · 「笔法四幕」
+ * 闯关第二段 · 「笔法四幕 · 墨趣版」
  * ------------------------------------------------------------------
- * 去掉与「跟着大师学作画」重复的十步临摹 / 画板 / 描红 / 拼画，
- * 完全依据「笔墨图式交互赏析」里的九种笔法重新组织：
- *   ① 溯源：这笔法怎么来的（来历故事 + 来历题）
- *   ② 辨法：三个特点 + 四维属性，两道辨析题
- *   ③ 试笔：在宣纸画布上亲手落一笔，按该笔法专属标准判「妙 / 好 / 再试」
- *   ④ 入画：把笔法用回画面 + 落款盖章，领取笔法印
- * 判分数据通过 complete 事件交给关卡页，进现有成绩 / 进度体系。
+ * 完全取材于「笔墨图式交互赏析」的九种笔法，四种小玩法串成一局：
+ *   ① 溯源：启封三枚故事封签，再翻四张灵感卡（选对 +20 墨韵）
+ *   ② 辨法：火眼金睛（四幅动态小画挑出本关笔法）+ 特点连连看（三对配对）
+ *   ③ 试笔：宣纸画布亲手落一笔，按笔法专属标准盖「妙 / 好 / 再试」，可重画冲妙
+ *   ④ 入画：选对那一笔补进画面，再盖章落款，领取笔法印
+ * 全程有墨韵值进度条与连击提示；判分数据交给关卡页进入现有成绩体系。
  */
 const props = defineProps({
   lesson: { type: Object, default: null }
@@ -21,21 +21,169 @@ const emit = defineEmits(['complete', 'progress'])
 
 const quest = computed(() => buildBrushQuest(props.lesson))
 
-/* ---------- 四幕进度状态 ---------- */
+/* ---------- 四幕总状态 ---------- */
 const act = ref('origin')
+
+/* ---------- 墨韵值 & 连击 ---------- */
+const combo = ref(0)
+const comboKick = ref(0)
+const cheerText = ref('')
+let cheerTimer = null
+function cheer(text) {
+  cheerText.value = text
+  if (cheerTimer) clearTimeout(cheerTimer)
+  cheerTimer = setTimeout(() => { cheerText.value = '' }, 1900)
+}
+function bumpCombo() {
+  combo.value += 1
+  comboKick.value += 1
+}
+function breakCombo() {
+  combo.value = 0
+}
+
+/* ---------- 第一幕 · 溯源：封签 + 灵感卡 ---------- */
+const storyOpen = ref([false, false, false])
 const originPicked = ref(-1)
-const senseIdx = ref(0)
-const sensePicked = ref(-1)
-const senseResults = ref([null, null])
+const storyAllOpen = computed(() => storyOpen.value.every(Boolean))
+const storyLeft = computed(() => storyOpen.value.filter((v) => !v).length)
+const visibleSegments = computed(() =>
+  quest.value.storySegments.map((text, i) => ({ text, i })).filter((x) => storyOpen.value[x.i])
+)
+const originCorrect = computed(() => originPicked.value >= 0 && originPicked.value === quest.value.origin.answer)
+
+function flipStory(i) {
+  if (storyOpen.value[i]) return
+  const next = [...storyOpen.value]
+  next[i] = true
+  storyOpen.value = next
+}
+function pickOrigin(i) {
+  if (originPicked.value >= 0) return
+  originPicked.value = i
+  if (i === quest.value.origin.answer) {
+    bumpCombo()
+    cheer(ACT_CHEERS.origin)
+  } else {
+    breakCombo()
+  }
+}
+
+/* ---------- 第二幕 · 辨法：火眼金睛 + 连连看 ---------- */
+const SENSE_TOTAL = 4
+const senseStage = ref('spy') // 'spy' | 'match'
+
+// 火眼金睛
+const spyWrong = ref([])
+const spyFound = ref(false)
+const spyFirst = ref(null) // 第一次点是否就选中了本关笔法
+const spyShake = ref(-1)
+let spyTimer = null
+const spyAnswerIdx = computed(() => quest.value.spy.order.indexOf(quest.value.id))
+
+function pickSpy(i) {
+  if (spyFound.value || spyWrong.value.includes(i)) return
+  if (spyFirst.value === null) spyFirst.value = i === spyAnswerIdx.value
+  if (i === spyAnswerIdx.value) {
+    spyFound.value = true
+    if (spyFirst.value) {
+      bumpCombo()
+      cheer(ACT_CHEERS.spy)
+    } else {
+      breakCombo()
+    }
+  } else {
+    spyFirst.value = false
+    spyWrong.value = [...spyWrong.value, i]
+    spyShake.value = i
+    breakCombo()
+    if (spyTimer) clearTimeout(spyTimer)
+    spyTimer = setTimeout(() => { spyShake.value = -1 }, 430)
+  }
+}
+
+// 连连看
+const matchSel = ref(-1)
+const matchDone = ref([false, false, false])
+const matchScored = ref([true, true, true])
+const matchShake = ref(-1)
+let matchTimer = null
+const matchRightOrder = computed(() => quest.value.matchOrder)
+const matchDoneCount = computed(() => matchDone.value.filter(Boolean).length)
+const matchScoredCount = computed(() => matchDone.value.filter((d, i) => d && matchScored.value[i]).length)
+const matchAllDone = computed(() => matchDone.value.every(Boolean))
+const matchMsg = ref('')
+const matchMsgBad = ref(false)
+
+function pickLeft(i) {
+  if (matchDone.value[i]) return
+  matchSel.value = i
+  matchMsgBad.value = false
+  matchMsg.value = `已选「${quest.value.traits[i].title}」，去右边找它的大白话～`
+}
+function pickRight(j) {
+  const li = matchRightOrder.value[j]
+  if (matchDone.value[li]) return
+  if (matchSel.value < 0) {
+    matchMsgBad.value = true
+    matchMsg.value = '先点左边的一张特点卡，再点右边的大白话哦。'
+    return
+  }
+  if (matchSel.value === li) {
+    const next = [...matchDone.value]
+    next[li] = true
+    matchDone.value = next
+    const firstTry = matchScored.value[li]
+    if (firstTry) {
+      bumpCombo()
+      matchMsgBad.value = false
+      matchMsg.value = `配对成功：「${quest.value.traits[li].title}」——${quest.value.traits[li].note}`
+    } else {
+      breakCombo()
+      matchMsgBad.value = false
+      matchMsg.value = `这次对上了：「${quest.value.traits[li].title}」——${quest.value.traits[li].note}（这一对第一次配错，不计分）`
+    }
+    matchSel.value = -1
+    if (next.every(Boolean) && matchScoredCount.value >= 0) cheer(ACT_CHEERS.match)
+  } else {
+    const sel = matchSel.value
+    matchScored.value = matchScored.value.map((v, idx) => (idx === sel ? false : v))
+    matchShake.value = j
+    breakCombo()
+    matchMsgBad.value = true
+    matchMsg.value = '这两个对不上，再想想～'
+    matchSel.value = -1
+    if (matchTimer) clearTimeout(matchTimer)
+    matchTimer = setTimeout(() => { matchShake.value = -1 }, 430)
+  }
+}
+
+const spyScored = computed(() => (spyFirst.value === true ? 1 : 0))
+const senseCorrect = computed(() => spyScored.value + matchScoredCount.value)
+const senseDone = computed(() => spyFound.value && matchAllDone.value)
+
+/* ---------- 第四幕 · 入画 ---------- */
 const applyPicked = ref(-1)
 const sealed = ref(false)
-
-const originCorrect = computed(() => originPicked.value >= 0 && originPicked.value === quest.value.origin.answer)
-const currentSense = computed(() => quest.value.sense[senseIdx.value] || quest.value.sense[0])
-const senseCorrect = computed(() => senseResults.value.filter((r) => r === true).length)
-const senseDone = computed(() => senseResults.value.every((r) => r !== null))
 const applyCorrect = computed(() => applyPicked.value >= 0 && applyPicked.value === quest.value.apply.answer)
 
+function pickApply(i) {
+  if (applyPicked.value >= 0) return
+  applyPicked.value = i
+  if (i === quest.value.apply.answer) {
+    bumpCombo()
+    cheer(ACT_CHEERS.apply)
+  } else {
+    breakCombo()
+  }
+}
+function stampSeal() {
+  if (!applyCorrect.value || sealed.value) return
+  sealed.value = true
+  cheer('啪！朱印落定，四幕闯关完成')
+}
+
+/* ---------- 进度 ---------- */
 const canOpen = computed(() => ({
   origin: true,
   sense: originPicked.value >= 0,
@@ -48,7 +196,9 @@ const actDone = computed(() => ({
   paint: strokePassed.value,
   apply: applyPicked.value >= 0 && sealed.value
 }))
-const walked = computed(() => originPicked.value >= 0 && senseDone.value && strokePassed.value && applyPicked.value >= 0 && sealed.value)
+const walked = computed(() =>
+  originPicked.value >= 0 && senseDone.value && strokePassed.value && applyPicked.value >= 0 && sealed.value
+)
 
 function optClass(picked, answer, i) {
   return {
@@ -70,41 +220,13 @@ function goAct(key, force = false) {
   act.value = key
   if (key === 'paint') nextTick(startPaint)
 }
-function pickOrigin(i) {
-  if (originPicked.value >= 0) return
-  originPicked.value = i
-}
-function pickSense(i) {
-  if (sensePicked.value >= 0) return
-  sensePicked.value = i
-  const next = [...senseResults.value]
-  next[senseIdx.value] = i === currentSense.value.answer
-  senseResults.value = next
-}
-function nextSense() {
-  if (sensePicked.value < 0) return
-  if (senseIdx.value < quest.value.sense.length - 1) {
-    senseIdx.value += 1
-    sensePicked.value = -1
-    return
-  }
-  goAct('paint')
-}
-function pickApply(i) {
-  if (applyPicked.value >= 0) return
-  applyPicked.value = i
-}
-function stampSeal() {
-  if (!applyCorrect.value || sealed.value) return
-  sealed.value = true
-}
 function finish() {
   if (!sealed.value) return
   emit('complete', {
     originCorrect: originCorrect.value,
     senseCorrect: senseCorrect.value,
-    senseTotal: quest.value.sense.length,
-    strokeTier: strokeTier.value,
+    senseTotal: SENSE_TOTAL,
+    strokeTier: bestTier.value,
     applyCorrect: applyCorrect.value,
     sealed: sealed.value,
     badge: quest.value.badge,
@@ -130,11 +252,48 @@ const strokeTried = ref(0)
 const strokeTier = ref('')
 const strokeMark = ref('')
 const strokeLine = ref('')
-const strokePassed = computed(() => strokeTier.value === 'good' || strokeTier.value === 'ok')
+const bestTier = ref('')
+const bestLine = ref('')
+const strokePassed = computed(() => bestTier.value === 'good' || bestTier.value === 'ok')
+const strokeScore = computed(() => (bestTier.value === 'good' ? 30 : bestTier.value === 'ok' ? 22 : 0))
 const dotLit = ref([false, false, false])
 const dotTimes = [0, 0, 0]
 
 const practiced = computed(() => strokeTried.value > 0)
+
+const liveScore = computed(() => {
+  const o = originCorrect.value ? 20 : 0
+  const s = Math.round((30 * senseCorrect.value) / SENSE_TOTAL)
+  const a = (applyCorrect.value ? 15 : 0) + (sealed.value ? 5 : 0)
+  return Math.min(100, o + s + strokeScore.value + a)
+})
+const scoreLabel = computed(() => {
+  const v = liveScore.value
+  if (v >= 100) return '墨韵满满'
+  if (v >= 85) return '渐入佳境'
+  if (v >= 55) return '墨已落纸'
+  if (v > 0) return '刚起笔'
+  return '待落第一笔'
+})
+
+function rankOf(t) {
+  return t === 'good' ? 3 : t === 'ok' ? 2 : t === 'retry' ? 1 : 0
+}
+function applyResult(tier, mark, line) {
+  strokeTier.value = tier
+  strokeMark.value = mark
+  strokeLine.value = line
+  if (rankOf(tier) > rankOf(bestTier.value)) {
+    bestTier.value = tier
+    bestLine.value = line
+  }
+  if (tier === 'good') {
+    bumpCombo()
+    cheer(ACT_CHEERS.paint)
+  } else if (tier === 'retry') {
+    breakCombo()
+  }
+}
 
 function resetDots() {
   dotLit.value = [false, false, false]
@@ -156,13 +315,29 @@ function clearPaint(silent = false) {
 
 function reset() {
   act.value = 'origin'
+  storyOpen.value = [false, false, false]
   originPicked.value = -1
-  senseIdx.value = 0
-  sensePicked.value = -1
-  senseResults.value = [null, null]
+  senseStage.value = 'spy'
+  spyWrong.value = []
+  spyFound.value = false
+  spyFirst.value = null
+  spyShake.value = -1
+  matchSel.value = -1
+  matchDone.value = [false, false, false]
+  matchScored.value = [true, true, true]
+  matchShake.value = -1
+  matchMsg.value = ''
+  matchMsgBad.value = false
   applyPicked.value = -1
   sealed.value = false
   strokeTried.value = 0
+  strokeTier.value = ''
+  strokeMark.value = ''
+  strokeLine.value = ''
+  bestTier.value = ''
+  bestLine.value = ''
+  combo.value = 0
+  cheerText.value = ''
   clearPaint()
   demoStart = 0
 }
@@ -191,7 +366,6 @@ function softBlob(g, x, y, r, alpha, rgb = '44,50,58') {
 function drawBand(g, pts, widths, fill) {
   g.fillStyle = fill
   g.beginPath()
-  // 上沿
   const upper = []
   const lower = []
   for (let i = 0; i < pts.length; i++) {
@@ -430,9 +604,7 @@ function drawDemo(g, track, now) {
   if (track.kind === 'dots') {
     const dots = track.dots || []
     dots.forEach(([x, y], i) => {
-      if (p > i / dots.length) {
-        softBlob(g, x, y, 16, 0.85, '38,42,48')
-      }
+      if (p > i / dots.length) softBlob(g, x, y, 16, 0.85, '38,42,48')
     })
     g.restore()
     return
@@ -520,9 +692,10 @@ function drawRewards(g, now) {
       g.save()
       g.globalAlpha = (1 - sp) * 0.8
       g.fillStyle = '#b8402c'
-      for (let k = 0; k < 6; k++) {
-        const a = (Math.PI * 2 * k) / 6 + 0.4
-        const d = 13 + sp * 28
+      const petals = r.tier === 'good' ? 9 : 6
+      for (let k = 0; k < petals; k++) {
+        const a = (Math.PI * 2 * k) / petals + 0.4
+        const d = 13 + sp * (r.tier === 'good' ? 36 : 28)
         g.beginPath()
         g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 2.4 * (1 - sp * 0.6), 0, Math.PI * 2)
         g.fill()
@@ -568,7 +741,6 @@ function render(now) {
   bg.addColorStop(1, '#efe8d9')
   g.fillStyle = bg
   g.fillRect(0, 0, W, H)
-  // 宣纸细纹
   g.strokeStyle = 'rgba(140,120,95,.06)'
   g.lineWidth = 1
   for (let y = 26; y < H; y += 34) {
@@ -577,7 +749,6 @@ function render(now) {
     g.lineTo(W, y)
     g.stroke()
   }
-  // 角落小印
   g.fillStyle = 'rgba(140,75,62,.16)'
   g.font = 'bold 11px serif'
   g.textAlign = 'left'
@@ -651,9 +822,7 @@ function onUp() {
   const end = stroke[stroke.length - 1]
   rewards.push({ x: end.x, y: end.y, label: res.mark, tier: res.tier, t0: performance.now() })
   if (rewards.length > 4) rewards.shift()
-  strokeTier.value = res.tier
-  strokeMark.value = res.mark
-  strokeLine.value = res.line
+  applyResult(res.tier, res.mark, res.line)
 }
 
 function finishDotTap(stroke) {
@@ -669,9 +838,7 @@ function finishDotTap(stroke) {
   const showRes = (tier, mark, line, x, y) => {
     rewards.push({ x, y, label: mark, tier, t0: now })
     if (rewards.length > 4) rewards.shift()
-    strokeTier.value = tier
-    strokeMark.value = mark
-    strokeLine.value = line
+    applyResult(tier, mark, line)
   }
   if (q.track.kind === 'dots' && dotLit.value.every(Boolean)) {
     resetDots()
@@ -723,7 +890,7 @@ watch(() => props.lesson?.lid, () => {
   reset()
   nextTick(() => { if (act.value === 'paint') startPaint() })
 })
-watch([act, walked, practiced, originPicked, senseResults, strokePassed, sealed], () => {
+watch([act, walked, practiced, originPicked, senseDone, spyFirst, matchDone, strokePassed, sealed], () => {
   emit('progress', {
     act: act.value,
     total: QUEST_ACTS.length,
@@ -733,7 +900,12 @@ watch([act, walked, practiced, originPicked, senseResults, strokePassed, sealed]
 }, { immediate: true, deep: true })
 
 onMounted(() => { if (act.value === 'paint') nextTick(startPaint) })
-onBeforeUnmount(stopPaint)
+onBeforeUnmount(() => {
+  stopPaint()
+  if (cheerTimer) clearTimeout(cheerTimer)
+  if (spyTimer) clearTimeout(spyTimer)
+  if (matchTimer) clearTimeout(matchTimer)
+})
 
 defineExpose({
   goAct,
@@ -759,6 +931,17 @@ defineExpose({
       </div>
     </header>
 
+    <!-- 墨韵值：一路攒分，连击有奖励 -->
+    <div class="ink-meter" :class="{ full: liveScore >= 100 }">
+      <div class="im-head">
+        <span class="im-title"><i></i> 墨韵值</span>
+        <span class="im-score"><b>{{ liveScore }}</b> / 100 · {{ scoreLabel }}</span>
+        <span v-if="cheerText" :key="cheerText" class="im-cheer">{{ cheerText }}</span>
+        <span v-if="combo >= 2" :key="comboKick" class="im-combo">连击 ×{{ combo }}</span>
+      </div>
+      <div class="im-track"><i :style="{ width: liveScore + '%' }"></i></div>
+    </div>
+
     <!-- 四幕导航 -->
     <nav class="bq-acts" aria-label="笔法四幕">
       <button
@@ -772,82 +955,137 @@ defineExpose({
     </nav>
 
     <div class="bq-body">
-      <!-- 第一幕 · 溯源 -->
+      <!-- 第一幕 · 溯源：启封签读来历 + 翻灵感卡 -->
       <section v-if="act === 'origin'" class="act-panel origin-panel">
         <div class="story-scroll">
-          <span class="scroll-seal">来历</span>
-          <h3>{{ quest.name }}是怎么来的？</h3>
-          <p class="story-text">{{ quest.story }}</p>
-          <div class="story-foot">
-            <span class="sf-tag">画法口诀</span>
-            <p>{{ quest.action }}</p>
-          </div>
-        </div>
-        <div class="q-card">
-          <div class="q-head"><span>第一幕 · 溯源</span><em>来历题</em></div>
-          <h3>{{ quest.origin.q }}</h3>
-          <div class="q-opts">
+          <span class="scroll-seal">来历卷轴</span>
+          <h3>点开三枚封签，听「{{ quest.name }}」怎么来的</h3>
+          <div class="story-picks">
             <button
-              v-for="(opt, i) in quest.origin.options" :key="i" type="button" class="q-opt"
+              v-for="(seg, i) in quest.storySegments" :key="i" type="button"
+              class="story-pick" :class="{ open: storyOpen[i] }" :disabled="storyOpen[i]"
+              @click="flipStory(i)"
+            >
+              <span class="sp-seal">{{ '一二三'[i] }}</span>
+              <span class="sp-text">{{ storyOpen[i] ? '封签已启' : ['画家看见了什么？', '这一笔怎么来的？', '画出来什么味道？'][i] }}</span>
+            </button>
+          </div>
+          <transition-group name="ink-seg" tag="div" class="story-paras">
+            <p v-for="item in visibleSegments" :key="item.i" class="story-seg">{{ item.text }}</p>
+          </transition-group>
+          <transition name="fade">
+            <div v-if="storyAllOpen" class="story-foot">
+              <span class="sf-tag">画法口诀</span>
+              <p>{{ quest.action }}</p>
+            </div>
+          </transition>
+          <p v-if="!storyAllOpen" class="story-hint">还剩 {{ storyLeft }} 枚封签没启 —— 先读来历，再选灵感卡。</p>
+        </div>
+
+        <div class="q-card">
+          <div class="q-head"><span>第一幕 · 溯源</span><em>灵感卡 · 4 选 1</em></div>
+          <h3>{{ quest.origin.q }}</h3>
+          <div class="idea-grid">
+            <button
+              v-for="(opt, i) in quest.origin.options" :key="i" type="button" class="idea-card"
               :class="optClass(originPicked, quest.origin.answer, i)"
               :disabled="originPicked >= 0" @click="pickOrigin(i)"
             >
-              <span class="opt-key">{{ 'ABCD'[i] }}</span>
-              <span class="opt-txt">{{ opt }}</span>
-              <span class="opt-mark">{{ optMark(originPicked, quest.origin.answer, i) }}</span>
+              <span class="idea-icon">{{ quest.origin.icons[i] }}</span>
+              <span class="idea-txt">{{ opt }}</span>
+              <span class="idea-mark">{{ optMark(originPicked, quest.origin.answer, i) }}</span>
             </button>
           </div>
           <transition name="fade">
             <div v-if="originPicked >= 0" class="q-feedback" :class="{ ok: originCorrect }">
-              <b>{{ originCorrect ? '答对啦！' : '差一点：' }}</b>{{ quest.origin.explain }}
+              <b>{{ originCorrect ? '灵感对上了！' : '差一点：' }}</b>{{ quest.origin.explain }}
             </div>
           </transition>
           <div class="q-foot">
-            <span />
+            <span class="q-score">{{ originCorrect ? '+20 墨韵' : '选对 +20 墨韵' }}</span>
             <button type="button" class="btn main" :disabled="originPicked < 0" @click="goAct('sense')">下一幕 · 辨法 →</button>
           </div>
         </div>
       </section>
 
-      <!-- 第二幕 · 辨法 -->
+      <!-- 第二幕 · 辨法：火眼金睛 + 特点连连看 -->
       <section v-else-if="act === 'sense'" class="act-panel sense-panel">
-        <div class="traits-col">
-          <span class="col-tag">这笔法的三个模样</span>
-          <div class="trait-cards">
-            <article v-for="(t, i) in quest.traits" :key="t.title" class="trait-card">
-              <span class="tc-no">0{{ i + 1 }}</span>
-              <h4>{{ t.title }}</h4>
-              <p>{{ t.note }}</p>
-            </article>
+        <div class="sense-main">
+          <div class="mini-tabs">
+            <span :class="{ on: senseStage === 'spy', done: spyFound }"><b>①</b> 火眼金睛</span>
+            <i>→</i>
+            <span :class="{ on: senseStage === 'match', done: matchAllDone }"><b>②</b> 特点连连看</span>
           </div>
-          <div class="dim-note">
-            <span v-for="d in quest.dims" :key="d.k"><em>{{ d.k }}</em>{{ d.v }}</span>
-          </div>
-        </div>
-        <div class="q-card">
-          <div class="q-head"><span>第二幕 · 辨法</span><em>第 {{ senseIdx + 1 }} / {{ quest.sense.length }} 题</em></div>
-          <h3>{{ currentSense.q }}</h3>
-          <div class="q-opts">
-            <button
-              v-for="(opt, i) in currentSense.options" :key="i" type="button" class="q-opt"
-              :class="optClass(sensePicked, currentSense.answer, i)"
-              :disabled="sensePicked >= 0" @click="pickSense(i)"
-            >
-              <span class="opt-key">{{ 'ABCD'[i] }}</span>
-              <span class="opt-txt">{{ opt }}</span>
-              <span class="opt-mark">{{ optMark(sensePicked, currentSense.answer, i) }}</span>
-            </button>
-          </div>
-          <transition name="fade">
-            <div v-if="sensePicked >= 0" class="q-feedback" :class="{ ok: senseResults[senseIdx] }">
-              <b>{{ senseResults[senseIdx] ? '答对啦！' : '差一点：' }}</b>{{ currentSense.explain }}
+
+          <!-- 小游戏 ①：四幅动态小画挑本关笔法 -->
+          <div v-if="senseStage === 'spy'" class="q-card">
+            <div class="q-head"><span>第二幕 · 辨法</span><em>小游戏 ① 火眼金睛</em></div>
+            <h3>四幅小画正在现场落笔，哪一幅是「{{ quest.name }}」？</h3>
+            <div class="spy-grid">
+              <button
+                v-for="(pid, i) in quest.spy.order" :key="pid" type="button" class="spy-item"
+                :class="{
+                  right: spyFound && pid === quest.id,
+                  out: spyWrong.includes(i),
+                  dim: spyFound && pid !== quest.id,
+                  shake: spyShake === i
+                }"
+                :disabled="spyFound || spyWrong.includes(i)" @click="pickSpy(i)"
+              >
+                <span class="spy-art"><BrushMiniDemo :profile-id="pid" :seed="i + 3" /></span>
+                <span class="spy-tag">
+                  {{ spyFound
+                    ? (pid === quest.id ? `正是它 · ${quest.name}` : `这是${brushNameById(pid)}`)
+                    : (spyWrong.includes(i) ? `这是${brushNameById(pid)}，不是它` : `第 ${i + 1} 幅`) }}
+                </span>
+                <span v-if="spyFound && pid === quest.id" class="spy-hit">✓</span>
+              </button>
             </div>
-          </transition>
-          <div class="q-foot">
-            <span class="q-score">辨法答对 {{ senseCorrect }} / {{ quest.sense.length }}</span>
-            <button type="button" class="btn main" :disabled="sensePicked < 0" @click="nextSense">
-              {{ senseIdx < quest.sense.length - 1 ? '下一题 →' : '下一幕 · 试笔 →' }}
-            </button>
+            <transition name="fade">
+              <div v-if="spyFound" class="q-feedback" :class="{ ok: spyFirst }">
+                <b>{{ spyFirst ? '好眼力！' : '找到啦：' }}</b>{{ quest.spy.explain }}
+                <em v-if="!spyFirst" class="fb-note">第一次没点中不要紧，只是这一项少了 1 点墨韵～</em>
+              </div>
+            </transition>
+            <div class="q-foot">
+              <span class="q-score">{{ spyFirst ? '眼力 +1' : spyFirst === false ? '眼力 0 / 1' : '看准了再点，第一次就点中有加分' }}</span>
+              <button type="button" class="btn main" :disabled="!spyFound" @click="senseStage = 'match'">接着玩 · 连连看 →</button>
+            </div>
+          </div>
+
+          <!-- 小游戏 ②：三个特点连连看 -->
+          <div v-else class="q-card">
+            <div class="q-head"><span>第二幕 · 辨法</span><em>小游戏 ② 特点连连看</em></div>
+            <h3>帮「{{ quest.name }}」的三个特点，各找到它的大白话解释</h3>
+            <p class="match-tip">先点左边一张特点卡，再点右边的大白话；一次配对成功才计分。</p>
+            <div class="match-board">
+              <div class="match-col">
+                <button
+                  v-for="(t, i) in quest.traits" :key="i" type="button" class="match-item left-item"
+                  :class="{ sel: matchSel === i, done: matchDone[i] }"
+                  :disabled="matchDone[i]" @click="pickLeft(i)"
+                >
+                  <span class="mi-tag">{{ 'ABC'[i] }}</span><b>{{ t.title }}</b>
+                </button>
+              </div>
+              <div class="match-col right-col">
+                <button
+                  v-for="(li, j) in matchRightOrder" :key="j" type="button" class="match-item right-item"
+                  :class="{ done: matchDone[li], shake: matchShake === j, target: matchSel >= 0 }"
+                  :disabled="matchDone[li]" @click="pickRight(j)"
+                >
+                  <span>{{ quest.traits[li].note }}</span>
+                  <span v-if="matchDone[li]" class="mi-ok">✓ {{ 'ABC'[li] }}</span>
+                </button>
+              </div>
+            </div>
+            <transition name="fade">
+              <div v-if="matchMsg" class="match-msg" :class="{ bad: matchMsgBad }">{{ matchMsg }}</div>
+            </transition>
+            <div class="q-foot">
+              <span class="q-score">配对 {{ matchDoneCount }} / 3 · 一次配对 {{ matchScoredCount }} / 3 · 眼力 {{ spyScored }} / 1</span>
+              <button type="button" class="btn main" :disabled="!matchAllDone" @click="goAct('paint')">下一幕 · 试笔 →</button>
+            </div>
           </div>
         </div>
       </section>
@@ -870,6 +1108,9 @@ defineExpose({
           <div class="paint-ctrls">
             <button type="button" class="btn ghost" @click="playDemo">▶ 看一笔示范</button>
             <button type="button" class="btn ghost" @click="clearPaint">↺ 重画一笔</button>
+            <span v-if="bestTier" class="paint-best" :class="bestTier">
+              已达成：{{ bestTier === 'good' ? '妙 ★★★' : '好 ★★' }}
+            </span>
           </div>
         </div>
         <div class="paint-right">
@@ -891,17 +1132,36 @@ defineExpose({
               <p>{{ strokeTier ? strokeLine : (strokeTried ? '抬笔后会盖印点评' : '顺着朱红虚线走，别怕画歪') }}</p>
             </div>
           </div>
+          <p v-if="bestTier === 'ok' && strokeTier !== 'good'" class="paint-urge">已经过关啦；不服气可以重画一笔，冲「妙」拿满 30 墨韵！</p>
           <div class="q-foot">
-            <span />
+            <span class="q-score">试笔可得 +{{ strokeScore }} 墨韵</span>
             <button type="button" class="btn main" :disabled="!strokePassed" @click="goAct('apply')">下一幕 · 入画 →</button>
           </div>
         </div>
       </section>
 
-      <!-- 第四幕 · 入画 -->
+      <!-- 第四幕 · 入画：补画 + 盖章落款 -->
       <section v-else class="act-panel apply-panel">
+        <div class="restore-stage">
+          <div class="restore-paper" :class="{ done: applyCorrect }">
+            <span class="rp-tag">补画台</span>
+            <div class="rp-art">
+              <BrushMiniDemo v-if="applyCorrect" :profile-id="quest.id" :seed="5" />
+              <div v-else class="rp-empty">
+                <span class="rp-blot" aria-hidden="true"></span>
+                <p>这里还缺「{{ quest.name }}」的一笔</p>
+              </div>
+            </div>
+            <div class="rp-caption">
+              <b>{{ lesson?.title || quest.name }}</b>
+              <span>{{ applyCorrect ? `补上${quest.name}，画面一下就活了！` : '答对右边的题，把这一笔补进画里' }}</span>
+            </div>
+          </div>
+          <p class="restore-hint">{{ applyCorrect ? '补画成功！去右边盖印落款，收下你的笔法印。' : '看情境，挑出最合适的那一招。' }}</p>
+        </div>
+
         <div class="q-card">
-          <div class="q-head"><span>第四幕 · 入画</span><em>运用题</em></div>
+          <div class="q-head"><span>第四幕 · 入画</span><em>补画选择</em></div>
           <h3>{{ quest.apply.q }}</h3>
           <div class="q-opts">
             <button
@@ -916,30 +1176,29 @@ defineExpose({
           </div>
           <transition name="fade">
             <div v-if="applyPicked >= 0" class="q-feedback" :class="{ ok: applyCorrect }">
-              <b>{{ applyCorrect ? '答对啦！' : '差一点：' }}</b>{{ quest.apply.explain }}
+              <b>{{ applyCorrect ? '补对啦！' : '差一点：' }}</b>{{ quest.apply.explain }}
             </div>
           </transition>
-        </div>
-        <div class="seal-stage" :class="{ ready: applyCorrect, sealed }">
-          <div class="mini-scroll">
-            <span class="ms-title">{{ lesson?.title || quest.name }}</span>
-            <span class="ms-line"></span>
-            <span class="ms-sub">本关笔法 · {{ quest.name }} — {{ quest.work }}</span>
-            <button
-              type="button" class="big-seal" :class="{ stamped: sealed }"
-              :disabled="!applyCorrect || sealed" :title="sealed ? '已盖章' : '点一下盖章落款'" @click="stampSeal"
-            >
-              <span>{{ sealed ? '印' : '盖印' }}</span>
-            </button>
-          </div>
-          <p class="seal-hint">
-            {{ sealed ? '啪！朱印落定，四幕闯关完成。' : applyCorrect ? '答对啦，点一下朱印，为这幅小画落款。' : '先把上面的运用题答对，再来落款盖章。' }}
-          </p>
-          <div class="q-foot">
-            <span />
-            <button type="button" class="btn main finish" :disabled="!sealed" @click="finish">
-              领取「{{ quest.badge }}」· 完成本关 →
-            </button>
+
+          <div v-if="applyCorrect" class="seal-row">
+            <div class="mini-scroll">
+              <span class="ms-title">{{ lesson?.title || quest.name }}</span>
+              <span class="ms-line"></span>
+              <span class="ms-sub">本关笔法 · {{ quest.name }} — {{ quest.work }}</span>
+              <button
+                type="button" class="big-seal" :class="{ stamped: sealed }"
+                :disabled="sealed" :title="sealed ? '已盖章' : '点一下盖章落款'" @click="stampSeal"
+              >
+                <span>{{ sealed ? '印' : '盖印' }}</span>
+              </button>
+            </div>
+            <p class="seal-hint">{{ sealed ? '啪！朱印落定，四幕闯关完成。' : '点一下朱印，为这幅小画落款。' }}</p>
+            <div class="q-foot">
+              <span class="q-score">{{ sealed ? '+5 墨韵' : '盖章 +5 墨韵' }}</span>
+              <button type="button" class="btn main finish" :disabled="!sealed" @click="finish">
+                领取「{{ quest.badge }}」· 完成本关 →
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -955,7 +1214,7 @@ defineExpose({
   display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
   background: linear-gradient(120deg, #fffdf8, #f7f0e4);
   border: 1px solid #e2d7c5; border-left: 4px solid var(--color-accent);
-  border-radius: 12px; padding: 16px 22px; margin-bottom: 14px;
+  border-radius: 12px; padding: 16px 22px; margin-bottom: 12px;
 }
 .bq-kicker { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #8c4b3e; letter-spacing: .5px; }
 .bq-kicker i { width: 6px; height: 6px; border-radius: 50%; background: #b8402c; display: inline-block; }
@@ -967,6 +1226,38 @@ defineExpose({
 .dim { text-align: center; background: #faf5ec; border: 1px solid #e7dcc8; border-radius: 8px; padding: 7px 10px; min-width: 70px; }
 .dim span { display: block; font-size: 10px; color: var(--color-muted); letter-spacing: 1px; }
 .dim b { font-family: var(--font-serif); font-size: 14px; color: var(--color-accent); font-weight: 600; }
+
+/* 墨韵值 */
+.ink-meter {
+  position: relative; background: linear-gradient(120deg, #fffdf8, #f6efe2);
+  border: 1px solid #e5d9c5; border-radius: 12px; padding: 10px 18px 12px; margin-bottom: 14px;
+}
+.im-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 7px; font-size: 12.5px; color: #7a6856; }
+.im-title { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-serif); font-size: 14px; color: var(--color-accent); letter-spacing: 1px; }
+.im-title i { width: 7px; height: 7px; border-radius: 50%; background: #b8402c; box-shadow: 0 0 0 3px rgba(184, 64, 44, .14); }
+.im-score { font-variant-numeric: tabular-nums; }
+.im-score b { font-family: var(--font-serif); font-size: 18px; color: #b8402c; margin-right: 2px; }
+.im-cheer {
+  font-family: var(--font-serif); font-size: 12px; color: #fff; background: #b8402c;
+  border-radius: 999px; padding: 3px 12px; box-shadow: 0 3px 10px rgba(184, 64, 44, .28);
+  animation: cheerPop .32s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+.im-combo {
+  margin-left: auto; font-size: 12px; font-weight: 700; color: #b8402c;
+  background: #fbe9e2; border: 1px solid rgba(184, 64, 44, .28); border-radius: 999px; padding: 3px 11px;
+  animation: comboPop .38s cubic-bezier(.2, 1.6, .4, 1) both;
+}
+@keyframes cheerPop { from { opacity: 0; transform: translateY(6px) scale(.88); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes comboPop { from { transform: scale(.55) rotate(-6deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+.im-track { height: 9px; border-radius: 999px; background: #efe4d2; overflow: hidden; box-shadow: inset 0 1px 2px rgba(120, 90, 50, .12); }
+.im-track i {
+  display: block; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #d7a15a, #b8402c);
+  transition: width .55s cubic-bezier(.2, .8, .3, 1);
+  box-shadow: 0 0 10px rgba(184, 64, 44, .35);
+}
+.ink-meter.full .im-track i { background: linear-gradient(90deg, #e0b25e, #b8402c, #8c3b2a); }
+.ink-meter.full { border-color: rgba(184, 64, 44, .35); box-shadow: 0 4px 16px rgba(184, 64, 44, .1); }
 
 /* 四幕导航 */
 .bq-acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
@@ -992,7 +1283,7 @@ defineExpose({
 /* 面板通用 */
 .act-panel { display: grid; gap: 18px; align-items: start; }
 .origin-panel { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
-.sense-panel { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); }
+.sense-panel { grid-template-columns: 1fr; }
 .paint-panel { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
 .apply-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 
@@ -1011,18 +1302,35 @@ defineExpose({
   background: #b8402c; border-radius: 4px; padding: 3px 9px; letter-spacing: 2px;
   box-shadow: 0 2px 8px rgba(184, 64, 44, .25);
 }
-.story-scroll h3 { font-family: var(--font-serif); font-size: 21px; margin: 10px 0 10px; color: var(--color-ink); }
-.story-text { font-size: 14.5px; line-height: 2; color: #4b4037; margin: 0 0 16px; text-indent: 2em; }
+.story-scroll h3 { font-family: var(--font-serif); font-size: 20px; margin: 10px 0 12px; color: var(--color-ink); }
+.story-picks { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.story-pick {
+  display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 7px;
+  border-radius: 999px; border: 1.5px dashed #c9a98f; background: #fff9f1; color: #8c4b3e;
+  cursor: pointer; font-size: 12.5px; transition: transform .2s, border-color .2s, box-shadow .2s, background .2s;
+}
+.story-pick:hover:not(:disabled) { transform: translateY(-2px); border-color: #b8402c; box-shadow: 0 4px 10px rgba(140, 75, 62, .16); }
+.story-pick:disabled { cursor: default; }
+.story-pick.open { border-style: solid; border-color: #e2d7c5; background: #f4eee2; color: #a08f7d; }
+.sp-seal {
+  flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  background: #b8402c; color: #fff; font-family: var(--font-serif); font-size: 12px;
+}
+.story-pick.open .sp-seal { background: #cbbba2; }
+.story-paras { display: grid; gap: 8px; margin-bottom: 12px; }
+.story-seg { margin: 0; font-size: 14.5px; line-height: 2; color: #4b4037; text-indent: 2em; }
+.ink-seg-enter-active { transition: opacity .5s ease, transform .5s ease, filter .5s ease; }
+.ink-seg-enter-from { opacity: 0; transform: translateY(-10px); filter: blur(3px); }
+.ink-seg-move { transition: transform .35s ease; }
 .story-foot { display: flex; gap: 10px; align-items: flex-start; padding-top: 12px; border-top: 1px dashed #e0d2bd; }
 .sf-tag { flex: none; font-size: 11px; color: var(--color-accent); border: 1px solid rgba(140, 75, 62, .35); border-radius: 999px; padding: 2px 9px; margin-top: 2px; }
 .story-foot p { margin: 0; font-size: 13.5px; line-height: 1.8; color: #5a4a3e; }
 .story-foot p::before { content: '“'; color: #b8402c; }
 .story-foot p::after { content: '”'; color: #b8402c; }
+.story-hint { margin: 6px 0 0; font-size: 12px; color: #a08f7d; }
 
 /* 题卡 */
-.q-card {
-  background: var(--color-card); border: 1px solid var(--color-line); border-radius: 12px; padding: 20px 22px;
-}
+.q-card { background: var(--color-card); border: 1px solid var(--color-line); border-radius: 12px; padding: 20px 22px; min-width: 0; }
 .q-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .q-head span { font-family: var(--font-serif); font-size: 13px; color: var(--color-accent); letter-spacing: 1px; }
 .q-head em { font-style: normal; font-size: 11px; color: #8c7a68; background: #f6eee0; border-radius: 999px; padding: 2px 10px; }
@@ -1047,7 +1355,7 @@ defineExpose({
 .q-opt.right { border-color: #4a7a4a; background: #eef5ee; }
 .q-opt.right .opt-key { background: #4a7a4a; border-color: #4a7a4a; color: #fff; }
 .q-opt.right .opt-mark { color: #4a7a4a; }
-.q-opt.wrong { border-color: #b8402c; background: #fbeeee; }
+.q-opt.wrong { border-color: #b8402c; background: #fbeeee; animation: cardShake .4s ease; }
 .q-opt.wrong .opt-key { background: #b8402c; border-color: #b8402c; color: #fff; }
 .q-opt.wrong .opt-mark { color: #b8402c; }
 .q-feedback {
@@ -1056,7 +1364,8 @@ defineExpose({
 }
 .q-feedback.ok { background: #eef5ee; border-left-color: #6f9a6f; }
 .q-feedback b { color: var(--color-ink); margin-right: 6px; }
-.q-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.fb-note { display: block; margin-top: 4px; font-style: normal; font-size: 12px; color: #8c7a68; }
+.q-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
 .q-score { font-size: 12px; color: var(--color-muted); }
 .btn {
   border-radius: 8px; padding: 9px 20px; font-size: 13.5px; cursor: pointer;
@@ -1069,28 +1378,99 @@ defineExpose({
 .btn.main:hover:not(:disabled) { background: #7e3f34; color: #fff; }
 .btn.finish { background: #b8402c; box-shadow: 0 4px 12px rgba(184, 64, 44, .25); }
 
-/* 第二幕：三个特点 */
-.traits-col { display: grid; gap: 12px; align-content: start; }
-.col-tag { font-family: var(--font-serif); font-size: 13px; color: var(--color-accent); letter-spacing: 1px; }
-.trait-cards { display: grid; gap: 9px; }
-.trait-card {
-  position: relative; background: linear-gradient(120deg, #fffdf8, #f8f1e5);
-  border: 1px solid #e4d9c7; border-radius: 10px; padding: 12px 16px 12px 52px;
-  transition: transform .2s, box-shadow .2s;
+/* 溯源 · 灵感卡 */
+.idea-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.idea-card {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  text-align: left; padding: 12px 12px 11px; border-radius: 10px; min-height: 96px;
+  border: 1.5px solid var(--color-line); background: #fffdf8; color: var(--color-ink); cursor: pointer;
+  transition: transform .18s, border-color .18s, box-shadow .18s, background .18s;
 }
-.trait-card:hover { transform: translateX(4px); box-shadow: 0 4px 14px rgba(80, 60, 40, .08); }
-.tc-no {
-  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
-  font-family: var(--font-serif); font-size: 13px; color: #fff; background: #b8402c;
-  width: 26px; height: 26px; border-radius: 5px; display: grid; place-items: center; transform: translateY(-50%) rotate(-4deg);
+.idea-card:hover:not(:disabled) { transform: translateY(-3px); border-color: #c9a88f; box-shadow: 0 6px 16px rgba(120, 90, 60, .12); }
+.idea-card:disabled { cursor: default; }
+.idea-icon { font-size: 22px; line-height: 1; }
+.idea-txt { font-size: 13px; line-height: 1.55; }
+.idea-mark { position: absolute; right: 8px; top: 8px; font-weight: 700; }
+.idea-card.picked { border-color: var(--color-accent); background: #fbf5f0; }
+.idea-card.right { border-color: #4a7a4a; background: #eef5ee; }
+.idea-card.right .idea-mark { color: #4a7a4a; }
+.idea-card.wrong { border-color: #b8402c; background: #fbeeee; animation: cardShake .4s ease; }
+.idea-card.wrong .idea-mark { color: #b8402c; }
+@keyframes cardShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
 }
-.trait-card h4 { margin: 0 0 2px; font-family: var(--font-serif); font-size: 16px; color: var(--color-ink); }
-.trait-card p { margin: 0; font-size: 12.5px; line-height: 1.65; color: var(--color-ink-light); }
-.dim-note { display: flex; flex-wrap: wrap; gap: 8px; }
-.dim-note span { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--color-ink-light); background: #f7f1e4; border: 1px solid #e6dac6; border-radius: 999px; padding: 4px 11px; }
-.dim-note em { font-style: normal; color: var(--color-accent); font-weight: 600; }
 
-/* 第三幕：试笔 */
+/* 辨法 · 小游戏 */
+.sense-main { display: grid; gap: 12px; min-width: 0; }
+.mini-tabs { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: #a08f7d; flex-wrap: wrap; }
+.mini-tabs span {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px;
+  border-radius: 999px; border: 1px solid #e6dac6; background: #fffdf8;
+}
+.mini-tabs span b { font-family: var(--font-serif); }
+.mini-tabs span.on { color: var(--color-accent); border-color: var(--color-accent); background: #fff7f0; box-shadow: 0 0 0 3px rgba(140, 75, 62, .08); }
+.mini-tabs span.done { color: #fff; background: #b8402c; border-color: #b8402c; }
+.mini-tabs i { font-style: normal; color: #c9bda6; }
+
+.spy-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 6px; }
+.spy-item {
+  position: relative; padding: 8px 8px 9px; border-radius: 12px; border: 2px solid #e6dac6;
+  background: #fffdf7; cursor: pointer; text-align: center;
+  transition: transform .18s, border-color .18s, box-shadow .18s, opacity .3s;
+}
+.spy-item:hover:not(:disabled) { transform: translateY(-4px) rotate(-.6deg); border-color: #c9a88f; box-shadow: 0 8px 18px rgba(100, 70, 40, .14); }
+.spy-item:disabled { cursor: default; }
+.spy-art { display: block; border-radius: 8px; overflow: hidden; background: #f6efe2; }
+.spy-art :deep(canvas) { display: block; width: 100%; height: auto; aspect-ratio: 168 / 96; }
+.spy-tag { display: block; margin-top: 6px; font-size: 11.5px; color: #8c7a68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spy-item.right { border-color: #4a7a4a; background: #f2f8f1; box-shadow: 0 0 0 4px rgba(74, 122, 74, .12); }
+.spy-item.right .spy-tag { color: #3f6b3f; font-weight: 700; }
+.spy-item.out { opacity: .45; border-style: dashed; }
+.spy-item.dim { opacity: .5; }
+.spy-item.shake { animation: cardShake .4s ease; border-color: #b8402c; }
+.spy-hit {
+  position: absolute; right: -6px; top: -8px; width: 26px; height: 26px; border-radius: 50%;
+  background: #4a7a4a; color: #fff; display: grid; place-items: center; font-size: 14px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .18); animation: sealPop .35s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+@keyframes sealPop { from { opacity: 0; transform: scale(1.8) rotate(-14deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+
+.match-tip { margin: -6px 0 12px; font-size: 12.5px; color: #8c7a68; }
+.match-board { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 14px; }
+.match-col { display: grid; gap: 9px; align-content: start; }
+.match-item {
+  position: relative; display: flex; align-items: center; gap: 8px; text-align: left; width: 100%;
+  padding: 11px 12px; border-radius: 10px; border: 1.5px solid var(--color-line);
+  background: #fffdf8; color: var(--color-ink); font-size: 13px; line-height: 1.55; cursor: pointer;
+  transition: border-color .18s, background .18s, transform .18s, box-shadow .18s;
+}
+.match-item:hover:not(:disabled) { border-color: #c9a88f; transform: translateX(2px); }
+.match-item:disabled { cursor: default; }
+.left-item { min-height: 54px; }
+.left-item b { font-family: var(--font-serif); font-size: 14.5px; }
+.mi-tag {
+  flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 11px; color: #fff; background: #c9b8a0;
+}
+.left-item.sel { border-color: var(--color-accent); background: #fff7f0; box-shadow: 0 0 0 3px rgba(140, 75, 62, .1); transform: translateX(4px); }
+.left-item.sel .mi-tag { background: #b8402c; }
+.left-item.done, .right-item.done { border-color: #cddccb; background: #f2f8f1; color: #5f7a5f; }
+.left-item.done .mi-tag { background: #6f9a6f; }
+.right-item.target { border-style: dashed; border-color: #d8bfa8; }
+.right-item.done { border-style: solid; }
+.mi-ok { flex: none; margin-left: auto; font-size: 11.5px; font-weight: 700; color: #4a7a4a; }
+.match-item.shake { animation: cardShake .4s ease; border-color: #b8402c; background: #fbeeee; }
+.match-msg {
+  margin-top: 10px; font-size: 12.5px; line-height: 1.7; color: #4a7a4a;
+  background: #eef5ee; border-radius: 8px; padding: 8px 12px; border-left: 3px solid #6f9a6f;
+}
+.match-msg.bad { color: #8c3b2a; background: #fbeeee; border-left-color: #c8837a; }
+
+/* 试笔 */
 .paint-left { min-width: 0; }
 .paint-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
 .p-tag { font-family: var(--font-serif); font-size: 12px; color: #fff; background: var(--color-accent); border-radius: 4px; padding: 3px 10px; }
@@ -1105,8 +1485,11 @@ defineExpose({
   color: #8c4b3e; background: rgba(255, 253, 248, .85); border: 1px solid rgba(140, 75, 62, .25);
   border-radius: 999px; padding: 2px 10px; pointer-events: none;
 }
-.paint-ctrls { display: flex; gap: 8px; margin-top: 10px; }
+.paint-ctrls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .paint-ctrls .btn { padding: 7px 14px; font-size: 12.5px; }
+.paint-best { font-size: 12px; font-weight: 700; margin-left: auto; border-radius: 999px; padding: 3px 11px; }
+.paint-best.good { color: #fff; background: #b8402c; }
+.paint-best.ok { color: #8c4b3e; background: #fbf0dd; border: 1px solid #e6d2ad; }
 .paint-right { display: grid; gap: 12px; align-content: start; min-width: 0; }
 .paint-invite {
   display: flex; gap: 10px; align-items: flex-start; background: #fbf5ec;
@@ -1137,29 +1520,55 @@ defineExpose({
 .paint-result.idle .pr-mark { background: #c9b8a0; box-shadow: none; }
 .paint-result b { display: block; font-family: var(--font-serif); font-size: 15px; color: var(--color-ink); margin-bottom: 2px; }
 .paint-result p { margin: 0; font-size: 12.5px; line-height: 1.65; color: var(--color-ink-light); }
+.paint-urge { margin: 0; font-size: 12px; line-height: 1.7; color: #8c4b3e; background: #fbf0dd; border-radius: 8px; padding: 8px 11px; }
 
-/* 第四幕：入画落款 */
-.apply-panel .q-card { align-self: start; }
-.seal-stage {
-  background: linear-gradient(160deg, #fffdf8, #f5eddf);
-  border: 1px solid #e2d7c5; border-radius: 12px; padding: 18px 22px 16px; text-align: center;
+/* 入画 · 补画台 & 落款 */
+.restore-stage { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.restore-paper {
+  position: relative; background: linear-gradient(160deg, #fffdf8, #f4ecdd);
+  border: 1px solid #e2d7c5; border-radius: 12px; padding: 20px 16px 14px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .6);
 }
+.rp-tag {
+  position: absolute; left: 14px; top: -11px; font-family: var(--font-serif); font-size: 12px; color: #fff;
+  background: #b8402c; border-radius: 4px; padding: 2px 10px; box-shadow: 0 2px 8px rgba(184, 64, 44, .25);
+}
+.rp-art {
+  border-radius: 8px; overflow: hidden; background: #f7f0e3; border: 1.5px dashed #dbcbb2;
+  min-height: 150px; display: grid; place-items: center; transition: border-color .3s, background .3s;
+}
+.restore-paper.done .rp-art { border-style: solid; border-color: #d6c2a6; background: #fbf6ec; animation: paperGlow .8s ease both; }
+.rp-art :deep(canvas) { display: block; width: 100%; height: auto; aspect-ratio: 168 / 96; }
+@keyframes paperGlow { 0% { box-shadow: 0 0 0 0 rgba(184, 64, 44, .35); } 100% { box-shadow: 0 0 0 12px rgba(184, 64, 44, 0); } }
+.rp-empty { text-align: center; color: #b3a08a; padding: 24px 10px; }
+.rp-empty p { margin: 10px 0 0; font-size: 12.5px; }
+.rp-blot {
+  display: inline-block; width: 46px; height: 46px; border-radius: 50%; border: 2px dashed #cbb89f;
+  position: relative; animation: blotPulse 1.8s ease-in-out infinite;
+}
+.rp-blot::after { content: '+'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; color: #c0ab90; }
+@keyframes blotPulse { 0%, 100% { transform: scale(1); opacity: .8; } 50% { transform: scale(1.08); opacity: 1; } }
+.rp-caption { margin-top: 10px; text-align: center; display: grid; gap: 2px; }
+.rp-caption b { font-family: var(--font-serif); font-size: 17px; color: var(--color-ink); letter-spacing: 2px; }
+.rp-caption span { font-size: 12px; color: var(--color-muted); }
+.restore-hint { margin: 0; font-size: 12.5px; color: var(--color-ink-light); text-align: center; }
+.seal-row { margin-top: 14px; padding-top: 14px; border-top: 1px dashed #e0d2bd; }
 .mini-scroll {
   position: relative; background: #fffdf7; border: 1px solid #e6dac5; border-radius: 8px;
-  padding: 18px 22px 18px; margin-bottom: 10px; box-shadow: 0 3px 12px rgba(120, 95, 60, .06);
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 16px 18px 14px; margin-bottom: 10px; box-shadow: 0 3px 12px rgba(120, 95, 60, .06);
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
 }
-.ms-title { font-family: var(--font-serif); font-size: 22px; color: var(--color-ink); letter-spacing: 3px; }
+.ms-title { font-family: var(--font-serif); font-size: 20px; color: var(--color-ink); letter-spacing: 3px; }
 .ms-line { width: 120px; height: 1px; background: linear-gradient(90deg, transparent, #cbbc9f, transparent); }
 .ms-sub { font-size: 12px; color: var(--color-muted); letter-spacing: 1px; }
 .big-seal {
-  position: relative; width: 66px; height: 66px; border-radius: 8px; margin-top: 4px;
+  position: relative; width: 62px; height: 62px; border-radius: 8px; margin-top: 4px;
   border: 2px solid #b8402c; background: #fff8f2; color: #b8402c;
-  font-family: var(--font-serif); font-size: 18px; letter-spacing: 1px; cursor: pointer;
+  font-family: var(--font-serif); font-size: 17px; letter-spacing: 1px; cursor: pointer;
   transition: transform .2s, box-shadow .2s, opacity .2s;
 }
 .big-seal:hover:not(:disabled) { transform: scale(1.06) rotate(-3deg); box-shadow: 0 4px 14px rgba(184, 64, 44, .25); }
-.big-seal:disabled { opacity: .45; cursor: not-allowed; }
+.big-seal:disabled { opacity: .55; cursor: not-allowed; }
 .big-seal.stamped {
   background: #b8402c; color: #fff; opacity: 1;
   animation: sealStamp .5s cubic-bezier(.2, 1.5, .4, 1) both;
@@ -1170,14 +1579,15 @@ defineExpose({
   65% { transform: scale(.9) rotate(3deg); opacity: 1; }
   100% { transform: scale(1) rotate(-4deg); opacity: 1; }
 }
-.seal-hint { font-size: 12.5px; color: var(--color-ink-light); margin: 0 0 4px; line-height: 1.7; }
+.seal-hint { font-size: 12.5px; color: var(--color-ink-light); margin: 0; line-height: 1.7; text-align: center; }
 
-.fade-enter-active, .fade-leave-active { transition: opacity .2s ease, transform .2s ease; }
-.fade-enter-from, .fade-leave-to { opacity: 0; transform: translateY(4px); }
+.fade-enter-active, .fade-leave-active { transition: opacity .22s ease, transform .22s ease; }
+.fade-enter-from, .fade-leave-to { opacity: 0; transform: translateY(5px); }
 
 @media (max-width: 980px) {
-  .origin-panel, .sense-panel, .paint-panel, .apply-panel { grid-template-columns: 1fr; }
+  .origin-panel, .paint-panel, .apply-panel { grid-template-columns: 1fr; }
   .bq-dims { grid-template-columns: repeat(4, minmax(56px, 1fr)); width: 100%; }
+  .spy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 620px) {
   .bq-head { padding: 14px 16px; }
@@ -1186,9 +1596,8 @@ defineExpose({
   .act-copy small { white-space: normal; }
   .q-card { padding: 16px; }
   .btn { padding: 8px 14px; font-size: 13px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .act-tab, .trait-card, .big-seal, .btn { transition: none; }
-  .big-seal.stamped { animation: none; }
+  .idea-grid { grid-template-columns: 1fr; }
+  .match-board { grid-template-columns: 1fr; }
+  .im-combo { margin-left: 0; }
 }
 </style>

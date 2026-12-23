@@ -11,11 +11,76 @@ import { GUIDE_TRACKS, PRACTICE_WORDS, PRACTICE_INVITES } from './brushCoach'
 import { QUEST_REWARDS } from './brushNarration'
 
 export const QUEST_ACTS = [
-  { key: 'origin', name: '溯源', hint: '这笔法怎么来的' },
-  { key: 'sense', name: '辨法', hint: '用笔特点辨一辨' },
-  { key: 'paint', name: '试笔', hint: '亲手落墨一笔' },
-  { key: 'apply', name: '入画', hint: '入画落款盖章' }
+  { key: 'origin', name: '溯源', hint: '翻卷轴 · 选灵感' },
+  { key: 'sense', name: '辨法', hint: '火眼金睛 · 连连看' },
+  { key: 'paint', name: '试笔', hint: '亲手落一笔' },
+  { key: 'apply', name: '入画', hint: '补画 · 落款盖章' }
 ]
+
+/** 溯源题四个选项的小图标（right 为正确项，wrongs 与 wrongs 顺序一致） */
+const ORIGIN_ICONS = {
+  longline: { right: '🌧️', wrongs: ['🪨', '🌫️', '🌀'] },
+  chop: { right: '🪨', wrongs: ['🌧️', '🌫️', '☁️'] },
+  dot: { right: '🌫️', wrongs: ['🪨', '🎐', '🌧️'] },
+  swirl: { right: '🌀', wrongs: ['🌧️', '🪨', '⚫'] },
+  blank: { right: '🚣', wrongs: ['🌊', '🎨', '🖌️'] },
+  ink: { right: '🍶', wrongs: ['🪨', '🌫️', '🎋'] },
+  line: { right: '🧵', wrongs: ['🪨', '✒️', '🌊'] },
+  color: { right: '🏞️', wrongs: ['🖌️', '🌊', '⚫'] },
+  composite: { right: '📜', wrongs: ['🎨', '✏️', '🌊'] }
+}
+
+/**
+ * 辨法第一关「火眼金睛」：四幅动态小画里挑出本关笔法。
+ * order 为打乱后的四个笔法 id（含本关自身，位置各不相同），explain 为揭晓解说。
+ */
+const SPY = {
+  longline: {
+    order: ['chop', 'dot', 'longline', 'swirl'],
+    explain: '一条条长线顺着山坡披下来，不急不躁——这正是披麻皴。方劈、横点、圆卷都是别家的脾气。'
+  },
+  chop: {
+    order: ['chop', 'longline', 'swirl', 'dot'],
+    explain: '侧锋一扫，方硬的切面就出来了，像斧头劈石头——这就是斧劈皴。'
+  },
+  dot: {
+    order: ['longline', 'dot', 'chop', 'line'],
+    explain: '卧笔横点，点点聚成一团、散开几颗，像雨雾里的米氏云山——这就是点苔兼米点。'
+  },
+  swirl: {
+    order: ['longline', 'chop', 'dot', 'swirl'],
+    explain: '手腕转着圈走笔，线条圆转连绵，石头像泡在云气里——这就是卷云皴。'
+  },
+  blank: {
+    order: ['dot', 'ink', 'blank', 'swirl'],
+    explain: '画面只占一角，大片纸面空着不画，留白反倒成了主角——这就是留白。'
+  },
+  ink: {
+    order: ['ink', 'longline', 'dot', 'color'],
+    explain: '大块落墨、层层晕开，浓淡干湿分出好几层——这就是泼墨墨法。'
+  },
+  line: {
+    order: ['chop', 'swirl', 'line', 'longline'],
+    explain: '不涂不染，只靠一根中锋线提按出粗细——这就是线描白描。'
+  },
+  color: {
+    order: ['line', 'color', 'ink', 'dot'],
+    explain: '先有墨骨，再薄薄罩上赭石、石青石绿——这就是设色。'
+  },
+  composite: {
+    order: ['composite', 'line', 'blank', 'chop'],
+    explain: '几笔简形，题诗落款再盖朱印，诗书画印凑成一卷——这就是综合写意。'
+  }
+}
+
+/** 彩蛋：各幕通关的小评语 */
+export const ACT_CHEERS = {
+  origin: '来历摸清啦！',
+  spy: '眼力可以，一眼就认出它！',
+  match: '特点全对上了，记得真牢！',
+  paint: '这一笔有味道！',
+  apply: '补上这一笔，整幅画活啦！'
+}
 
 /** 九种笔法的闯关名片 */
 const META = {
@@ -355,11 +420,44 @@ export function groupForLesson(lesson) {
 }
 
 /** 题目组装：把正确项按序号错开放，避免答案总在同一个位置 */
-function buildQuestion(raw, seed) {
+function buildQuestion(raw, seed, icons) {
   const pos = (seed * 3 + 1) % 4
-  const options = raw.wrongs.slice(0, 3)
-  options.splice(pos, 0, raw.right)
-  return { q: raw.q, options, answer: pos, explain: raw.explain }
+  const items = raw.wrongs.slice(0, 3).map((text, i) => ({
+    text,
+    icon: icons?.wrongs?.[i] || '·'
+  }))
+  items.splice(pos, 0, { text: raw.right, icon: icons?.right || '·' })
+  return {
+    q: raw.q,
+    options: items.map((x) => x.text),
+    icons: items.map((x) => x.icon),
+    answer: pos,
+    explain: raw.explain
+  }
+}
+
+/** 来历故事切成三段，供「卷轴封签」逐段翻开 */
+function splitStory(story) {
+  const sents = (String(story || '').match(/[^。！？]+[。！？]?/g) || []).filter((s) => s.trim())
+  if (sents.length >= 3) {
+    const groups = [[], [], []]
+    sents.forEach((s, i) => groups[Math.min(2, Math.floor((i * 3) / sents.length))].push(s))
+    return groups.map((g) => g.join('')).filter(Boolean)
+  }
+  const s = String(story || '')
+  const n = Math.ceil(s.length / 3)
+  return [s.slice(0, n), s.slice(n, n * 2), s.slice(n * 2)].filter(Boolean)
+}
+
+/** 按 id 取笔法名字（火眼金睛揭晓干扰项用） */
+export function brushNameById(id) {
+  return (META[id] || META.longline).name
+}
+
+/** 提示：每类笔法在连连看里的顺序（右侧打乱） */
+const MATCH_ORDER = {
+  longline: [1, 2, 0], chop: [2, 0, 1], dot: [0, 2, 1], swirl: [1, 0, 2], blank: [2, 1, 0],
+  ink: [1, 2, 0], line: [2, 0, 1], color: [0, 2, 1], composite: [1, 0, 2]
 }
 
 /** 生成某关的四幕闯关内容 */
@@ -369,6 +467,7 @@ export function buildBrushQuest(lesson) {
   const bank = BANKS[id] || BANKS.longline
   const profile = profileOfId(id)
   const reward = QUEST_REWARDS[id] || QUEST_REWARDS.longline
+  const spyRaw = SPY[id] || SPY.longline
   return {
     id,
     name: meta.name,
@@ -378,11 +477,17 @@ export function buildBrushQuest(lesson) {
     analogy: profile.analogy,
     action: profile.action,
     story: profile.story,
+    storySegments: splitStory(profile.story),
     traits: profile.traits,
     dims: bank.dims,
-    origin: buildQuestion(bank.origin, 0),
+    origin: buildQuestion(bank.origin, 0, ORIGIN_ICONS[id]),
     sense: bank.sense.map((q, i) => buildQuestion(q, i + 1)),
     apply: buildQuestion(bank.apply, 3),
+    spy: {
+      order: spyRaw.order.slice(),
+      explain: spyRaw.explain
+    },
+    matchOrder: (MATCH_ORDER[id] || MATCH_ORDER.longline).slice(),
     track: GUIDE_TRACKS[id] || GUIDE_TRACKS.longline,
     word: PRACTICE_WORDS[id] || PRACTICE_WORDS.longline,
     invite: PRACTICE_INVITES[id] || PRACTICE_INVITES.longline,
