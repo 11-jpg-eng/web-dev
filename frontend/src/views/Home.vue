@@ -77,8 +77,11 @@ const fallingLiterati = Array.from({ length: 12 }, (_, i) => ({
   opacity: 0.22 + Math.random() * 0.28   // 半透明，作背景点缀
 }))
 const musicOn = ref(false)
+const musicFeedback = ref('')          // 点击后的即时文字反馈
+let feedbackTimer = null
 let bgm = null
 let userTouchedMusic = false
+const BGM_PREF_KEY = 'ink-bgm-pref-v1'
 function ensureBgm() {
   if (!bgm) {
     bgm = new Audio('/game/bgm.wav')
@@ -86,6 +89,14 @@ function ensureBgm() {
     bgm.volume = 0.45
   }
   return bgm
+}
+function setMusicPref(val) {
+  try { localStorage.setItem(BGM_PREF_KEY, val) } catch (_) {}
+}
+function flashMusicFeedback(text) {
+  musicFeedback.value = text
+  clearTimeout(feedbackTimer)
+  feedbackTimer = setTimeout(() => { musicFeedback.value = '' }, 1100)
 }
 function toggleMusic() {
   // 用户主动操作后，取消自动播放兜底，避免与开关抢状态
@@ -95,9 +106,18 @@ function toggleMusic() {
   if (musicOn.value) {
     musicOn.value = false
     audio.pause()
+    setMusicPref('off')
+    flashMusicFeedback('已静音')
   } else {
     musicOn.value = true
-    audio.play().catch(() => { musicOn.value = false })
+    audio.play().then(() => {
+      if (!userTouchedMusic) musicOn.value = true
+    }).catch(() => {
+      musicOn.value = false
+      flashMusicFeedback('播放失败')
+    })
+    setMusicPref('on')
+    flashMusicFeedback('播放中')
   }
 }
 /* ===== 绚烂跳转过渡页 ===== */
@@ -169,6 +189,10 @@ function observeReveals() {
 const VISIT_KEY = 'ink-home-visited-v1'
 const visited = ref([])
 function autoStartBgm() {
+  // 尊重用户上次关闭音乐的选择，不再自动重新播放
+  let pref = null
+  try { pref = localStorage.getItem(BGM_PREF_KEY) } catch (_) {}
+  if (pref === 'off') { musicOn.value = false; return }
   if (bgm || musicOn.value || userTouchedMusic) return
   const audio = ensureBgm()
   audio.play().then(() => {
@@ -203,6 +227,7 @@ onBeforeUnmount(() => {
   if (revealObserver) revealObserver.disconnect()
   window.removeEventListener('pointerdown', firstTry)
   clearTimeout(transTimer); clearTimeout(transTimer2)
+  clearTimeout(feedbackTimer)
   transiting = false
   if (bgm) { bgm.pause(); bgm = null }
 })
@@ -351,8 +376,8 @@ function onHeroMove(e) {
           <img :src="f.img" :alt="f.name" />
         </div>
       </div>
-      <button type="button" class="music-btn" :class="{ on: musicOn }" @click="toggleMusic" :title="musicOn ? '关闭音乐' : '开启音乐'">
-        <span class="music-ico">{{ musicOn ? '♪' : '✦' }}</span> {{ musicOn ? '音乐开' : '音乐关' }}
+      <button type="button" class="music-btn" :class="{ on: musicOn, flash: !!musicFeedback }" @click="toggleMusic" :title="musicOn ? '关闭音乐' : '开启音乐'">
+        <span class="music-ico">{{ musicOn ? '♪' : '✦' }}</span> {{ musicFeedback || (musicOn ? '音乐开' : '音乐关') }}
       </button>
       <div class="container game-hero-container">
         <div class="game-badge">DIGITAL LITERATI PAINTING · 雅集启幕</div>
@@ -418,8 +443,8 @@ function onHeroMove(e) {
         <span v-for="s in skyStars" :key="'h' + s.id" class="game-star"
           :style="{ left: s.left + '%', top: s.top + '%', width: s.size + 'px', height: s.size + 'px', animationDelay: s.delay + 's', animationDuration: s.dur + 's' }"></span>
       </div>
-      <button type="button" class="music-btn" :class="{ on: musicOn }" @click="toggleMusic">
-        <span class="music-ico">{{ musicOn ? '♪' : '✦' }}</span> {{ musicOn ? '音乐开' : '音乐关' }}
+      <button type="button" class="music-btn" :class="{ on: musicOn, flash: !!musicFeedback }" @click="toggleMusic">
+        <span class="music-ico">{{ musicOn ? '♪' : '✦' }}</span> {{ musicFeedback || (musicOn ? '音乐开' : '音乐关') }}
       </button>
       <button type="button" class="hub-back" @click="backToSplash">‹ 返回封面</button>
       <div class="container hub-container">
@@ -1274,6 +1299,12 @@ function onHeroMove(e) {
 }
 .music-btn:hover { background: rgba(255, 209, 102, .16); border-color: #ffd166; }
 .music-btn.on { background: rgba(255, 209, 102, .18); box-shadow: 0 0 16px rgba(255, 209, 102, .35); }
+.music-btn.flash { animation: musicFlash .45s ease; }
+@keyframes musicFlash {
+  0% { transform: scale(1); box-shadow: 0 0 0 rgba(255, 209, 102, 0); }
+  45% { transform: scale(1.08); box-shadow: 0 0 24px rgba(255, 209, 102, .75); }
+  100% { transform: scale(1); }
+}
 .music-ico { font-size: 15px; margin-right: 3px; }
 .game-hero-container { position: relative; z-index: 2; text-align: center; padding-top: 46px; }
 .game-badge { font-size: 12px; letter-spacing: 3px; color: #6fd6c8; margin-bottom: 14px; }
