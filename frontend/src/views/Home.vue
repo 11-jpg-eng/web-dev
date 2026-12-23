@@ -78,14 +78,27 @@ const fallingLiterati = Array.from({ length: 12 }, (_, i) => ({
 }))
 const musicOn = ref(false)
 let bgm = null
-function toggleMusic() {
+let userTouchedMusic = false
+function ensureBgm() {
   if (!bgm) {
     bgm = new Audio('/game/bgm.wav')
     bgm.loop = true
     bgm.volume = 0.45
   }
-  if (musicOn.value) { bgm.pause(); musicOn.value = false }
-  else { bgm.play().then(() => { musicOn.value = true }).catch(() => {}) }
+  return bgm
+}
+function toggleMusic() {
+  // 用户主动操作后，取消自动播放兜底，避免与开关抢状态
+  userTouchedMusic = true
+  window.removeEventListener('pointerdown', firstTry)
+  const audio = ensureBgm()
+  if (musicOn.value) {
+    musicOn.value = false
+    audio.pause()
+  } else {
+    musicOn.value = true
+    audio.play().catch(() => { musicOn.value = false })
+  }
 }
 /* ===== 绚烂跳转过渡页 ===== */
 const transition = ref(null) // { label, icon }
@@ -150,17 +163,24 @@ function observeReveals() {
 const VISIT_KEY = 'ink-home-visited-v1'
 const visited = ref([])
 function autoStartBgm() {
-  if (bgm || musicOn.value) return
-  bgm = new Audio('/game/bgm.wav')
-  bgm.loop = true
-  bgm.volume = 0.45
-  bgm.play().then(() => { musicOn.value = true }).catch(() => {
-    // 浏览器拦截自动播放：等首次用户交互再试
-    window.addEventListener('pointerdown', firstTry, { once: true })
+  if (bgm || musicOn.value || userTouchedMusic) return
+  const audio = ensureBgm()
+  audio.play().then(() => {
+    if (!userTouchedMusic) musicOn.value = true
+  }).catch(() => {
+    // 浏览器拦截自动播放：等首次用户交互再试（不干扰音乐开关）
+    window.addEventListener('pointerdown', firstTry)
   })
 }
-function firstTry() {
-  if (bgm) bgm.play().then(() => { musicOn.value = true }).catch(() => {})
+function firstTry(e) {
+  if (userTouchedMusic) { window.removeEventListener('pointerdown', firstTry); return }
+  // 点到音乐开关时交给 toggleMusic 处理，避免重复触发
+  if (e?.target?.closest?.('.music-btn')) return
+  window.removeEventListener('pointerdown', firstTry)
+  const audio = ensureBgm()
+  audio.play().then(() => {
+    if (!userTouchedMusic) musicOn.value = true
+  }).catch(() => {})
 }
 onMounted(() => {
   run()
