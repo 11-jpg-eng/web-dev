@@ -105,7 +105,7 @@ function openStand(hid, name) { goScene('/painters/' + hid, name, '🖼️') }
 function openPortal(path, label, icon) { goScene(path, label, icon) }
 
 /* ===== 游戏大厅 Hub ===== */
-const hubStage = ref('splash') // splash 开场 -> hub 大厅
+const hubStage = ref('home') // home 直接进六张选关卡；保留 splash/hub 封面代码备用
 function enterHub() {
   playTransition('雅集大厅', '✦', () => { hubStage.value = 'hub'; nextTick(observeReveals) })
 }
@@ -377,7 +377,7 @@ function onHeroMove(e) {
     </section>
 
     <!-- ===== 游戏大厅 Hub：中心大界面，各场景任意进 ===== -->
-    <section class="hub-hall" v-else>
+    <section class="hub-hall" v-else-if="hubStage === 'hub'">
       <div class="unfold-curtain" aria-hidden="true">
         <div class="unfold-half top"></div>
         <div class="unfold-half bottom"></div>
@@ -525,11 +525,72 @@ function onHeroMove(e) {
       </div>
     </section>
 
+    <div class="container body-container" v-if="hubStage === 'home' || hubStage === 'hub'">
+      <!-- ===== 游戏式选关面板：六个入口，各出现一次 ===== -->
+      <section id="paths" class="section reveal">
+        <header class="section-head">
+          <span class="section-index">01</span>
+          <h2>选择板块</h2>
+          <span class="path-line"></span>
+          <span class="section-note">已解锁 {{ visited.length }} / 6 关</span>
+        </header>
+
+        <div v-for="r in routes" :key="r.name" class="route-group">
+          <div class="route-head">
+            <span class="route-dot"></span>
+            <h3>{{ r.name }}</h3>
+            <span class="route-en">{{ r.en }}</span>
+            <span class="route-progress">{{ visitedIn(r.items) }} / {{ r.items.length }}</span>
+          </div>
+          <div class="stage-grid">
+            <router-link v-for="m in r.items" :key="m.to" :to="m.to" class="stage-card" @click="markVisited(m.to)">
+              <div class="stage-visual">
+                <img :src="m.art" :alt="m.artName" loading="lazy" />
+                <span class="stage-veil"></span>
+                <span class="stage-no">{{ m.no }}</span>
+                <span class="stage-tag">{{ m.tag }}</span>
+                <span class="stage-art-name">{{ m.artName }}</span>
+                <span v-if="visited.includes(m.to)" class="stage-stamp">已打卡</span>
+                <span class="stage-icon" aria-hidden="true">
+                  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path :d="m.icon" /></svg>
+                </span>
+              </div>
+              <div class="stage-info">
+                <h4>{{ m.title }}</h4>
+                <p>{{ m.desc }}</p>
+                <span class="stage-go">进入 <i>→</i></span>
+              </div>
+            </router-link>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 名迹一览：纯观赏，不设重复入口 ===== -->
+      <section class="section reveal" v-if="featured.length">
+        <header class="section-head">
+          <span class="section-index">02</span>
+          <h2>名迹一览</h2>
+          <span class="path-line"></span>
+          <span class="gallery-count">第 {{ galleryPage + 1 }} 组 · 共 {{ allPaintings.length }} 幅</span>
+          <button type="button" class="gallery-more" @click="nextGallery">换一批 ↻</button>
+        </header>
+        <div class="gallery-strip">
+          <figure v-for="p in featured" :key="p.pid + '-' + galleryPage" class="gallery-item">
+            <img v-if="p.img_url" :src="p.img_url" :alt="p.name" />
+            <figcaption>
+              <strong>{{ p.name }}</strong>
+              <span>{{ p.theme || '山水' }}</span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .home { padding-bottom: 0; }
+.body-container { padding-top: 34px; padding-bottom: 56px; }
 .container {
   max-width: var(--page-max);
   margin: 0 auto;
