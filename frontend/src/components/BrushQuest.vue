@@ -49,7 +49,7 @@ function toggleSfx() {
 
 /* ---------- 成就徽章：达成即弹出，多条自动排队 ---------- */
 const ACHIEVEMENTS = {
-  story: { icon: '📜', title: '读尽来历', desc: '启封三枚封签，读懂这笔法怎么来的' },
+  story: { icon: '📜', title: '读尽来历', desc: '把三枚封签各点一遍，重温三段来历' },
   insight: { icon: '💡', title: '灵感如泉', desc: '第一幕灵感卡一次就选对' },
   sharp: { icon: '👁️', title: '火眼金睛', desc: '第一幅小画就认出本关笔法' },
   combo: { icon: '⚡', title: '一气呵成', desc: '三对特点全部一次配对成功' },
@@ -112,23 +112,32 @@ function breakCombo() {
   combo.value = 0
 }
 
-/* ---------- 第一幕 · 溯源：封签 + 灵感卡 ---------- */
-const storyOpen = ref([false, false, false])
+/* ---------- 第一幕 · 溯源：三段来历直接摊开，封签可反复点读 ---------- */
+const STORY_HINTS = ['画家看见了什么？', '这一笔怎么来的？', '画出来什么味道？']
 const originPicked = ref(-1)
-const storyAllOpen = computed(() => storyOpen.value.every(Boolean))
-const storyLeft = computed(() => storyOpen.value.filter((v) => !v).length)
-const visibleSegments = computed(() =>
-  quest.value.storySegments.map((text, i) => ({ text, i })).filter((x) => storyOpen.value[x.i])
-)
+const storyTouched = ref([]) // 点过哪几枚封签（三枚都点过解锁「读尽来历」）
+const storyPulse = ref(-1) // 正在高亮的段落
+let storyPulseTimer = null
 const originCorrect = computed(() => originPicked.value >= 0 && originPicked.value === quest.value.origin.answer)
 
+/** 点封签：高亮对应那段来历，可反复点、每次都能重看 */
 function flipStory(i) {
-  if (storyOpen.value[i]) return
-  const next = [...storyOpen.value]
-  next[i] = true
-  storyOpen.value = next
   sfx.flip()
-  if (next.every(Boolean)) unlockAchv('story')
+  storyPulse.value = -1
+  if (storyPulseTimer) clearTimeout(storyPulseTimer)
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      storyPulse.value = i
+      storyPulseTimer = setTimeout(() => { storyPulse.value = -1 }, 1800)
+      const el = document.querySelector(`.story-scroll .story-seg[data-i="${i}"]`)
+      el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    })
+  })
+  if (!storyTouched.value.includes(i)) {
+    const next = [...storyTouched.value, i]
+    storyTouched.value = next
+    if (next.length >= 3) unlockAchv('story')
+  }
 }
 function pickOrigin(i) {
   if (originPicked.value >= 0) return
@@ -433,8 +442,7 @@ const coachLine = computed(() => {
         ? '灵感对上了！去下一幕，辨一辨它的笔法特点～'
         : '没关系，记住这段画法口诀，去下一幕接着闯。'
     }
-    if (!storyAllOpen.value) return `先点开三枚封签，看看「${q.name}」是怎么来的（还剩 ${storyLeft.value} 枚）。`
-    return '口诀到手！从四张灵感卡里，挑出最合拍的一张。'
+    return '三段来历都摊开啦；点封签还能把对应那段再读一遍，读完就挑一张灵感卡。'
   }
   if (act.value === 'sense') {
     if (senseStage.value === 'spy') {
@@ -521,7 +529,9 @@ function clearPaint(silent = false) {
 
 function reset() {
   act.value = 'origin'
-  storyOpen.value = [false, false, false]
+  storyTouched.value = []
+  storyPulse.value = -1
+  if (storyPulseTimer) clearTimeout(storyPulseTimer)
   originPicked.value = -1
   senseStage.value = 'spy'
   spyWrong.value = []
@@ -1128,6 +1138,7 @@ onBeforeUnmount(() => {
   if (burstTimer) clearTimeout(burstTimer)
   if (introTimer) clearTimeout(introTimer)
   if (achvTimer) clearTimeout(achvTimer)
+  if (storyPulseTimer) clearTimeout(storyPulseTimer)
 })
 
 defineExpose({
@@ -1254,27 +1265,27 @@ defineExpose({
       <section v-if="act === 'origin'" class="act-panel origin-panel">
         <div class="story-scroll">
           <span class="scroll-seal">来历卷轴</span>
-          <h3>点开三枚封签，听「{{ quest.name }}」怎么来的</h3>
+          <h3>三段来历都摊开啦，点封签能再读一遍</h3>
           <div class="story-picks">
             <button
               v-for="(seg, i) in quest.storySegments" :key="i" type="button"
-              class="story-pick" :class="{ open: storyOpen[i] }" :disabled="storyOpen[i]"
-              @click="flipStory(i)"
+              class="story-pick open" :class="{ on: storyPulse === i, read: storyTouched.includes(i) }"
+              :title="`再读一遍：${STORY_HINTS[i]}`" @click="flipStory(i)"
             >
               <span class="sp-seal">{{ '一二三'[i] }}</span>
-              <span class="sp-text">{{ storyOpen[i] ? '封签已启' : ['画家看见了什么？', '这一笔怎么来的？', '画出来什么味道？'][i] }}</span>
+              <span class="sp-text">{{ STORY_HINTS[i] }}</span>
             </button>
           </div>
-          <transition-group name="ink-seg" tag="div" class="story-paras">
-            <p v-for="item in visibleSegments" :key="item.i" class="story-seg">{{ item.text }}</p>
-          </transition-group>
-          <transition name="fade">
-            <div v-if="storyAllOpen" class="story-foot">
-              <span class="sf-tag">画法口诀</span>
-              <p>{{ quest.action }}</p>
-            </div>
-          </transition>
-          <p v-if="!storyAllOpen" class="story-hint">还剩 {{ storyLeft }} 枚封签没启 —— 先读来历，再选灵感卡。</p>
+          <div class="story-paras">
+            <p
+              v-for="(text, i) in quest.storySegments" :key="i"
+              class="story-seg" :class="{ pulsing: storyPulse === i }" :data-i="i"
+            >{{ text }}</p>
+          </div>
+          <div class="story-foot">
+            <span class="sf-tag">画法口诀</span>
+            <p>{{ quest.action }}</p>
+          </div>
         </div>
 
         <div class="q-card">
@@ -1714,14 +1725,30 @@ defineExpose({
 }
 .story-pick:hover:not(:disabled) { transform: translateY(-2px); border-color: #b8402c; box-shadow: 0 4px 10px rgba(140, 75, 62, .16); }
 .story-pick:disabled { cursor: default; }
-.story-pick.open { border-style: solid; border-color: #e2d7c5; background: #f4eee2; color: #a08f7d; }
+.story-pick.open { border-style: solid; border-color: #e2d7c5; background: #fff9f1; color: #8c4b3e; }
+.story-pick.on {
+  border-color: #b8402c; color: #8c2f20; background: #fff3e6;
+  box-shadow: 0 0 0 3px rgba(184, 64, 44, .12), 0 4px 12px rgba(140, 75, 62, .18);
+}
+.story-pick.on .sp-seal { background: #b8402c; color: #fff; }
+.story-pick.read .sp-text::after { content: ' ·已读'; opacity: .55; font-size: 10.5px; }
 .sp-seal {
   flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
   background: #b8402c; color: #fff; font-family: var(--font-serif); font-size: 12px;
 }
-.story-pick.open .sp-seal { background: #cbbba2; }
-.story-paras { display: grid; gap: 8px; margin-bottom: 12px; }
-.story-seg { margin: 0; font-size: 14.5px; line-height: 2; color: #4b4037; text-indent: 2em; }
+.story-pick.open .sp-seal { background: #b8402c; }
+.story-paras { display: grid; gap: 6px; margin-bottom: 12px; }
+.story-seg {
+  margin: 0 -8px; padding: 4px 8px; border-radius: 8px; font-size: 14.5px; line-height: 2;
+  color: #4b4037; text-indent: 2em;
+}
+.story-seg.pulsing { animation: storySegGlow 1.8s ease both; }
+@keyframes storySegGlow {
+  0% { background: rgba(184, 64, 44, 0); box-shadow: 0 0 0 1px rgba(184, 64, 44, 0); }
+  18% { background: rgba(184, 64, 44, .1); box-shadow: 0 0 0 1px rgba(184, 64, 44, .28), 0 6px 16px rgba(140, 75, 62, .12); }
+  65% { background: rgba(184, 64, 44, .07); }
+  100% { background: rgba(184, 64, 44, 0); box-shadow: none; }
+}
 .ink-seg-enter-active { transition: opacity .5s ease, transform .5s ease, filter .5s ease; }
 .ink-seg-enter-from { opacity: 0; transform: translateY(-10px); filter: blur(3px); }
 .ink-seg-move { transition: transform .35s ease; }
