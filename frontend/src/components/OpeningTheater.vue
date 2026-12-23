@@ -339,7 +339,7 @@ onBeforeUnmount(() => { stopSpeech(); clearTimers(); clearTransTimers() })
         <button type="button" class="th-icon-btn" @click="toggleSfx" :title="sfxOn ? '关闭音效与转场声' : '开启音效与转场声'">
           {{ sfxOn ? '🎵 音效开' : '🔕 音效关' }}
         </button>
-        <button type="button" class="th-icon-btn th-home-btn" @click="goMainHub" title="返回主关卡（主界面）">🏯 返回主关卡</button>
+        <button type="button" class="th-icon-btn th-home-btn" @click="goMainHub" title="返回雅集（主界面）">🏯 返回雅集</button>
         <button type="button" class="th-icon-btn" @click="close">跳过 ×</button>
       </div>
     </header>

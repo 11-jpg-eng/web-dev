@@ -359,7 +359,7 @@ resetCanvas()
             </div>
           </div>
           <div class="lt-actions">
-            <button type="button" class="lt-btn lt-home-btn" @click="goMainHub" title="返回主关卡（主界面）">🏯 返回主关卡</button>
+            <button type="button" class="lt-btn lt-home-btn" @click="goMainHub" title="返回雅集（主界面）">🏯 返回雅集</button>
             <button type="button" class="lt-btn" @click="rewatchExample">重看开场教学</button>
             <button type="button" class="lt-btn" @click="openTutorial">不会拼？看教程</button>
           </div>
@@ -464,7 +464,7 @@ resetCanvas()
             </div>
           </div>
           <div class="lt-actions">
-            <button type="button" class="lt-btn lt-home-btn" @click="goMainHub" title="返回主关卡（主界面）">🏯 返回主关卡</button>
+            <button type="button" class="lt-btn lt-home-btn" @click="goMainHub" title="返回雅集（主界面）">🏯 返回雅集</button>
             <button type="button" class="lt-btn" @click="rewatchExample">重看示例</button>
             <button type="button" class="lt-btn" @click="openTutorial">不会拼？看教程</button>
             <button type="button" class="lt-btn" :title="(coachVoiceOn ? '关闭作者语音朗读' : '开启作者语音朗读') + (coachVoiceLabel ? ' · 当前音色：' + coachVoiceLabel : '')" @click="toggleCoachVoice">
