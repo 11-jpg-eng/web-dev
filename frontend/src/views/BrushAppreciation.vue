@@ -214,12 +214,25 @@ loadList()
 
 <template>
   <div class="page appreciation-page">
-    <!-- 页面背景：缓缓飘落的花瓣与浮动墨点 -->
+    <!-- 页面背景：宣纸底色 + 缓缓流动的淡彩光晕、纸面流光、远处水纹与花瓣（不放墨点，保持干净） -->
     <div class="page-deco" aria-hidden="true">
+      <span class="soft-glow g1"></span>
+      <span class="soft-glow g2"></span>
+      <span class="soft-glow g3"></span>
+      <span class="paper-sheen"></span>
+      <svg class="bg-water" viewBox="0 0 1200 160" preserveAspectRatio="none">
+        <defs>
+          <pattern id="bgWaveTile" width="100" height="24" patternUnits="userSpaceOnUse">
+            <path d="M0 12 q25 -8 50 0 t50 0" fill="none" stroke="rgba(96,132,138,.3)" stroke-width="1.3" />
+          </pattern>
+        </defs>
+        <g class="bg-wave bw1"><rect x="-100" y="56" width="1400" height="24" fill="url(#bgWaveTile)" /></g>
+        <g class="bg-wave bw2"><rect x="-100" y="92" width="1400" height="24" fill="url(#bgWaveTile)" /></g>
+        <g class="bg-wave bw3"><rect x="-100" y="126" width="1400" height="24" fill="url(#bgWaveTile)" /></g>
+      </svg>
       <span v-for="n in 6" :key="'p' + n" class="petal-wrap" :class="'pw' + n">
         <span class="petal" :class="'p' + n"></span>
       </span>
-      <span v-for="n in 4" :key="'i' + n" class="float-ink" :class="'i' + n"></span>
     </div>
 
     <!-- 卷首：会呼吸的水墨横幅 -->
@@ -274,9 +287,6 @@ loadList()
           </g>
         </g>
       </svg>
-      <span class="ink-dust d1" aria-hidden="true"></span>
-      <span class="ink-dust d2" aria-hidden="true"></span>
-      <span class="ink-dust d3" aria-hidden="true"></span>
       <div class="banner-inner">
         <div>
           <span class="banner-eyebrow">会动的笔墨小课堂 · 一点就开演</span>
@@ -557,8 +567,69 @@ loadList()
 <style scoped>
 .appreciation-page { position: relative; overflow: hidden; }
 
-/* 页面背景动效：飘落花瓣 + 浮动墨点（铺在两侧留白与卡片缝隙里，看得见） */
-.page-deco { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+/* 页面背景：暖宣纸底 + 缓慢流动的淡彩光晕、纸面流光、底部水纹与飘落花瓣 */
+.page-deco {
+  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 253, 247, .9), transparent 60%),
+    linear-gradient(180deg, #fbf7ef 0%, #f7f1e6 46%, #f3ebdc 100%);
+}
+.soft-glow {
+  position: absolute; border-radius: 50%; filter: blur(70px);
+  will-change: transform, opacity;
+}
+.g1 {
+  width: 50vw; height: 50vw; left: -14vw; top: -12vh;
+  background: radial-gradient(circle, rgba(148, 186, 186, .5) 0%, rgba(148, 186, 186, 0) 70%);
+  animation: glowDriftA 24s ease-in-out infinite alternate;
+}
+.g2 {
+  width: 46vw; height: 46vw; right: -15vw; top: 24vh;
+  background: radial-gradient(circle, rgba(228, 193, 146, .5) 0%, rgba(228, 193, 146, 0) 70%);
+  animation: glowDriftB 28s ease-in-out infinite alternate;
+}
+.g3 {
+  width: 42vw; height: 42vw; left: 24vw; bottom: -22vh;
+  background: radial-gradient(circle, rgba(208, 152, 132, .32) 0%, rgba(208, 152, 132, 0) 70%);
+  animation: glowDriftC 32s ease-in-out infinite alternate;
+}
+@keyframes glowDriftA {
+  0% { transform: translate3d(0, 0, 0) scale(1); opacity: .7; }
+  50% { transform: translate3d(10vw, 7vh, 0) scale(1.16); opacity: 1; }
+  100% { transform: translate3d(3vw, -4vh, 0) scale(.92); opacity: .72; }
+}
+@keyframes glowDriftB {
+  0% { transform: translate3d(0, 0, 0) scale(1); opacity: .65; }
+  50% { transform: translate3d(-9vw, -8vh, 0) scale(1.18); opacity: 1; }
+  100% { transform: translate3d(-3vw, 6vh, 0) scale(.94); opacity: .68; }
+}
+@keyframes glowDriftC {
+  0% { transform: translate3d(0, 0, 0) scale(1); opacity: .55; }
+  50% { transform: translate3d(-11vw, -6vh, 0) scale(1.22); opacity: .98; }
+  100% { transform: translate3d(6vw, 3vh, 0) scale(.9); opacity: .58; }
+}
+/* 一道柔和的纸面流光缓缓斜扫而过 */
+.paper-sheen {
+  position: absolute; top: -20%; bottom: -20%; left: -45%; width: 34vw;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .5) 50%, rgba(255, 255, 255, 0));
+  transform: rotate(9deg); filter: blur(14px); opacity: 0;
+  animation: sheenSweep 16s ease-in-out infinite;
+}
+@keyframes sheenSweep {
+  0% { transform: translateX(0) rotate(9deg); opacity: 0; }
+  10% { opacity: .85; }
+  62% { opacity: .5; }
+  100% { transform: translateX(200vw) rotate(9deg); opacity: 0; }
+}
+/* 底部远水：三道极淡的水纹缓缓横移，周期化图案可无缝循环 */
+.bg-water {
+  position: absolute; left: 0; right: 0; bottom: -6px; width: 100%; height: 168px;
+  opacity: .55;
+}
+.bg-wave { animation: bgWaveMove 20s linear infinite; will-change: transform; }
+.bg-wave.bw2 { animation-duration: 28s; animation-direction: reverse; opacity: .72; }
+.bg-wave.bw3 { animation-duration: 36s; animation-delay: -6s; opacity: .48; }
+@keyframes bgWaveMove { from { transform: translateX(0); } to { transform: translateX(-100px); } }
 .petal-wrap {
   position: absolute; top: -34px; left: var(--x, 6%);
   animation: petalFall var(--t, 22s) linear var(--dl, 0s) infinite;
@@ -567,16 +638,16 @@ loadList()
 .petal {
   display: block; width: var(--w, 12px); height: var(--h, 8px);
   border-radius: 80% 0 80% 0;
-  background: linear-gradient(135deg, #f4c8bf 0%, #de968b 46%, #bc5d4c 100%);
-  box-shadow: 0 0 5px rgba(184, 74, 60, .14);
+  background: linear-gradient(135deg, #f8ddd6 0%, #eab3a7 46%, #cd7e6f 100%);
+  box-shadow: 0 0 4px rgba(184, 74, 60, .1);
   animation: petalSway 3.8s ease-in-out infinite alternate;
 }
 @keyframes petalFall {
   0% { transform: translate3d(0, -10px, 0) rotate(0deg); opacity: 0; }
-  8% { opacity: .8; }
-  50% { transform: translate3d(var(--dx, 34px), 52vh, 0) rotate(170deg); opacity: .72; }
-  92% { opacity: .6; }
-  100% { transform: translate3d(calc(var(--dx, 34px) * -.5), calc(100vh + 50px), 0) rotate(360deg); opacity: .15; }
+  8% { opacity: .72; }
+  50% { transform: translate3d(var(--dx, 34px), 52vh, 0) rotate(170deg); opacity: .66; }
+  92% { opacity: .55; }
+  100% { transform: translate3d(calc(var(--dx, 34px) * -.5), calc(100vh + 50px), 0) rotate(360deg); opacity: .12; }
 }
 @keyframes petalSway {
   from { transform: translateX(-5px) rotate(-15deg) scaleX(1); }
@@ -589,25 +660,6 @@ loadList()
 .pw4 { --x: 95.6%; --w: 13px; --h: 9px; --t: 22s; --dl: -8s; --dx: 28px; }
 .pw5 { --x: 97.4%; --w: 10px; --h: 7px; --t: 28s; --dl: -18s; --dx: 24px; }
 .pw6 { --x: 92.8%; --w: 11px; --h: 8px; --t: 25s; --dl: -12s; --dx: 34px; }
-.float-ink {
-  position: absolute; border-radius: 50%;
-  background: radial-gradient(circle at 38% 36%, rgba(48, 53, 58, .2) 0%, rgba(48, 53, 58, .08) 42%, rgba(48, 53, 58, 0) 68%);
-  animation: inkFloat var(--t, 12s) ease-in-out var(--dl, 0s) infinite;
-}
-.float-ink::after {
-  content: ''; position: absolute; inset: 34%; border-radius: 50%;
-  background: radial-gradient(circle, rgba(38, 43, 48, .3), rgba(38, 43, 48, 0) 78%);
-  filter: blur(.8px);
-}
-.i1 { width: 34px; height: 34px; left: 1.6%; top: 36%; --t: 12s; --dl: -2s; }
-.i2 { width: 26px; height: 26px; right: 1.8%; top: 24%; --t: 14s; --dl: -5s; }
-.i3 { width: 38px; height: 38px; right: 3.2%; top: 70%; --t: 15s; --dl: -8s; }
-.i4 { width: 22px; height: 22px; left: 3%; top: 78%; --t: 11s; --dl: -4s; }
-@keyframes inkFloat {
-  0%, 100% { transform: translate(0, 0) scale(1); opacity: .45; }
-  40% { transform: translate(8px, -14px) scale(1.14); opacity: .72; }
-  70% { transform: translate(-4px, -20px) scale(.94); opacity: .58; }
-}
 
 /* 卷首动态横幅 */
 .banner {
@@ -678,18 +730,6 @@ loadList()
 }
 .wing-flap { transform-box: fill-box; transform-origin: center; animation: wingFlap .62s ease-in-out infinite alternate; }
 @keyframes wingFlap { from { transform: scaleY(1); } to { transform: scaleY(.42); } }
-.ink-dust {
-  position: absolute; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle at 40% 38%, rgba(56, 60, 66, .22), rgba(56, 60, 66, .08) 48%, rgba(56, 60, 66, 0) 72%);
-  animation: dustFloat var(--t, 10s) ease-in-out var(--dl, 0s) infinite;
-}
-.d1 { width: 16px; height: 16px; left: 12%; top: 64%; }
-.d2 { width: 10px; height: 10px; left: 52%; top: 22%; --dl: -3s; }
-.d3 { width: 18px; height: 18px; right: 14%; top: 58%; --t: 12s; --dl: -5s; }
-@keyframes dustFloat {
-  0%, 100% { transform: translate(0, 0) scale(1); opacity: .4; }
-  50% { transform: translate(16px, -12px) scale(1.25); opacity: .75; }
-}
 .banner-inner {
   position: relative; z-index: 1;
   display: flex; align-items: center; justify-content: space-between;
@@ -1107,8 +1147,8 @@ loadList()
   .play-inner { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .petal-wrap, .petal, .float-ink, .wave-line, .water-drop, .drop-ring, .boat, .boat-bob, .boat-wake,
-  .cloud, .bird, .wing-flap, .ink-dust, .mt-1, .mt-2,
+  .soft-glow, .paper-sheen, .bg-wave, .petal-wrap, .petal, .wave-line, .water-drop, .drop-ring, .boat, .boat-bob, .boat-wake,
+  .cloud, .bird, .wing-flap, .mt-1, .mt-2,
   .ripple, .ink-drop, .sway-boat, .tc-live, .story-ico,
   .title-ch, .title-stroke-path, .hero-card, .hero-char, .analogy-bar, .analogy,
   .action-chip, .hero-seal, .hero-seal-wrap, .dice, .draw-line, .pop-dot, .chop-sweep {
