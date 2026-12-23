@@ -894,6 +894,9 @@ watch([act, walked, practiced, originPicked, senseDone, spyFirst, matchDone, str
   emit('progress', {
     act: act.value,
     total: QUEST_ACTS.length,
+    originDone: originPicked.value >= 0,
+    senseDone: senseDone.value,
+    applyDone: applyPicked.value >= 0 && sealed.value,
     reachedLast: walked.value,
     practiced: practiced.value
   })

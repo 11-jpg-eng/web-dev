@@ -65,7 +65,7 @@ const routes = [
     path: '/levels/:lid',
     name: 'LevelPlay',
     component: () => import('@/views/LevelPlay.vue'),
-    meta: { title: '拼豆临摹关卡' }
+    meta: { title: '图式闯关' }
   },
   {
     path: '/:pathMatch(.*)*',

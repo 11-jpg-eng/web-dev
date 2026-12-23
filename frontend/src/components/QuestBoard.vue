@@ -52,7 +52,7 @@ function enterNext() {
   <section class="quest-board" aria-label="今日闯关任务">
     <div class="qb-main">
       <div class="qb-eyebrow">今日修行 · 每天一点进步</div>
-      <h2>{{ next ? '今天的画，从这里开始' : '全部通关，随时回来复习' }}</h2>
+      <h2>{{ next ? '今天这一笔，从这里开始' : '全部通关，随时回来复习' }}</h2>
       <p class="qb-lead">{{ encouragement }}</p>
 
       <div class="qb-goal">
@@ -74,7 +74,7 @@ function enterNext() {
       </button>
       <div v-else class="qb-all-done">31 关已全部走完 · 可回到任意关卡刷新星级</div>
       <button v-if="drawCandidates.length" type="button" class="qb-draw" @click="drawLevel">
-        不知道画哪幅？<b>随机抽一关 →</b>
+        不知道闯哪一关？<b>随机抽一关 →</b>
       </button>
     </div>
 

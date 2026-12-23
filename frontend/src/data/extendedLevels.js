@@ -11,7 +11,7 @@
  *   宗师：人物写意（泼墨减笔、以线立形，综合功力）
  *
  * 拓展关卡 lid 从 101 起，避开官方 1-5；详情由前端现场构造，
- * 因为闯关现已改为“学作画式分步教学”，不再依赖后端 target_map 格子。
+ * 因为闯关已改为取材于「笔墨图式赏析」的笔法四幕，不再依赖后端 target_map 格子。
  */
 
 /**
@@ -83,7 +83,7 @@ export function buildExtendedLevels(paintings, painters) {
         grid_rows: 9,
         grid_cols: 12,
         difficulty: group.difficulty,
-        intro: art.intro || `${group.label}：${art.name}，${art.keywords || '笔墨临摹'}。跟着十步演示，一笔一笔把它画出来。`,
+        intro: art.intro || `${group.label}：${art.name}，${art.keywords || '笔墨意趣'}。翻开它的笔法来历，辨一辨特点，再亲手落一笔。`,
         group: group.label,
         keywords: art.keywords || '',
         theme: art.theme || ''

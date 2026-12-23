@@ -13,7 +13,7 @@ import { brushNameForLesson } from '@/data/brushQuest'
  */
 const router = useRouter()
 const {
-  lessons, palette, listLoading, listError, loadLessons,
+  lessons, listLoading, listError, loadLessons,
   progress, isUnlocked, completedCount, totalStars
 } = usePaintingGame()
 const { nextLevelFor } = useGameJourney()
@@ -105,17 +105,6 @@ function skillOf(lv) {
         </button>
       </article>
     </section>
-
-    <!-- 调色板说明 -->
-    <section v-if="palette.length" class="palette-legend" aria-label="笔墨图式调色板">
-      <h3>本关图式调色板</h3>
-      <div class="legend-row">
-        <span v-for="p in palette" :key="p.code" class="legend-item" :title="p.tip">
-          <i class="swatch" :style="{ background: p.color }"></i>
-          <b>{{ p.code }}</b> {{ p.name }}
-        </span>
-      </div>
-    </section>
   </div>
 </template>
 
@@ -161,13 +150,6 @@ function skillOf(lv) {
 .diff.d6 { background: #a83b2f; color: #fff; }
 .stars i { font-style: normal; color: #d8d2c4; font-size: 14px; }
 .stars i.on { color: #c8912a; }
-
-.palette-legend { margin-top: 36px; background: var(--color-card); border: 1px solid var(--color-line); border-radius: var(--radius-md); padding: 18px 20px; }
-.palette-legend h3 { margin: 0 0 14px; font-size: 15px; font-family: var(--font-serif); }
-.legend-row { display: flex; flex-wrap: wrap; gap: 10px 18px; }
-.legend-item { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-ink-light); }
-.legend-item b { color: var(--color-ink); }
-.swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.12); }
 
 @media (max-width: 640px) {
   .page-subtitle { font-size: 13px; }
