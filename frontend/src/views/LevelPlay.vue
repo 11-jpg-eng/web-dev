@@ -6,7 +6,9 @@ import { useGameJourney, brushCodeForLesson } from '@/composables/useGameJourney
 import GameResult from '@/components/GameResult.vue'
 import GoalRing from '@/components/GoalRing.vue'
 import BrushQuest from '@/components/BrushQuest.vue'
-import { judgeBrushQuest } from '@/data/brushQuest'
+import { judgeBrushQuest, brushNameForLesson } from '@/data/brushQuest'
+import PortalHero from '@/components/PortalHero.vue'
+import InkBackdrop from '@/components/InkBackdrop.vue'
 
 /**
  * 笔墨图式闯关 · 关卡页
@@ -137,28 +139,57 @@ function goList() {
 }
 
 const best = computed(() => getProgress(lid.value))
+
+/** 本关序号（用于题头“第 N 关”）与题头所需信息 */
+const lessonIndex = computed(() => {
+  const i = lessons.value.findIndex((l) => String(l.lid) === String(lid.value))
+  return i >= 0 ? i : Math.max(0, Number(lid.value) - 1)
+})
+const heroEyebrow = computed(() => lesson.value ? `图式闯关 · 第 ${lessonIndex.value + 1} 关` : '图式闯关')
+const heroSubtitle = computed(() => lesson.value
+  ? `${lesson.value.dynasty} · ${lesson.value.painter} · 本关笔法：${brushNameForLesson(lesson.value)}`
+  : '正在展开画卷…')
+const heroArt = computed(() => lesson.value?.img_url || '/images/p39.png')
 </script>
 
 <template>
   <div class="page level-play">
-    <header class="intro">
-      <div class="intro-top">
-        <button type="button" class="back-link" @click="goList">← 关卡列表</button>
-        <span v-if="best?.completed" class="best-tag">最佳 {{ best.bestScore }} 分 · {{ '★'.repeat(best.stars) }}</span>
+    <!-- 墨夜整体背景：与首页同一片星空，纸卷内容浮在夜色之上 -->
+    <InkBackdrop />
+
+    <!-- 关卡题头：与闯关列表、首页大厅一脉相承（05 · CHALLENGE），带入本关名画与笔法 -->
+    <PortalHero
+      class="play-hero"
+      flat
+      no="05" icon="⚔️" en="CHALLENGE"
+      :eyebrow="heroEyebrow"
+      :title="lesson?.title || '图式闯关'"
+      :subtitle="heroSubtitle"
+      :art="heroArt"
+      tone="blue"
+      compact
+      back-to="/levels"
+      back-text="关卡列表"
+    >
+      <template v-if="best?.completed" #extra>
+        <span class="ph-chip">最佳 <b>{{ best.bestScore }} 分</b></span>
+        <span class="ph-chip">星级 <b>{{ '★'.repeat(best.stars) }}{{ '☆'.repeat(Math.max(0, 3 - best.stars)) }}</b></span>
+      </template>
+    </PortalHero>
+
+    <div class="paper-sheet ink-sheet play-sheet">
+      <div v-if="detailLoading" class="hint" role="status">正在加载关卡…</div>
+      <div v-else-if="detailError" class="hint error" role="alert">{{ detailError }}</div>
+
+      <div v-else-if="lesson">
+        <!-- 闯关进度环：三个小目标一眼可见，点标记直接跳环节 -->
+        <GoalRing :goals="goals" :done-count="goalsDone" @jump="jumpToGoal" />
+
+        <!-- 笔法四幕：溯源 · 辨法 · 试笔 · 入画 -->
+        <section class="phase-study">
+          <BrushQuest ref="studioRef" :lesson="lesson" @progress="onStudioProgress" @complete="onStudyComplete" />
+        </section>
       </div>
-    </header>
-
-    <div v-if="detailLoading" class="hint" role="status">正在加载关卡…</div>
-    <div v-else-if="detailError" class="hint error" role="alert">{{ detailError }}</div>
-
-    <div v-else-if="lesson">
-      <!-- 闯关进度环：三个小目标一眼可见，点标记直接跳环节 -->
-      <GoalRing :goals="goals" :done-count="goalsDone" @jump="jumpToGoal" />
-
-      <!-- 笔法四幕：溯源 · 辨法 · 试笔 · 入画 -->
-      <section class="phase-study">
-        <BrushQuest ref="studioRef" :lesson="lesson" @progress="onStudioProgress" @complete="onStudyComplete" />
-      </section>
     </div>
 
     <!-- 判分结果 -->
@@ -177,16 +208,15 @@ const best = computed(() => getProgress(lid.value))
 </template>
 
 <style scoped>
-.level-play { max-width: 1180px; margin: 0 auto; padding: 24px 24px 60px; }
-.intro-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-.back-link { border: 0; background: transparent; color: var(--color-accent); cursor: pointer; font-size: 14px; padding: 4px 0; }
-.back-link:hover { text-decoration: underline; }
-.best-tag { font-size: 12px; color: #c8912a; background: #faf3e2; padding: 4px 10px; border-radius: 999px; }
+.level-play { max-width: 1180px; margin: 0 auto; padding: 18px 24px 50px; }
+.play-hero { margin-bottom: 0; }
+.play-sheet { padding: 18px 18px 20px; }
 .hint { text-align: center; padding: 60px; color: var(--color-muted); }
 .hint.error { color: var(--color-danger); }
 .phase-study { margin-top: 4px; }
 
 @media (max-width: 640px) {
-  .level-play { padding: 18px 14px 50px; }
+  .level-play { padding: 12px 12px 44px; }
+  .play-sheet { padding: 14px 10px 16px; }
 }
 </style>

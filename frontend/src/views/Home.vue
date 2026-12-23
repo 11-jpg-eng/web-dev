@@ -1,9 +1,10 @@
 <script setup>
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 /* ===== 游戏化开场：8 位全身立绘 + 背景音乐 ===== */
 const router = useRouter()
+const route = useRoute()
 const gameStands = [
   { name: '王维', hid: 1, img: '/game/standee1.png' },
   { name: '苏轼', hid: 2, img: '/game/standee2.png' },
@@ -115,13 +116,13 @@ function backToSplash() {
 const portals = [
   { key: 'painters', no: '01', title: '画家与作品', en: 'PAINTERS & WORKS', desc: '64 位文人真容与传世名迹，逐一收藏', icon: '🖼️', path: '/gallery', color: 'c1',
     art: '/images/p23.png' },
-  { key: 'brush', no: '02', title: '笔墨图式', en: 'BRUSH & STYLE', desc: '皴、点、染、留白，读懂线条的秘密', icon: '🖌️', path: '/brush', color: 'c2',
+  { key: 'brush', no: '02', title: '笔墨图式', en: 'BRUSH & STYLE', desc: '九类笔法现场开演，五讲读懂一笔', icon: '🖌️', path: '/brush', color: 'c2',
     art: '/images/p15.png' },
   { key: 'learn', no: '03', title: '学作画', en: 'LEARN PAINTING', desc: '分步演示，亲手试笔，从零画一幅', icon: '✍️', path: '/learn', color: 'c3',
     art: '/images/p13.png' },
   { key: 'pixel', no: '04', title: '拼豆工坊', en: 'PIXEL LAB', desc: '用墨色拼珠，临摹一幅名画', icon: '🧩', path: '/pixel-lab', color: 'c4',
     art: '/images/p49.png' },
-  { key: 'levels', no: '05', title: '图式闯关', en: 'CHALLENGE', desc: '描红跟画，实时纠错，闯关升级', icon: '⚔️', path: '/levels', color: 'c5',
+  { key: 'levels', no: '05', title: '图式闯关', en: 'CHALLENGE', desc: '九种笔法四幕闯关：溯源 · 辨法 · 试笔 · 入画', icon: '⚔️', path: '/levels', color: 'c5',
     art: '/images/p39.png' }
 ]
 function enterPortal(path, label, icon) { openPortal(path, label, icon) }
@@ -169,6 +170,8 @@ onMounted(() => {
     if (Array.isArray(saved)) visited.value = saved
   } catch (_) {}
   autoStartBgm()
+  // 从「笔墨图式 / 图式闯关」点「返回墨海大厅」时直达大厅，不再回到封面
+  if (route.query.hall === '1') hubStage.value = 'hub'
 })
 onBeforeUnmount(() => {
   if (revealObserver) revealObserver.disconnect()
@@ -227,7 +230,7 @@ const routes = [
       { to: '/pixel-lab', no: '05', title: '拼豆工坊', desc: '用墨色拼珠临一幅名画', tag: '拼画',
         art: '/images/p49.png', artName: '白云红树图',
         icon: 'M5 5h8v8H5z M19 5h8v8h-8z M5 19h8v8H5z M19 19h8v8h-8z' },
-      { to: '/levels', no: '06', title: '图式闯关', desc: '描红跟画，实时纠错', tag: '描红闯关',
+      { to: '/levels', no: '06', title: '图式闯关', desc: '九种笔法四幕闯关，边玩边懂', tag: '笔法四幕',
         art: '/images/p39.png', artName: '庐山高图',
         icon: 'M9 4h14v24H9z M13 10h6 M13 16h6 M13 22h4' }
     ]

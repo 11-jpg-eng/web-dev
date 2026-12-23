@@ -18,7 +18,7 @@ function onSelectPainting(pid) {
 </script>
 
 <template>
-  <div class="app-shell" :class="{ 'is-home': route.path === '/' }">
+  <div class="app-shell" :class="{ 'is-home': route.path === '/', 'is-ink': route.meta?.ink }">
     <header class="site-header">
       <router-link to="/" class="brand">中国文人画数字赏析平台</router-link>
       <nav class="nav">
@@ -186,4 +186,28 @@ function onSelectPainting(pid) {
   background: #f6f1e8;
   border-top-color: #e3d9c8;
 }
+
+/* 笔墨图式 / 图式闯关：整体接入首页墨夜，导航与页脚也换成夜色 */
+:global(body:has(.app-shell.is-ink)) { background: #071126; }
+.is-ink .site-header {
+  background: rgba(7, 17, 38, .86);
+  backdrop-filter: blur(10px);
+  border-bottom-color: rgba(255, 209, 102, .18);
+}
+.is-ink .brand { color: #f4e6c4; }
+.is-ink .nav a { color: #c7d5ea; transition: color .18s ease; }
+.is-ink .nav a:hover { color: #ffe6a8; }
+.is-ink .nav a.router-link-exact-active { color: #ffd166; }
+.is-ink .fav-entry {
+  background: rgba(255, 255, 255, .06);
+  border-color: rgba(255, 209, 102, .35);
+  color: #ffd98a;
+}
+.is-ink .fav-entry:hover { background: #ffd166; color: #1f1608; }
+.is-ink :deep(.copy-footer) {
+  background: #071126;
+  border-top-color: rgba(255, 255, 255, .08);
+  color: rgba(186, 202, 226, .55);
+}
+.is-ink :deep(.copy-footer .disclaimer) { color: rgba(186, 202, 226, .68); }
 </style>

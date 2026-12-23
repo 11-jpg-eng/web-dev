@@ -1,0 +1,545 @@
+/* ============================================================
+ * 墨夜画廊主题：笔墨图式 / 图式闯关 的各个板块与首页夜色统一
+ * 只作用于 .ink-sheet 之内；用双类名保证覆盖组件内 scoped 样式
+ * ============================================================ */
+
+/* 0) 卷面本体：由宣纸改为墨夜玻璃板，保留金色卷轴杆 */
+.paper-sheet.ink-sheet {
+  --color-ink: #eef4ff;
+  --color-ink-light: #c5d4ea;
+  --color-muted: #93a8c8;
+  --color-paper: #0c1c38;
+  --color-card: rgba(20, 40, 74, .82);
+  --color-line: rgba(160, 192, 232, .22);
+  --color-accent: #ffd166;
+  --color-danger: #ff9a8a;
+  background:
+    radial-gradient(ellipse at 16% 0%, rgba(255, 205, 110, .1), transparent 52%),
+    radial-gradient(ellipse at 92% 18%, rgba(96, 176, 200, .08), transparent 46%),
+    linear-gradient(180deg, rgba(13, 28, 54, .84) 0%, rgba(9, 21, 44, .92) 100%);
+  border: 1px solid rgba(255, 209, 102, .2);
+  box-shadow: 0 26px 60px rgba(2, 8, 20, .55), inset 0 1px 0 rgba(255, 255, 255, .07);
+  backdrop-filter: blur(8px);
+  color: var(--color-ink);
+}
+.paper-sheet.ink-sheet::before {
+  background: linear-gradient(180deg, #ffe7ad 0%, #d8a55a 42%, #8a5c2c 100%);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .65);
+}
+
+/* ============================ 赏析页 ============================ */
+/* 笔法小剧场 */
+.ink-sheet.ink-sheet .theater-head h2 { color: #ffd166; }
+.ink-sheet.ink-sheet .theater-head h2 span,
+.ink-sheet.ink-sheet .count-note { color: #9db1cf; }
+.ink-sheet.ink-sheet .theater-card {
+  background: rgba(255, 255, 255, .055);
+  border-color: rgba(160, 192, 232, .22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.ink-sheet.ink-sheet .theater-card:hover {
+  border-color: rgba(255, 209, 102, .65);
+  box-shadow: 0 10px 22px rgba(2, 8, 20, .45);
+}
+.ink-sheet.ink-sheet .theater-card.on {
+  border-color: #ffd166;
+  background: rgba(255, 209, 102, .13);
+  animation: inkCardGlow 2.6s ease-in-out infinite;
+}
+@keyframes inkCardGlow {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(255, 209, 102, .16), 0 6px 16px rgba(0, 0, 0, .35); }
+  50% { box-shadow: 0 0 0 4px rgba(255, 209, 102, .12), 0 10px 24px rgba(255, 190, 70, .22); }
+}
+.ink-sheet.ink-sheet .theater-card .tc-canvas { border-color: rgba(255, 255, 255, .12); }
+.ink-sheet.ink-sheet .theater-card .tc-foot strong { color: #eef4ff; }
+.ink-sheet.ink-sheet .theater-card .tc-foot span { color: #9db1cf; }
+
+/* 图式卷轴 */
+.ink-sheet.ink-sheet .strip-title { color: #ffd166; }
+.ink-sheet.ink-sheet .strip-title-wrap small { color: #9db1cf; }
+.ink-sheet.ink-sheet .strip-arrow {
+  background: rgba(255, 255, 255, .06); border-color: rgba(160, 192, 232, .25); color: #d7e3f5;
+}
+.ink-sheet.ink-sheet .strip-arrow:hover {
+  color: #ffd166; border-color: #ffd166; background: rgba(255, 209, 102, .14);
+}
+.ink-sheet.ink-sheet .strip-random {
+  color: #ffd166; background: rgba(255, 209, 102, .12); border-color: rgba(255, 209, 102, .36);
+}
+.ink-sheet.ink-sheet .strip-random:hover { background: rgba(255, 209, 102, .22); }
+.ink-sheet.ink-sheet .scroll-strip { border-bottom-color: rgba(160, 192, 232, .18); }
+.ink-sheet.ink-sheet .scroll-item {
+  background: rgba(255, 255, 255, .055); border-color: rgba(160, 192, 232, .22); color: #c5d4ea;
+}
+.ink-sheet.ink-sheet .scroll-item .num { color: #8fa4c4; }
+.ink-sheet.ink-sheet .scroll-item:hover { border-color: rgba(255, 209, 102, .7); color: #ffe2a0; }
+.ink-sheet.ink-sheet .scroll-item.active {
+  border-color: #ffd166; background: linear-gradient(180deg, #ffe39a, #ffd166 62%, #eab54a);
+  color: #241705; box-shadow: 0 4px 14px rgba(255, 190, 70, .3);
+}
+.ink-sheet.ink-sheet .scroll-item.active .num { color: rgba(36, 23, 5, .65); }
+.ink-sheet.ink-sheet .ink-underline { display: none; }
+
+/* 右侧图式名片 */
+.ink-sheet.ink-sheet .hero-card {
+  border-color: rgba(255, 209, 102, .22);
+  border-left-color: #ffd166;
+  background: linear-gradient(120deg, rgba(27, 50, 90, .95) 0%, rgba(18, 37, 70, .95) 30%, rgba(25, 46, 84, .95) 52%, rgba(15, 31, 60, .95) 76%, rgba(27, 50, 90, .95) 100%);
+  background-size: 240% 100%;
+  animation: cardBreathDark 7s ease-in-out infinite;
+}
+@keyframes cardBreathDark {
+  0%, 100% {
+    background-position: 0% 50%;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .3);
+  }
+  50% {
+    background-position: 100% 50%;
+    box-shadow: 0 10px 26px rgba(255, 190, 70, .16), 0 0 0 3px rgba(255, 209, 102, .08);
+  }
+}
+.ink-sheet.ink-sheet .hero-card::before { background: radial-gradient(circle, rgba(255, 209, 102, .2), rgba(255, 209, 102, 0) 68%); }
+.ink-sheet.ink-sheet .hero-card::after { background: radial-gradient(circle, rgba(96, 176, 200, .18), rgba(96, 176, 200, 0) 68%); }
+.ink-sheet.ink-sheet .group-pill {
+  color: #ffe0a0; background: rgba(255, 209, 102, .12); border-color: rgba(255, 209, 102, .35);
+}
+.ink-sheet.ink-sheet .hero-name { color: #fff6de; }
+.ink-sheet.ink-sheet .hero-char {
+  background: linear-gradient(180deg, #fff9e2 6%, #ffd166 52%, #e0a538 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 3px 12px rgba(255, 190, 70, .25));
+}
+.ink-sheet.ink-sheet .action-chip {
+  color: #ffe2a4; background: rgba(255, 209, 102, .1); border-color: rgba(255, 209, 102, .28);
+}
+.ink-sheet.ink-sheet .origin { color: #9db1cf; }
+.ink-sheet.ink-sheet .origin-dot { background: #ffd166; }
+
+/* 来历故事 */
+.ink-sheet.ink-sheet .story-card {
+  background: rgba(255, 255, 255, .05); border-color: rgba(160, 192, 232, .22);
+}
+.ink-sheet.ink-sheet .story-card.open {
+  border-color: rgba(255, 209, 102, .4); box-shadow: 0 6px 18px rgba(0, 0, 0, .3);
+}
+.ink-sheet.ink-sheet .story-toggle-text strong { color: #ffd166; }
+.ink-sheet.ink-sheet .story-toggle-text small { color: #9db1cf; }
+.ink-sheet.ink-sheet .story-arrow { color: #ffd166; }
+.ink-sheet.ink-sheet .story-body p { color: #c5d4ea; }
+.ink-sheet.ink-sheet .story-svg rect { fill: #f6f0e4; }
+.ink-sheet.ink-sheet .replay-story {
+  color: #ffd166; background: rgba(255, 209, 102, .1); border-color: rgba(255, 209, 102, .32);
+}
+.ink-sheet.ink-sheet .replay-story:hover { background: rgba(255, 209, 102, .2); }
+
+/* 三个特点 */
+.ink-sheet.ink-sheet .traits-head { color: #ffd166; }
+.ink-sheet.ink-sheet .traits-head small { color: #9db1cf; }
+.ink-sheet.ink-sheet .trait-card {
+  background: rgba(255, 255, 255, .05); border-color: rgba(160, 192, 232, .22); color: #eef4ff;
+}
+.ink-sheet.ink-sheet .trait-card:hover { border-color: rgba(255, 209, 102, .6); }
+.ink-sheet.ink-sheet .trait-card.on {
+  border-color: #ffd166; background: rgba(255, 209, 102, .13);
+  box-shadow: 0 3px 0 rgba(255, 209, 102, .12);
+}
+.ink-sheet.ink-sheet .trait-no { color: #8fa4c4; }
+.ink-sheet.ink-sheet .trait-icon { color: #ffd166; }
+.ink-sheet.ink-sheet .trait-text strong { color: #eef4ff; }
+.ink-sheet.ink-sheet .trait-note { color: #a9bcd9; }
+
+/* 对照真迹 */
+.ink-sheet.ink-sheet .real-link {
+  background: rgba(255, 255, 255, .05); border-color: rgba(160, 192, 232, .22);
+}
+.ink-sheet.ink-sheet .real-frame { border-color: rgba(255, 209, 102, .3); background: #10223f; }
+.ink-sheet.ink-sheet .real-frame:hover { border-color: #ffd166; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+.ink-sheet.ink-sheet .real-text h3 { color: #ffd166; }
+.ink-sheet.ink-sheet .real-text p { color: #c5d4ea; }
+.ink-sheet.ink-sheet .real-text button { color: #241705; background: #ffd166; border-color: #ffd166; }
+
+/* 完整解读 / 滑块 */
+.ink-sheet.ink-sheet .sliders { background: rgba(255, 255, 255, .045); border-color: rgba(160, 192, 232, .2); }
+.ink-sheet.ink-sheet .slider-row label { color: #c5d4ea; }
+.ink-sheet.ink-sheet .slider-row label b { color: #ffd166; }
+.ink-sheet.ink-sheet .reset-btn { color: #a9bcd9; border-color: rgba(160, 192, 232, .28); }
+.ink-sheet.ink-sheet .deep-read { background: rgba(255, 255, 255, .045); border-color: rgba(160, 192, 232, .2); }
+.ink-sheet.ink-sheet .deep-read > summary { color: #ffd166; }
+.ink-sheet.ink-sheet .deep-block h4 { color: #ffd166; border-left-color: #ffd166; }
+.ink-sheet.ink-sheet .deep-block p { color: #c5d4ea; }
+.ink-sheet.ink-sheet .sketch-caption { color: #9db1cf; }
+
+/* 主舞台演示台：外框控台换夜色，画心仍是宣纸 */
+.ink-sheet.ink-sheet .showcase {
+  border-color: rgba(255, 209, 102, .25);
+  background: #0f2140;
+  box-shadow: 0 12px 30px rgba(2, 8, 20, .45);
+}
+.ink-sheet.ink-sheet .show-head {
+  background: #10223f; border-bottom-color: rgba(255, 255, 255, .08);
+}
+.ink-sheet.ink-sheet .show-tag {
+  color: #ffd166; border-color: rgba(255, 209, 102, .38); background: rgba(255, 209, 102, .08);
+}
+.ink-sheet.ink-sheet .show-focus { color: #a9bcd9; }
+.ink-sheet.ink-sheet .show-ctrls button {
+  color: #c5d4ea; background: rgba(255, 255, 255, .06); border-color: rgba(160, 192, 232, .25);
+}
+.ink-sheet.ink-sheet .show-ctrls button:hover { color: #ffd166; border-color: #ffd166; }
+.ink-sheet.ink-sheet .show-ctrls .narrate-btn {
+  color: #ffe2a0; border-color: rgba(255, 209, 102, .42); background: rgba(255, 209, 102, .1);
+}
+.ink-sheet.ink-sheet .show-ctrls .narrate-btn.on { color: #241705; background: #ffd166; border-color: #ffd166; }
+.ink-sheet.ink-sheet .quest-bar { background: #0e1e3a; border-bottom-color: rgba(255, 255, 255, .07); color: #c5d4ea; }
+.ink-sheet.ink-sheet .quest-bar.live { background: #112544; }
+.ink-sheet.ink-sheet .quest-bar.cleared { background: #15294a; }
+.ink-sheet.ink-sheet .qb-step { color: #241705; background: #ffd166; box-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
+.ink-sheet.ink-sheet .qb-step.boss { background: #ff8e6e; color: #2a1208; }
+.ink-sheet.ink-sheet .qb-title { color: #eef4ff; }
+.ink-sheet.ink-sheet .qb-pip {
+  color: #a9bcd9; background: rgba(255, 255, 255, .07); border-color: rgba(160, 192, 232, .25);
+}
+.ink-sheet.ink-sheet button.qb-pip:hover { color: #ffd166; border-color: #ffd166; }
+.ink-sheet.ink-sheet .qb-pip.done { color: #ffe2a0; background: rgba(255, 209, 102, .16); border-color: rgba(255, 209, 102, .4); }
+.ink-sheet.ink-sheet .qb-pip.on { color: #241705; background: #ffd166; border-color: #ffd166; }
+.ink-sheet.ink-sheet .qb-tip { color: #8ea3c2; }
+.ink-sheet.ink-sheet .qb-xp { color: #ffd166; }
+.ink-sheet.ink-sheet .qb-xp.reward { color: #241705; background: #ffd166; }
+.ink-sheet.ink-sheet .show-hint {
+  color: #f3e8cf; background: rgba(6, 14, 30, .72); border: 1px solid rgba(255, 209, 102, .25);
+}
+.ink-sheet.ink-sheet .show-label { color: rgba(255, 238, 200, .7); }
+
+/* ============================ 闯关列表 ============================ */
+/* 今日任务板 */
+.ink-sheet.ink-sheet .quest-board {
+  background:
+    radial-gradient(ellipse at 88% 0%, rgba(255, 209, 102, .12), transparent 48%),
+    linear-gradient(120deg, rgba(27, 50, 90, .86) 0%, rgba(16, 34, 64, .9) 100%);
+  border-color: rgba(255, 209, 102, .22);
+}
+.ink-sheet.ink-sheet .qb-eyebrow { color: #ffd166; }
+.ink-sheet.ink-sheet .qb-main h2 { color: #fff6de; }
+.ink-sheet.ink-sheet .qb-lead,
+.ink-sheet.ink-sheet .qb-goal-line,
+.ink-sheet.ink-sheet .qb-goal-note { color: #a9bcd9; }
+.ink-sheet.ink-sheet .qb-goal-line b { color: #ffd166; }
+.ink-sheet.ink-sheet .qb-goal-bar { background: rgba(255, 255, 255, .1); }
+.ink-sheet.ink-sheet .qb-goal-bar i { background: linear-gradient(90deg, #ffd166, #f0a742); }
+.ink-sheet.ink-sheet .qb-cta {
+  background: linear-gradient(180deg, #ffe7a6 0%, #ffd166 58%, #eab54a 100%);
+  color: #241705; box-shadow: 0 10px 24px rgba(255, 190, 70, .26);
+}
+.ink-sheet.ink-sheet .qb-cta:hover { box-shadow: 0 14px 30px rgba(255, 190, 70, .38); }
+.ink-sheet.ink-sheet .qb-cta-arrow { background: rgba(36, 23, 5, .12); }
+.ink-sheet.ink-sheet .qb-cta-tag { border-color: rgba(36, 23, 5, .4); }
+.ink-sheet.ink-sheet .qb-all-done { border-color: rgba(255, 209, 102, .4); color: #ffd166; }
+.ink-sheet.ink-sheet .qb-draw { color: #93a8c8; }
+.ink-sheet.ink-sheet .qb-draw b { color: #ffd166; }
+.ink-sheet.ink-sheet .qb-side { border-left-color: rgba(255, 255, 255, .12); }
+.ink-sheet.ink-sheet .qb-streak-mark {
+  background: rgba(255, 255, 255, .07); border-color: rgba(255, 209, 102, .32); color: #ffd166;
+}
+.ink-sheet.ink-sheet .qb-streak b { color: #fff6de; }
+.ink-sheet.ink-sheet .qb-streak small { color: #93a8c8; }
+.ink-sheet.ink-sheet .qb-badges-head { color: #b9c9e3; }
+.ink-sheet.ink-sheet .qb-badges-head em { color: #ffd166; }
+.ink-sheet.ink-sheet .qb-badge {
+  border-color: rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .04);
+}
+.ink-sheet.ink-sheet .qb-badge.on {
+  border-color: rgba(255, 209, 102, .55); background: rgba(255, 209, 102, .1);
+}
+.ink-sheet.ink-sheet .qb-badge-mark { color: #93a8c8; border-color: rgba(255, 255, 255, .18); }
+.ink-sheet.ink-sheet .qb-badge.on .qb-badge-mark { color: #241705; background: #ffd166; border-color: #ffd166; }
+.ink-sheet.ink-sheet .qb-badge-name { color: #b9c9e3; }
+.ink-sheet.ink-sheet .qb-collect {
+  background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .15);
+}
+.ink-sheet.ink-sheet .qb-collect span { color: #b9c9e3; }
+.ink-sheet.ink-sheet .qb-collect b,
+.ink-sheet.ink-sheet .qb-collect em { color: #ffd166; }
+.ink-sheet.ink-sheet .qb-collect:hover { border-color: #ffd166; }
+
+/* 闯关路线 */
+.ink-sheet.ink-sheet .level-map {
+  background: rgba(255, 255, 255, .045); border-color: rgba(160, 192, 232, .2);
+}
+.ink-sheet.ink-sheet .lm-head b { color: #fff6de; }
+.ink-sheet.ink-sheet .lm-head span { color: #93a8c8; }
+.ink-sheet.ink-sheet .lm-dot {
+  background: rgba(255, 255, 255, .06); border-color: rgba(160, 192, 232, .3); color: #b9c9e3;
+}
+.ink-sheet.ink-sheet .lm-node.done .lm-dot { background: #4a8a5a; border-color: #4a8a5a; color: #fff; }
+.ink-sheet.ink-sheet .lm-node.current .lm-dot {
+  background: #ffd166; border-color: #ffd166; color: #241705; box-shadow: 0 0 0 4px rgba(255, 209, 102, .18);
+}
+.ink-sheet.ink-sheet .lm-node small { color: #b9c9e3; }
+.ink-sheet.ink-sheet .lm-node.current small { color: #ffd166; }
+.ink-sheet.ink-sheet .lm-line { background: rgba(160, 192, 232, .22); }
+.ink-sheet.ink-sheet .lm-line.done { background: #5c9a6c; }
+
+/* 关卡卡片 */
+.ink-sheet.ink-sheet .level-card {
+  background: rgba(255, 255, 255, .05); border-color: rgba(160, 192, 232, .2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.ink-sheet.ink-sheet .level-card:hover:not(.locked) {
+  border-color: rgba(255, 209, 102, .55); box-shadow: 0 12px 28px rgba(2, 8, 20, .5);
+}
+.ink-sheet.ink-sheet .level-card.is-next {
+  border-color: #ffd166; box-shadow: 0 0 0 2px rgba(255, 209, 102, .18), 0 10px 24px rgba(0, 0, 0, .35);
+}
+.ink-sheet.ink-sheet .level-card .body h2 { color: #f4f8ff; }
+.ink-sheet.ink-sheet .level-card .master { color: #ffd166; }
+.ink-sheet.ink-sheet .level-card .meta { color: #9db1cf; }
+.ink-sheet.ink-sheet .level-card .skill {
+  color: #ffe2a0; background: rgba(255, 209, 102, .12);
+}
+.ink-sheet.ink-sheet .level-card .difficulty { background: rgba(255, 255, 255, .08); color: #d7e3f5; }
+.ink-sheet.ink-sheet .level-card .diff.d1 { background: rgba(110, 200, 140, .18); color: #9be0ae; }
+.ink-sheet.ink-sheet .level-card .diff.d2 { background: rgba(160, 205, 110, .18); color: #c8e59b; }
+.ink-sheet.ink-sheet .level-card .diff.d3 { background: rgba(255, 209, 102, .16); color: #ffd98a; }
+.ink-sheet.ink-sheet .level-card .diff.d4 { background: rgba(255, 160, 90, .18); color: #ffb27a; }
+.ink-sheet.ink-sheet .level-card .diff.d5 { background: rgba(255, 120, 100, .2); color: #ff9a88; }
+.ink-sheet.ink-sheet .level-card .diff.d6 { background: #ff8a6e; color: #2a1208; }
+.ink-sheet.ink-sheet .level-card .stars i { color: rgba(255, 255, 255, .2); }
+.ink-sheet.ink-sheet .level-card .stars i.on { color: #ffd166; }
+.ink-sheet.ink-sheet .level-card .done-badge { background: #ffd166; color: #241705; }
+.ink-sheet.ink-sheet .level-card .next-badge {
+  background: #ffd166; color: #241705; border-color: #ffd166;
+}
+.ink-sheet.ink-sheet .level-card .lock { background: rgba(4, 10, 22, .75); }
+.ink-sheet.ink-sheet .level-card .order { color: #ffe9b3; }
+
+/* ============================ 关卡页 ============================ */
+/* 三个小目标 */
+.ink-sheet.ink-sheet .goal-ring {
+  background: rgba(255, 255, 255, .05); border-color: rgba(160, 192, 232, .2);
+}
+.ink-sheet.ink-sheet .gr-bg { stroke: rgba(255, 255, 255, .14); }
+.ink-sheet.ink-sheet .gr-fg { stroke: #ffd166; }
+.ink-sheet.ink-sheet .gr-center b { color: #ffd166; }
+.ink-sheet.ink-sheet .gr-center small { color: #93a8c8; }
+.ink-sheet.ink-sheet .gr-item {
+  background: rgba(255, 255, 255, .04); border-color: rgba(160, 192, 232, .25);
+}
+.ink-sheet.ink-sheet .gr-item.done {
+  border-color: rgba(120, 205, 145, .55); background: rgba(110, 200, 140, .14);
+}
+.ink-sheet.ink-sheet .gr-item b { color: #eef4ff; }
+.ink-sheet.ink-sheet .gr-item.done b { color: #a7e0b4; }
+.ink-sheet.ink-sheet .gr-mark {
+  color: #93a8c8; background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .16);
+}
+.ink-sheet.ink-sheet .gr-item.done .gr-mark { background: #4a8a5a; border-color: #4a8a5a; color: #fff; }
+
+/* 笔法四幕：名片 / 墨韵值 / 四幕导航 */
+.ink-sheet.ink-sheet .bq-head {
+  background: linear-gradient(120deg, rgba(26, 48, 86, .9), rgba(15, 32, 62, .92));
+  border-color: rgba(255, 209, 102, .22); border-left-color: #ffd166;
+}
+.ink-sheet.ink-sheet .bq-kicker { color: #ffd166; }
+.ink-sheet.ink-sheet .bq-id h2 { color: #fff6de; }
+.ink-sheet.ink-sheet .bq-short {
+  color: #c5d4ea; border-color: rgba(160, 192, 232, .32); background: rgba(255, 255, 255, .05);
+}
+.ink-sheet.ink-sheet .bq-analogy { color: #e9dcc0; }
+.ink-sheet.ink-sheet .dim {
+  background: rgba(255, 255, 255, .055); border-color: rgba(160, 192, 232, .22);
+}
+.ink-sheet.ink-sheet .dim span { color: #93a8c8; }
+.ink-sheet.ink-sheet .dim b { color: #ffd166; }
+.ink-sheet.ink-sheet .ink-meter {
+  background: linear-gradient(120deg, rgba(24, 46, 84, .86), rgba(15, 32, 62, .9));
+  border-color: rgba(160, 192, 232, .22);
+}
+.ink-sheet.ink-sheet .im-head { color: #b9c9e3; }
+.ink-sheet.ink-sheet .im-title { color: #ffd166; }
+.ink-sheet.ink-sheet .im-score b { color: #ffd166; }
+.ink-sheet.ink-sheet .im-combo {
+  color: #ffe2a0; background: rgba(255, 209, 102, .12); border-color: rgba(255, 209, 102, .3);
+}
+.ink-sheet.ink-sheet .im-track { background: rgba(255, 255, 255, .1); box-shadow: none; }
+.ink-sheet.ink-sheet .im-track i { background: linear-gradient(90deg, #ffd166, #f0a742); box-shadow: 0 0 10px rgba(255, 190, 70, .35); }
+.ink-sheet.ink-sheet .ink-meter.full .im-track i { background: linear-gradient(90deg, #ffe39a, #ffd166, #f0a742); }
+.ink-sheet.ink-sheet .ink-meter.full { border-color: rgba(255, 209, 102, .4); box-shadow: 0 4px 16px rgba(255, 190, 70, .12); }
+.ink-sheet.ink-sheet .act-tab:hover:not(:disabled) { border-color: rgba(255, 209, 102, .6); }
+.ink-sheet.ink-sheet .act-tab.on {
+  border-color: #ffd166; background: rgba(255, 209, 102, .13); box-shadow: 0 0 0 3px rgba(255, 209, 102, .08);
+}
+.ink-sheet.ink-sheet .act-tab.done .act-no { background: #ff8e6e; color: #2a1208; border-color: #ff8e6e; }
+.ink-sheet.ink-sheet .act-no { color: #a9bcd9; background: rgba(255, 255, 255, .06); border-color: rgba(160, 192, 232, .3); }
+.ink-sheet.ink-sheet .act-tab.on .act-no { color: #241705; background: #ffd166; border-color: #ffd166; }
+.ink-sheet.ink-sheet .act-copy b { color: #eef4ff; }
+.ink-sheet.ink-sheet .act-tab.on .act-copy b { color: #ffd166; }
+.ink-sheet.ink-sheet .act-copy small { color: #93a8c8; }
+
+/* 溯源卷轴 */
+.ink-sheet.ink-sheet .story-scroll {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(255, 209, 102, .1), transparent 46%),
+    linear-gradient(160deg, rgba(26, 48, 86, .88), rgba(15, 31, 60, .92));
+  border-color: rgba(255, 209, 102, .2);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05);
+}
+.ink-sheet.ink-sheet .story-scroll h3 { color: #fff6de; }
+.ink-sheet.ink-sheet .story-pick {
+  border-color: rgba(255, 209, 102, .45); background: rgba(255, 209, 102, .08); color: #ffe2a0;
+}
+.ink-sheet.ink-sheet .story-pick:hover:not(:disabled) {
+  border-color: #ffd166; box-shadow: 0 4px 12px rgba(0, 0, 0, .3);
+}
+.ink-sheet.ink-sheet .story-pick.open {
+  border-color: rgba(160, 192, 232, .26); background: rgba(255, 255, 255, .06); color: #93a8c8;
+}
+.ink-sheet.ink-sheet .story-pick.open .sp-seal { background: #4a5a74; }
+.ink-sheet.ink-sheet .story-seg { color: #e6edf9; }
+.ink-sheet.ink-sheet .story-foot { border-top-color: rgba(160, 192, 232, .25); }
+.ink-sheet.ink-sheet .story-foot p { color: #d7e3f5; }
+.ink-sheet.ink-sheet .story-hint { color: #8ea3c2; }
+
+/* 题卡 / 选项 / 反馈 */
+.ink-sheet.ink-sheet .q-card { background: rgba(255, 255, 255, .05); border-color: rgba(160, 192, 232, .22); }
+.ink-sheet.ink-sheet .q-head span { color: #ffd166; }
+.ink-sheet.ink-sheet .q-head em { color: #ffe2a0; background: rgba(255, 209, 102, .12); }
+.ink-sheet.ink-sheet .q-card h3 { color: #f4f8ff; }
+.ink-sheet.ink-sheet .q-opt {
+  background: rgba(255, 255, 255, .045); border-color: rgba(160, 192, 232, .25); color: #eef4ff;
+}
+.ink-sheet.ink-sheet .q-opt:hover:not(:disabled) { border-color: #ffd166; background: rgba(255, 209, 102, .08); }
+.ink-sheet.ink-sheet .opt-key { color: #a9bcd9; border-color: rgba(160, 192, 232, .3); }
+.ink-sheet.ink-sheet .q-opt.picked { border-color: #ffd166; background: rgba(255, 209, 102, .14); }
+.ink-sheet.ink-sheet .q-opt.picked .opt-key { background: #ffd166; border-color: #ffd166; color: #241705; }
+.ink-sheet.ink-sheet .q-opt.right { border-color: #5faa74; background: rgba(95, 170, 116, .18); }
+.ink-sheet.ink-sheet .q-opt.right .opt-key { background: #4a8a5a; border-color: #4a8a5a; color: #fff; }
+.ink-sheet.ink-sheet .q-opt.right .opt-mark { color: #9be0ae; }
+.ink-sheet.ink-sheet .q-opt.wrong { border-color: #e0705e; background: rgba(224, 112, 94, .16); }
+.ink-sheet.ink-sheet .q-opt.wrong .opt-key { background: #c8503c; border-color: #c8503c; color: #fff; }
+.ink-sheet.ink-sheet .q-opt.wrong .opt-mark { color: #ff9a88; }
+.ink-sheet.ink-sheet .q-feedback {
+  color: #ffd0c6; background: rgba(224, 112, 94, .14); border-left-color: #e0705e;
+}
+.ink-sheet.ink-sheet .q-feedback.ok { background: rgba(95, 170, 116, .16); border-left-color: #5faa74; }
+.ink-sheet.ink-sheet .q-feedback b { color: #fff6de; }
+.ink-sheet.ink-sheet .fb-note { color: #c5d4ea; }
+.ink-sheet.ink-sheet .q-score { color: #93a8c8; }
+.ink-sheet.ink-sheet .btn {
+  background: rgba(255, 255, 255, .06); border-color: rgba(160, 192, 232, .28); color: #d7e3f5;
+}
+.ink-sheet.ink-sheet .btn:hover:not(:disabled) { border-color: #ffd166; color: #ffd166; }
+.ink-sheet.ink-sheet .btn.main {
+  border-color: #ffd166; background: linear-gradient(180deg, #ffe39a, #ffd166 62%, #eab54a); color: #241705; font-weight: 600;
+}
+.ink-sheet.ink-sheet .btn.main:hover:not(:disabled) { background: #ffe7a6; color: #241705; }
+.ink-sheet.ink-sheet .btn.finish { background: #d2513a; border-color: #d2513a; color: #fff; box-shadow: 0 4px 12px rgba(210, 81, 58, .3); }
+
+/* 灵感卡 / 火眼金睛 / 连连看 */
+.ink-sheet.ink-sheet .idea-card {
+  background: rgba(255, 255, 255, .05); border-color: rgba(160, 192, 232, .24); color: #eef4ff;
+}
+.ink-sheet.ink-sheet .idea-card:hover:not(:disabled) {
+  border-color: #ffd166; background: rgba(255, 209, 102, .08); box-shadow: 0 6px 16px rgba(0, 0, 0, .3);
+}
+.ink-sheet.ink-sheet .idea-card.picked { border-color: #ffd166; background: rgba(255, 209, 102, .14); }
+.ink-sheet.ink-sheet .idea-card.right { border-color: #5faa74; background: rgba(95, 170, 116, .18); }
+.ink-sheet.ink-sheet .idea-card.right .idea-mark { color: #9be0ae; }
+.ink-sheet.ink-sheet .idea-card.wrong { border-color: #e0705e; background: rgba(224, 112, 94, .16); }
+.ink-sheet.ink-sheet .idea-card.wrong .idea-mark { color: #ff9a88; }
+.ink-sheet.ink-sheet .mini-tabs { color: #93a8c8; }
+.ink-sheet.ink-sheet .mini-tabs span {
+  border-color: rgba(160, 192, 232, .28); background: rgba(255, 255, 255, .05); color: #c5d4ea;
+}
+.ink-sheet.ink-sheet .mini-tabs span.on {
+  color: #ffd166; border-color: #ffd166; background: rgba(255, 209, 102, .14); box-shadow: none;
+}
+.ink-sheet.ink-sheet .mini-tabs span.done { color: #241705; background: #ffd166; border-color: #ffd166; }
+.ink-sheet.ink-sheet .mini-tabs i { color: #5c7090; }
+.ink-sheet.ink-sheet .spy-item {
+  border-color: rgba(160, 192, 232, .24); background: rgba(255, 255, 255, .05);
+}
+.ink-sheet.ink-sheet .spy-item:hover:not(:disabled) {
+  border-color: #ffd166; box-shadow: 0 8px 18px rgba(0, 0, 0, .35);
+}
+.ink-sheet.ink-sheet .spy-tag { color: #b9c9e3; }
+.ink-sheet.ink-sheet .spy-item.right {
+  border-color: #5faa74; background: rgba(95, 170, 116, .16); box-shadow: 0 0 0 4px rgba(95, 170, 116, .12);
+}
+.ink-sheet.ink-sheet .spy-item.right .spy-tag { color: #a7e0b4; }
+.ink-sheet.ink-sheet .match-tip { color: #93a8c8; }
+.ink-sheet.ink-sheet .match-item {
+  background: rgba(255, 255, 255, .05); border-color: rgba(160, 192, 232, .24); color: #eef4ff;
+}
+.ink-sheet.ink-sheet .match-item:hover:not(:disabled) { border-color: #ffd166; }
+.ink-sheet.ink-sheet .mi-tag { background: #64789a; color: #fff; }
+.ink-sheet.ink-sheet .left-item.sel {
+  border-color: #ffd166; background: rgba(255, 209, 102, .13); box-shadow: 0 0 0 3px rgba(255, 209, 102, .1);
+}
+.ink-sheet.ink-sheet .left-item.sel .mi-tag { background: #ffd166; color: #241705; }
+.ink-sheet.ink-sheet .left-item.done,
+.ink-sheet.ink-sheet .right-item.done {
+  border-color: rgba(95, 170, 116, .55); background: rgba(95, 170, 116, .14); color: #a7e0b4;
+}
+.ink-sheet.ink-sheet .left-item.done .mi-tag { background: #4a8a5a; }
+.ink-sheet.ink-sheet .right-item.target { border-color: rgba(255, 209, 102, .45); }
+.ink-sheet.ink-sheet .mi-ok { color: #9be0ae; }
+.ink-sheet.ink-sheet .match-item.shake { border-color: #e0705e; background: rgba(224, 112, 94, .16); }
+.ink-sheet.ink-sheet .match-msg {
+  color: #a7e0b4; background: rgba(95, 170, 116, .16); border-left-color: #5faa74;
+}
+.ink-sheet.ink-sheet .match-msg.bad { color: #ffb3a6; background: rgba(224, 112, 94, .16); border-left-color: #e0705e; }
+
+/* 试笔 */
+.ink-sheet.ink-sheet .p-tag { color: #241705; background: #ffd166; }
+.ink-sheet.ink-sheet .p-tip { color: #c5d4ea; }
+.ink-sheet.ink-sheet .canvas-wrap {
+  border-color: rgba(255, 209, 102, .28); box-shadow: 0 10px 26px rgba(0, 0, 0, .35);
+}
+.ink-sheet.ink-sheet .paint-invite {
+  background: rgba(255, 209, 102, .08); border-color: rgba(255, 209, 102, .25);
+}
+.ink-sheet.ink-sheet .paint-invite p { color: #e9dcc0; }
+.ink-sheet.ink-sheet .paint-rule { background: rgba(255, 255, 255, .05); border-color: rgba(160, 192, 232, .22); }
+.ink-sheet.ink-sheet .paint-rule h4 { color: #fff6de; }
+.ink-sheet.ink-sheet .paint-rule li b { color: #ffd166; }
+.ink-sheet.ink-sheet .paint-rule li span { color: #c5d4ea; }
+.ink-sheet.ink-sheet .paint-result {
+  background: rgba(255, 255, 255, .05); border-color: rgba(160, 192, 232, .22);
+}
+.ink-sheet.ink-sheet .paint-result.good { background: rgba(95, 170, 116, .16); border-color: rgba(95, 170, 116, .5); }
+.ink-sheet.ink-sheet .paint-result.ok { background: rgba(255, 209, 102, .12); border-color: rgba(255, 209, 102, .38); }
+.ink-sheet.ink-sheet .paint-result.retry { background: rgba(224, 112, 94, .14); border-color: rgba(224, 112, 94, .4); }
+.ink-sheet.ink-sheet .paint-result b { color: #fff6de; }
+.ink-sheet.ink-sheet .paint-result p { color: #c5d4ea; }
+.ink-sheet.ink-sheet .paint-urge { color: #ffe2a0; background: rgba(255, 209, 102, .1); }
+.ink-sheet.ink-sheet .paint-best.ok { color: #ffd166; background: rgba(255, 209, 102, .12); border-color: rgba(255, 209, 102, .35); }
+.ink-sheet.ink-sheet .paint-best.good { color: #241705; background: #ffd166; }
+.ink-sheet.ink-sheet .canvas-tag {
+  color: #8c4b3e; background: rgba(255, 253, 248, .88); border-color: rgba(140, 75, 62, .25);
+}
+
+/* 入画 · 补画台 & 落款 */
+.ink-sheet.ink-sheet .restore-paper {
+  background: linear-gradient(160deg, rgba(22, 42, 78, .85), rgba(14, 30, 58, .92));
+  border-color: rgba(160, 192, 232, .22);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .04);
+}
+.ink-sheet.ink-sheet .restore-paper .rp-art { border-color: rgba(255, 209, 102, .3); background: #f7f0e3; }
+.ink-sheet.ink-sheet .restore-paper.done .rp-art { border-color: rgba(255, 209, 102, .5); background: #fbf6ec; }
+.ink-sheet.ink-sheet .rp-caption b { color: #fff6de; }
+.ink-sheet.ink-sheet .rp-caption span { color: #93a8c8; }
+.ink-sheet.ink-sheet .restore-hint { color: #c5d4ea; }
+.ink-sheet.ink-sheet .seal-row { border-top-color: rgba(160, 192, 232, .25); }
+.ink-sheet.ink-sheet .mini-scroll {
+  background: rgba(255, 255, 255, .05); border-color: rgba(160, 192, 232, .24);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .25);
+}
+.ink-sheet.ink-sheet .ms-title { color: #fff6de; }
+.ink-sheet.ink-sheet .ms-line { background: linear-gradient(90deg, transparent, rgba(255, 209, 102, .5), transparent); }
+.ink-sheet.ink-sheet .seal-hint { color: #c5d4ea; }
+.ink-sheet.ink-sheet .big-seal { background: #fff8f2; color: #b8402c; }
+.ink-sheet.ink-sheet .big-seal.stamped { background: #b8402c; color: #fff; }
+
+/* 通用提示 */
+.ink-sheet.ink-sheet .hint { color: #93a8c8; }
+.ink-sheet.ink-sheet .hint.error { color: #ff9a88; }

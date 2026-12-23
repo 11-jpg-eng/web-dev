@@ -7,6 +7,8 @@ import BrushShowcase from '@/components/BrushShowcase.vue'
 import BrushMiniDemo from '@/components/BrushMiniDemo.vue'
 import BrushSketch from '@/components/BrushSketch.vue'
 import PaintingInfo from '@/components/PaintingInfo.vue'
+import PortalHero from '@/components/PortalHero.vue'
+import InkBackdrop from '@/components/InkBackdrop.vue'
 import { getBrushList, getBrush, getPainting } from '@/api/business'
 import { withCache } from '@/utils/cache'
 import { useRequestState } from '@/composables/useRequestState'
@@ -82,7 +84,6 @@ const knowledge = computed(() => knowledgeFor(titleOf(detail.value || {})))
 const originNote = computed(() => nameOriginOf(titleOf(detail.value || {})))
 
 /** 图式名片：名称逐字墨显，印章盖下，动作口诀拆成小签 */
-const TITLE_CHARS = Array.from('笔墨图式交互赏析')
 const GROUP_SEALS = { cun: '皴', blank: '白', ink: '墨', line: '线', color: '色', composite: '意' }
 const titleChars = computed(() => Array.from(titleOf(detail.value || {})))
 const groupSeal = computed(() => GROUP_SEALS[profile.value.group] || '赏')
@@ -214,98 +215,78 @@ loadList()
 
 <template>
   <div class="page appreciation-page">
-    <!-- 页面背景：宣纸底色 + 缓缓流动的淡彩光晕、纸面流光、远处水纹与花瓣（不放墨点，保持干净） -->
-    <div class="page-deco" aria-hidden="true">
-      <span class="soft-glow g1"></span>
-      <span class="soft-glow g2"></span>
-      <span class="soft-glow g3"></span>
-      <span class="paper-sheen"></span>
-      <svg class="bg-water" viewBox="0 0 1200 160" preserveAspectRatio="none">
-        <defs>
-          <pattern id="bgWaveTile" width="100" height="24" patternUnits="userSpaceOnUse">
-            <path d="M0 12 q25 -8 50 0 t50 0" fill="none" stroke="rgba(96,132,138,.3)" stroke-width="1.3" />
-          </pattern>
-        </defs>
-        <g class="bg-wave bw1"><rect x="-100" y="56" width="1400" height="24" fill="url(#bgWaveTile)" /></g>
-        <g class="bg-wave bw2"><rect x="-100" y="92" width="1400" height="24" fill="url(#bgWaveTile)" /></g>
-        <g class="bg-wave bw3"><rect x="-100" y="126" width="1400" height="24" fill="url(#bgWaveTile)" /></g>
-      </svg>
-      <span v-for="n in 6" :key="'p' + n" class="petal-wrap" :class="'pw' + n">
-        <span class="petal" :class="'p' + n"></span>
-      </span>
-    </div>
+    <!-- 墨夜整体背景：与首页同一片星空，纸卷内容浮在夜色之上 -->
+    <InkBackdrop />
 
-    <!-- 卷首：会呼吸的水墨横幅 -->
-    <header class="banner">
-      <svg class="banner-art" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true">
+    <!-- 卷首：与主页「墨海寻踪」同款门户题头，水墨长卷在夜色里开演 -->
+    <PortalHero
+      class="appr-hero"
+      flat
+      no="02" icon="🖌️" en="BRUSH & STYLE"
+      eyebrow="会动的笔墨小课堂 · 一点就开演"
+      title="笔墨图式"
+      subtitle="交互赏析 · 看一笔怎么画，记住一个特点，再去名画里找到它"
+      art="/images/p15.png"
+      tone="teal"
+    >
+      <template #actions>
+        <button type="button" class="to-levels" @click="goLevels">去闯关练一笔 →</button>
+      </template>
+      <template #scene>
+<svg class="banner-art" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id="apMount" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#8d999f" stop-opacity=".24" />
-            <stop offset="100%" stop-color="#8d999f" stop-opacity="0" />
+            <stop offset="0%" stop-color="#b9c9dc" stop-opacity=".24" />
+            <stop offset="100%" stop-color="#b9c9dc" stop-opacity="0" />
           </linearGradient>
           <linearGradient id="apWater" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#9db3b8" stop-opacity="0" />
-            <stop offset="100%" stop-color="#9db3b8" stop-opacity=".16" />
+            <stop offset="0%" stop-color="#8fc1d4" stop-opacity="0" />
+            <stop offset="100%" stop-color="#8fc1d4" stop-opacity=".16" />
           </linearGradient>
         </defs>
         <path class="mt mt-1" d="M0 104 Q120 38 250 86 Q380 26 520 82 Q660 34 810 90 Q960 40 1200 88 L1200 150 L0 150Z" fill="url(#apMount)" />
-        <path class="mt mt-2" d="M0 112 Q160 66 320 104 Q480 56 640 102 Q820 58 1000 106 Q1120 74 1200 98 L1200 150 L0 150Z" fill="rgba(90,102,108,.12)" />
+        <path class="mt mt-2" d="M0 112 Q160 66 320 104 Q480 56 640 102 Q820 58 1000 106 Q1120 74 1200 98 L1200 150 L0 150Z" fill="rgba(170,192,220,.10)" />
         <!-- 水面与流动水波 -->
         <rect y="108" width="1200" height="42" fill="url(#apWater)" />
-        <path class="wave-line w1" d="M-40 119 Q20 113 80 119 T200 119 T320 119 T440 119 T560 119 T680 119 T800 119 T920 119 T1040 119 T1160 119 T1280 119" fill="none" stroke="rgba(72,100,110,.48)" stroke-width="1.7" />
-        <path class="wave-line w2" d="M-40 127 Q30 122 100 127 T240 127 T380 127 T520 127 T660 127 T800 127 T940 127 T1080 127 T1220 127 T1360 127" fill="none" stroke="rgba(72,100,110,.34)" stroke-width="1.4" />
-        <path class="wave-line w3" d="M-40 136 Q40 132 120 136 T280 136 T440 136 T600 136 T760 136 T920 136 T1080 136 T1240 136" fill="none" stroke="rgba(72,100,110,.22)" stroke-width="1.2" />
+        <path class="wave-line w1" d="M-40 119 Q20 113 80 119 T200 119 T320 119 T440 119 T560 119 T680 119 T800 119 T920 119 T1040 119 T1160 119 T1280 119" fill="none" stroke="rgba(150,210,225,.6)" stroke-width="1.7" />
+        <path class="wave-line w2" d="M-40 127 Q30 122 100 127 T240 127 T380 127 T520 127 T660 127 T800 127 T940 127 T1080 127 T1220 127 T1360 127" fill="none" stroke="rgba(150,210,225,.42)" stroke-width="1.4" />
+        <path class="wave-line w3" d="M-40 136 Q40 132 120 136 T280 136 T440 136 T600 136 T760 136 T920 136 T1080 136 T1240 136" fill="none" stroke="rgba(150,210,225,.28)" stroke-width="1.2" />
         <!-- 落水涟漪：水滴落下，水圈一圈圈荡开 -->
         <g class="ripple-spot rs-1" transform="translate(865 120)">
-          <circle class="water-drop" r="2.6" fill="rgba(62,86,96,.62)" />
-          <ellipse class="drop-ring dr1" rx="9" ry="3.2" fill="none" stroke="rgba(70,98,108,.62)" stroke-width="1.4" />
-          <ellipse class="drop-ring dr2" rx="9" ry="3.2" fill="none" stroke="rgba(70,98,108,.48)" stroke-width="1.2" />
-          <ellipse class="drop-ring dr3" rx="9" ry="3.2" fill="none" stroke="rgba(70,98,108,.34)" stroke-width="1" />
+          <circle class="water-drop" r="2.6" fill="rgba(200,235,245,.8)" />
+          <ellipse class="drop-ring dr1" rx="9" ry="3.2" fill="none" stroke="rgba(160,220,235,.72)" stroke-width="1.4" />
+          <ellipse class="drop-ring dr2" rx="9" ry="3.2" fill="none" stroke="rgba(160,220,235,.55)" stroke-width="1.2" />
+          <ellipse class="drop-ring dr3" rx="9" ry="3.2" fill="none" stroke="rgba(160,220,235,.4)" stroke-width="1" />
         </g>
         <g class="ripple-spot rs-2" transform="translate(430 131) scale(.85)">
-          <circle class="water-drop" r="2.2" fill="rgba(62,86,96,.52)" />
-          <ellipse class="drop-ring dr1" rx="8" ry="2.8" fill="none" stroke="rgba(70,98,108,.52)" stroke-width="1.3" />
-          <ellipse class="drop-ring dr2" rx="8" ry="2.8" fill="none" stroke="rgba(70,98,108,.38)" stroke-width="1.1" />
-          <ellipse class="drop-ring dr3" rx="8" ry="2.8" fill="none" stroke="rgba(70,98,108,.26)" stroke-width="1" />
+          <circle class="water-drop" r="2.2" fill="rgba(200,235,245,.7)" />
+          <ellipse class="drop-ring dr1" rx="8" ry="2.8" fill="none" stroke="rgba(160,220,235,.62)" stroke-width="1.3" />
+          <ellipse class="drop-ring dr2" rx="8" ry="2.8" fill="none" stroke="rgba(160,220,235,.46)" stroke-width="1.1" />
+          <ellipse class="drop-ring dr3" rx="8" ry="2.8" fill="none" stroke="rgba(160,220,235,.32)" stroke-width="1" />
         </g>
-        <g class="cloud cloud-1"><ellipse cx="220" cy="62" rx="120" ry="18" fill="rgba(255,253,248,.6)" /><ellipse cx="300" cy="70" rx="90" ry="14" fill="rgba(255,253,248,.55)" /></g>
-        <g class="cloud cloud-2"><ellipse cx="760" cy="48" rx="150" ry="20" fill="rgba(255,253,248,.58)" /><ellipse cx="860" cy="58" rx="96" ry="14" fill="rgba(255,253,248,.5)" /></g>
+        <g class="cloud cloud-1"><ellipse cx="220" cy="62" rx="120" ry="18" fill="rgba(225,238,255,.16)" /><ellipse cx="300" cy="70" rx="90" ry="14" fill="rgba(225,238,255,.12)" /></g>
+        <g class="cloud cloud-2"><ellipse cx="760" cy="48" rx="150" ry="20" fill="rgba(225,238,255,.15)" /><ellipse cx="860" cy="58" rx="96" ry="14" fill="rgba(225,238,255,.1)" /></g>
         <!-- 三只飞鸟：各自高度、速度不同，翅膀会扇动 -->
-        <g class="bird bird-1"><g class="wing-flap"><path d="M0 0 Q7 -8 14 0 Q21 -8 28 0" fill="none" stroke="rgba(44,50,56,.78)" stroke-width="2" stroke-linecap="round" /></g></g>
-        <g class="bird bird-2"><g class="wing-flap"><path d="M0 0 Q6 -6 12 0 Q18 -6 24 0" fill="none" stroke="rgba(44,50,56,.66)" stroke-width="1.8" stroke-linecap="round" /></g></g>
-        <g class="bird bird-3"><g class="wing-flap"><path d="M0 0 Q5.5 -5.5 11 0 Q16.5 -5.5 22 0" fill="none" stroke="rgba(44,50,56,.64)" stroke-width="1.6" stroke-linecap="round" /></g></g>
+        <g class="bird bird-1"><g class="wing-flap"><path d="M0 0 Q7 -8 14 0 Q21 -8 28 0" fill="none" stroke="rgba(228,238,252,.9)" stroke-width="2" stroke-linecap="round" /></g></g>
+        <g class="bird bird-2"><g class="wing-flap"><path d="M0 0 Q6 -6 12 0 Q18 -6 24 0" fill="none" stroke="rgba(228,238,252,.8)" stroke-width="1.8" stroke-linecap="round" /></g></g>
+        <g class="bird bird-3"><g class="wing-flap"><path d="M0 0 Q5.5 -5.5 11 0 Q16.5 -5.5 22 0" fill="none" stroke="rgba(228,238,252,.78)" stroke-width="1.6" stroke-linecap="round" /></g></g>
         <!-- 一叶小舟：乌篷船、船夫撑篙，带水痕缓缓漂过 -->
         <g class="boat">
           <g class="boat-bob">
-            <path class="boat-wake" d="M-30 11 Q-18 7 -6 10" fill="none" stroke="rgba(70,98,108,.4)" stroke-width="1.4" stroke-linecap="round" />
-            <path d="M0 5 Q27 16 58 4 L51 12 Q28 19 9 12 Z" fill="rgba(44,50,56,.8)" />
-            <path d="M31 5 L31 -24" fill="none" stroke="rgba(44,50,56,.78)" stroke-width="1.7" stroke-linecap="round" />
-            <path d="M33 -23 Q48 -12 45 1 L33 1 Z" fill="rgba(120,132,132,.38)" stroke="rgba(44,50,56,.5)" stroke-width="1" />
-            <path d="M18 1 L18 -1 M14 1 Q18 -7 23 1 Z" fill="rgba(44,50,56,.85)" stroke="rgba(44,50,56,.85)" stroke-width="1.2" stroke-linejoin="round" />
-            <circle cx="18.5" cy="-1.5" r="2.6" fill="rgba(44,50,56,.82)" />
-            <path d="M21 2 L39 -13" fill="none" stroke="rgba(44,50,56,.62)" stroke-width="1.4" stroke-linecap="round" />
+            <path class="boat-wake" d="M-30 11 Q-18 7 -6 10" fill="none" stroke="rgba(160,220,235,.4)" stroke-width="1.4" stroke-linecap="round" />
+            <path d="M0 5 Q27 16 58 4 L51 12 Q28 19 9 12 Z" fill="rgba(232,238,250,.9)" />
+            <path d="M31 5 L31 -24" fill="none" stroke="rgba(228,238,252,.9)" stroke-width="1.7" stroke-linecap="round" />
+            <path d="M33 -23 Q48 -12 45 1 L33 1 Z" fill="rgba(190,210,235,.32)" stroke="rgba(228,238,252,.6)" stroke-width="1" />
+            <path d="M18 1 L18 -1 M14 1 Q18 -7 23 1 Z" fill="rgba(232,238,250,.92)" stroke="rgba(232,238,250,.92)" stroke-width="1.2" stroke-linejoin="round" />
+            <circle cx="18.5" cy="-1.5" r="2.6" fill="rgba(232,238,250,.9)" />
+            <path d="M21 2 L39 -13" fill="none" stroke="rgba(232,238,250,.7)" stroke-width="1.4" stroke-linecap="round" />
           </g>
         </g>
       </svg>
-      <div class="banner-inner">
-        <div>
-          <span class="banner-eyebrow">会动的笔墨小课堂 · 一点就开演</span>
-          <h1 class="page-title" aria-label="笔墨图式交互赏析">
-            <span class="title-chars">
-              <span v-for="(ch, i) in TITLE_CHARS" :key="i" class="title-ch"
-                :style="{ animationDelay: (0.15 + i * 0.11) + 's' }" aria-hidden="true">{{ ch }}</span>
-            </span>
-            <svg class="title-stroke" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
-              <path class="title-stroke-path" pathLength="100" d="M3 8 Q42 3 88 6 T168 6 T236 5" fill="none" stroke="rgba(140,75,62,.72)" stroke-width="2.6" stroke-linecap="round" />
-            </svg>
-          </h1>
-          <p class="page-subtitle">看一笔怎么画 · 记住一个特点 · 再去名画里找到它</p>
-        </div>
-        <button type="button" class="to-levels" @click="goLevels">去闯关练一笔 →</button>
-      </div>
-    </header>
+      </template>
+    </PortalHero>
 
-    <div class="stage">
+    <div class="paper-sheet ink-sheet stage">
       <LoadingMask :visible="listLoading" />
       <EmptyTip v-if="listError" type="error" :message="listError" retryable @retry="loadList" />
       <EmptyTip v-else-if="listEmpty" message="暂无图式条目" />
@@ -565,109 +546,9 @@ loadList()
 </template>
 
 <style scoped>
-.appreciation-page { position: relative; overflow: hidden; }
-
-/* 页面背景：暖宣纸底 + 缓慢流动的淡彩光晕、纸面流光、底部水纹与飘落花瓣 */
-.page-deco {
-  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
-  background:
-    radial-gradient(ellipse at 50% 0%, rgba(255, 253, 247, .9), transparent 60%),
-    linear-gradient(180deg, #fbf7ef 0%, #f7f1e6 46%, #f3ebdc 100%);
-}
-.soft-glow {
-  position: absolute; border-radius: 50%; filter: blur(70px);
-  will-change: transform, opacity;
-}
-.g1 {
-  width: 50vw; height: 50vw; left: -14vw; top: -12vh;
-  background: radial-gradient(circle, rgba(148, 186, 186, .5) 0%, rgba(148, 186, 186, 0) 70%);
-  animation: glowDriftA 24s ease-in-out infinite alternate;
-}
-.g2 {
-  width: 46vw; height: 46vw; right: -15vw; top: 24vh;
-  background: radial-gradient(circle, rgba(228, 193, 146, .5) 0%, rgba(228, 193, 146, 0) 70%);
-  animation: glowDriftB 28s ease-in-out infinite alternate;
-}
-.g3 {
-  width: 42vw; height: 42vw; left: 24vw; bottom: -22vh;
-  background: radial-gradient(circle, rgba(208, 152, 132, .32) 0%, rgba(208, 152, 132, 0) 70%);
-  animation: glowDriftC 32s ease-in-out infinite alternate;
-}
-@keyframes glowDriftA {
-  0% { transform: translate3d(0, 0, 0) scale(1); opacity: .7; }
-  50% { transform: translate3d(10vw, 7vh, 0) scale(1.16); opacity: 1; }
-  100% { transform: translate3d(3vw, -4vh, 0) scale(.92); opacity: .72; }
-}
-@keyframes glowDriftB {
-  0% { transform: translate3d(0, 0, 0) scale(1); opacity: .65; }
-  50% { transform: translate3d(-9vw, -8vh, 0) scale(1.18); opacity: 1; }
-  100% { transform: translate3d(-3vw, 6vh, 0) scale(.94); opacity: .68; }
-}
-@keyframes glowDriftC {
-  0% { transform: translate3d(0, 0, 0) scale(1); opacity: .55; }
-  50% { transform: translate3d(-11vw, -6vh, 0) scale(1.22); opacity: .98; }
-  100% { transform: translate3d(6vw, 3vh, 0) scale(.9); opacity: .58; }
-}
-/* 一道柔和的纸面流光缓缓斜扫而过 */
-.paper-sheen {
-  position: absolute; top: -20%; bottom: -20%; left: -45%; width: 34vw;
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .5) 50%, rgba(255, 255, 255, 0));
-  transform: rotate(9deg); filter: blur(14px); opacity: 0;
-  animation: sheenSweep 16s ease-in-out infinite;
-}
-@keyframes sheenSweep {
-  0% { transform: translateX(0) rotate(9deg); opacity: 0; }
-  10% { opacity: .85; }
-  62% { opacity: .5; }
-  100% { transform: translateX(200vw) rotate(9deg); opacity: 0; }
-}
-/* 底部远水：三道极淡的水纹缓缓横移，周期化图案可无缝循环 */
-.bg-water {
-  position: absolute; left: 0; right: 0; bottom: -6px; width: 100%; height: 168px;
-  opacity: .55;
-}
-.bg-wave { animation: bgWaveMove 20s linear infinite; will-change: transform; }
-.bg-wave.bw2 { animation-duration: 28s; animation-direction: reverse; opacity: .72; }
-.bg-wave.bw3 { animation-duration: 36s; animation-delay: -6s; opacity: .48; }
-@keyframes bgWaveMove { from { transform: translateX(0); } to { transform: translateX(-100px); } }
-.petal-wrap {
-  position: absolute; top: -34px; left: var(--x, 6%);
-  animation: petalFall var(--t, 22s) linear var(--dl, 0s) infinite;
-  will-change: transform;
-}
-.petal {
-  display: block; width: var(--w, 12px); height: var(--h, 8px);
-  border-radius: 80% 0 80% 0;
-  background: linear-gradient(135deg, #f8ddd6 0%, #eab3a7 46%, #cd7e6f 100%);
-  box-shadow: 0 0 4px rgba(184, 74, 60, .1);
-  animation: petalSway 3.8s ease-in-out infinite alternate;
-}
-@keyframes petalFall {
-  0% { transform: translate3d(0, -10px, 0) rotate(0deg); opacity: 0; }
-  8% { opacity: .72; }
-  50% { transform: translate3d(var(--dx, 34px), 52vh, 0) rotate(170deg); opacity: .66; }
-  92% { opacity: .55; }
-  100% { transform: translate3d(calc(var(--dx, 34px) * -.5), calc(100vh + 50px), 0) rotate(360deg); opacity: .12; }
-}
-@keyframes petalSway {
-  from { transform: translateX(-5px) rotate(-15deg) scaleX(1); }
-  to { transform: translateX(5px) rotate(18deg) scaleX(.76); }
-}
-/* 只在两侧留白各飘三片，不往内容里堆 */
-.pw1 { --x: 1.6%; --w: 14px; --h: 10px; --t: 21s; --dl: -4s; --dx: 26px; }
-.pw2 { --x: 4.4%; --w: 10px; --h: 7px; --t: 27s; --dl: -15s; --dx: 32px; }
-.pw3 { --x: 2.8%; --w: 12px; --h: 8px; --t: 24s; --dl: -23s; --dx: 22px; }
-.pw4 { --x: 95.6%; --w: 13px; --h: 9px; --t: 22s; --dl: -8s; --dx: 28px; }
-.pw5 { --x: 97.4%; --w: 10px; --h: 7px; --t: 28s; --dl: -18s; --dx: 24px; }
-.pw6 { --x: 92.8%; --w: 11px; --h: 8px; --t: 25s; --dl: -12s; --dx: 34px; }
-
-/* 卷首动态横幅 */
-.banner {
-  position: relative; z-index: 1; overflow: hidden; margin-bottom: 20px;
-  border: 1px solid #e2d7c5; border-radius: 12px;
-  background: linear-gradient(110deg, #fffdf8 0%, #f8f2e7 52%, #f1e8d9 100%);
-}
-.banner-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.appreciation-page { position: relative; padding-top: 18px; padding-bottom: 46px; }
+/* 卷首：门户题头 + 夜色水墨长卷 */
+.banner-art { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; pointer-events: none; }
 .mt-1 { animation: mtDrift 18s ease-in-out infinite alternate; }
 .mt-2 { animation: mtDrift 13s ease-in-out infinite alternate-reverse; }
 @keyframes mtDrift { from { transform: translateX(-18px); } to { transform: translateX(18px); } }
@@ -730,44 +611,19 @@ loadList()
 }
 .wing-flap { transform-box: fill-box; transform-origin: center; animation: wingFlap .62s ease-in-out infinite alternate; }
 @keyframes wingFlap { from { transform: scaleY(1); } to { transform: scaleY(.42); } }
-.banner-inner {
-  position: relative; z-index: 1;
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 16px; padding: 22px 28px;
-}
-.banner-eyebrow {
-  display: inline-block; font-size: 11px; letter-spacing: 2px; color: #8c4b3e;
-  margin-bottom: 4px; animation: inkAppear .6s ease both;
-}
-.page-title {
-  position: relative; font-family: var(--font-serif); font-size: 28px; margin: 0 0 4px;
-  display: flex; flex-direction: column; align-items: flex-start;
-}
-.title-chars { display: flex; flex-wrap: wrap; }
-.title-ch {
-  display: inline-block; transform-origin: 30% 75%;
-  animation: titleInk 1s cubic-bezier(.18, .75, .25, 1) both;
-}
-@keyframes titleInk {
-  0% { opacity: 0; transform: translateY(12px) scale(1.45) rotate(-5deg); filter: blur(11px); }
-  45% { opacity: .55; filter: blur(4px); }
-  72% { opacity: .95; filter: blur(.8px); }
-  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); filter: blur(0); }
-}
-.title-stroke { display: block; width: 238px; max-width: 96%; height: 11px; margin-top: -2px; overflow: visible; }
-.title-stroke-path { stroke-dasharray: 100; stroke-dashoffset: 100; animation: titleStroke .95s cubic-bezier(.4, 0, .2, 1) 1.8s forwards; }
-@keyframes titleStroke { to { stroke-dashoffset: 0; } }
-.page-subtitle { color: var(--color-muted); font-size: 13px; margin: 0; animation: inkAppear .8s .25s ease both; }
-@keyframes inkAppear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 .to-levels {
-  flex: 0 0 auto; border: 1px solid var(--color-accent); background: var(--color-accent);
-  color: #fff; border-radius: 999px; padding: 9px 18px; font-size: 14px; cursor: pointer;
-  transition: opacity .2s, transform .2s, box-shadow .2s;
+  flex: 0 0 auto; border: 0; border-radius: 999px; padding: 11px 22px;
+  font-size: 14px; font-weight: 600; letter-spacing: 1px; color: #2a1c05;
+  background: linear-gradient(180deg, #ffe7a6 0%, #ffd166 58%, #eab54a 100%);
+  box-shadow: 0 10px 24px rgba(255, 190, 70, .32), inset 0 1px 0 rgba(255, 255, 255, .6);
+  cursor: pointer; transition: transform .2s, box-shadow .2s;
   animation: inkAppear .7s .35s ease both;
 }
-.to-levels:hover { opacity: .92; transform: translateY(-2px); box-shadow: 0 6px 16px rgba(140, 75, 62, .24); }
+.to-levels:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(255, 190, 70, .42), inset 0 1px 0 rgba(255, 255, 255, .6); }
+@keyframes inkAppear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
 .stage { position: relative; z-index: 1; }
+.appreciation-page .paper-sheet.stage { padding: 20px 18px 22px; }
 
 /* 笔法小剧场 */
 .theater { margin-bottom: 18px; }
@@ -1140,8 +996,7 @@ loadList()
 }
 @media (max-width: 600px) {
   .page { padding: 18px 14px 40px; }
-  .banner-inner { flex-direction: column; align-items: flex-start; padding: 18px; }
-  .page-title { font-size: 22px; }
+  .to-levels { width: 100%; }
   .trait-grid { grid-template-columns: 1fr; }
   .real-link { flex-direction: column; align-items: flex-start; }
   .play-inner { grid-template-columns: 1fr; }

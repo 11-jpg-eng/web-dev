@@ -94,3 +94,40 @@ img {
   opacity: 0;
   transform: translateY(-8px);
 }
+
+/* 墨夜里的宣纸卷面：与首页星空衔接，内容像展开在夜色上的一卷纸 */
+.paper-sheet {
+  position: relative;
+  z-index: 1;
+  border-radius: 20px;
+  padding: 22px 22px 24px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, .75), transparent 62%),
+    linear-gradient(180deg, #fcf9f2 0%, #f8f2e7 48%, #f4ecdf 100%);
+  border: 1px solid rgba(255, 236, 196, .5);
+  box-shadow:
+    0 22px 55px rgba(3, 10, 24, .42),
+    0 2px 0 rgba(255, 255, 255, .55) inset;
+  margin-top: 10px;
+}
+/* 卷轴木杆：从首页夜色里“卷开”的一根杆，压在纸卷上沿 */
+.paper-sheet::before {
+  content: '';
+  position: absolute; left: 16px; right: 16px; top: -7px; height: 11px; z-index: 3;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f3d9a2 0%, #d0a25c 42%, #8a5c2c 100%);
+  box-shadow: 0 5px 14px rgba(4, 10, 22, .45), inset 0 1px 0 rgba(255, 255, 255, .6);
+  pointer-events: none;
+}
+.paper-sheet::after {
+  content: '';
+  position: absolute; left: 4px; right: 4px; top: -10px; height: 17px; z-index: 2;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 232, 180, .0) 0%, rgba(10, 20, 38, .35) 100%);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  .paper-sheet { border-radius: 16px; padding: 16px 12px 16px; }
+  .paper-sheet::before { left: 10px; right: 10px; top: -6px; height: 9px; }
+}

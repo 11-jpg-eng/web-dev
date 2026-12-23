@@ -6,6 +6,8 @@ import { useGameJourney } from '@/composables/useGameJourney'
 import QuestBoard from '@/components/QuestBoard.vue'
 import LevelMap from '@/components/LevelMap.vue'
 import { brushNameForLesson } from '@/data/brushQuest'
+import PortalHero from '@/components/PortalHero.vue'
+import InkBackdrop from '@/components/InkBackdrop.vue'
 
 /**
  * 笔法闯关 · 关卡列表页
@@ -25,10 +27,6 @@ function enterLevel(lid) {
   router.push({ name: 'LevelPlay', params: { lid } })
 }
 
-function goBrush() {
-  router.push({ name: 'BrushAppreciation' })
-}
-
 const difficultyLabel = (n) => ['入门', '进阶', '进阶', '挑战', '高级', '宗师'][Number(n) - 1] || `难度 ${n}`
 const nextLevel = computed(() => nextLevelFor(lessons.value, progress.value))
 
@@ -44,15 +42,29 @@ function skillOf(lv) {
 
 <template>
   <div class="page level-list">
-    <header class="page-intro">
-      <div class="intro-top">
-        <button type="button" class="back-link" @click="goBrush">← 返回图式赏析</button>
-        <span class="tag">图式进阶 · 后端联调</span>
-      </div>
-      <h1 class="page-title">笔墨图式闯关</h1>
-      <p class="page-subtitle">30+ 幅名作由简到难，每关四幕：溯源（笔法怎么来）→ 辨法（特点与用笔）→ 试笔（亲手落墨）→ 入画（运用与落款）。内容取自「笔墨图式赏析」的九种笔法。</p>
-    </header>
+    <!-- 墨夜整体背景：与首页同一片星空，纸卷内容浮在夜色之上 -->
+    <InkBackdrop />
 
+    <!-- 章节题头：与首页「墨海寻踪」大厅同款门户语言（05 · CHALLENGE） -->
+    <PortalHero
+      flat
+      no="05" icon="⚔️" en="CHALLENGE"
+      eyebrow="图式闯关 · 九种笔法四幕"
+      title="图式闯关"
+      subtitle="30+ 幅名作由简到难，每关四幕：溯源 → 辨法 → 试笔 → 入画，笔法都取自「笔墨图式」的九类笔法。"
+      art="/images/p39.png"
+      tone="blue"
+      back-to="/brush"
+      back-text="先看笔墨图式"
+    >
+      <template #extra>
+        <span class="ph-chip">已通关 <b>{{ completedCount }} / {{ lessons.length || 31 }}</b></span>
+        <span class="ph-chip">累计星数 <b>★ {{ totalStars }}</b></span>
+        <span class="ph-chip">下一关 <b>{{ nextLevel ? nextLevel.title : '已全部走完' }}</b></span>
+      </template>
+    </PortalHero>
+
+    <div class="paper-sheet ink-sheet level-sheet">
     <!-- 今日任务：明确下一步 + 成就反馈 -->
     <QuestBoard
       v-if="!listLoading && lessons.length"
@@ -105,19 +117,13 @@ function skillOf(lv) {
         </button>
       </article>
     </section>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.level-list { max-width: var(--page-max); margin: 0 auto; padding: 32px 24px 60px; }
-.page-intro { text-align: center; margin-bottom: 28px; }
-.intro-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-.back-link { border: 0; background: transparent; color: var(--color-accent); cursor: pointer; font-size: 14px; padding: 4px 0; }
-.back-link:hover { text-decoration: underline; }
-.tag { font-size: 12px; color: var(--color-ink-light); border: 1px solid var(--color-line); border-radius: 999px; padding: 4px 12px; background: var(--color-card); }
-.page-title { font-family: var(--font-serif); font-size: 32px; margin: 8px 0; color: var(--color-ink); }
-.page-subtitle { color: var(--color-ink-light); margin: 0; font-size: 15px; }
-
+.level-list { max-width: var(--page-max); margin: 0 auto; padding: 18px 24px 50px; }
+.level-sheet { padding: 20px 20px 24px; }
 .hint { text-align: center; padding: 40px; color: var(--color-muted); }
 .hint.error { color: var(--color-danger); }
 
@@ -152,6 +158,8 @@ function skillOf(lv) {
 .stars i.on { color: #c8912a; }
 
 @media (max-width: 640px) {
-  .page-subtitle { font-size: 13px; }
+  .level-list { padding: 12px 12px 44px; }
+  .level-sheet { padding: 14px 12px 16px; }
+  .level-grid { gap: 14px; }
 }
 </style>

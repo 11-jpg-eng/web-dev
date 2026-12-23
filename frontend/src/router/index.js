@@ -31,7 +31,7 @@ const routes = [
     path: '/brush',
     name: 'BrushAppreciation',
     component: () => import('@/views/BrushAppreciation.vue'),
-    meta: { title: '笔墨图式赏析' }
+    meta: { title: '笔墨图式赏析', ink: true }
   },
   {
     path: '/learn',
@@ -59,13 +59,13 @@ const routes = [
     path: '/levels',
     name: 'LevelList',
     component: () => import('@/views/LevelList.vue'),
-    meta: { title: '图式闯关' }
+    meta: { title: '图式闯关', ink: true }
   },
   {
     path: '/levels/:lid',
     name: 'LevelPlay',
     component: () => import('@/views/LevelPlay.vue'),
-    meta: { title: '图式闯关' }
+    meta: { title: '图式闯关', ink: true }
   },
   {
     path: '/:pathMatch(.*)*',
