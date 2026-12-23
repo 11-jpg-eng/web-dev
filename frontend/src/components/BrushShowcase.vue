@@ -5,6 +5,7 @@ import { narrationFor, NARRATION_STAGES, questFor } from '@/data/brushNarration'
 import {
   GUIDE_TRACKS, PRACTICE_INVITES, PRACTICE_WORDS, pointOnTrack, evaluateStroke
 } from '@/data/brushCoach'
+import { narrationClipUrl, coachClipUrl } from '@/data/xiaomotongVoice'
 
 /**
  * 笔法动态演示台：把「披麻顺坡 / 斧劈横扫 / 点苔聚散 / 留白 / 墨晕 / 设色」
@@ -33,7 +34,7 @@ const focusLabel = computed(() => props.profile?.traits?.[props.focus]?.title ||
 const narrating = ref(false)
 const coachSpeaking = ref(false)
 const lineIndex = ref(0)
-const speechSupported = ref(typeof window !== 'undefined' && 'speechSynthesis' in window)
+const speechSupported = ref(typeof window !== 'undefined' && (typeof window.Audio !== 'undefined' || 'speechSynthesis' in window))
 const practice = ref(false)      // 亲手试笔/点评阶段
 const cleared = ref(false)       // 试笔是否画到位
 const guideOn = ref(false)       // 画布显示运笔引导虚线
@@ -103,34 +104,100 @@ let narrToken = 0
 let guardTimer = null
 let coachTimer = null
 
+// 小墨童的讲解音色：播放离线克隆好的语音片段（音色取自参考录音），缺片段或播放失败时才退回浏览器朗读
+let activeAudio = null
+function stopClip() {
+  if (!activeAudio) return
+  const a = activeAudio
+  activeAudio = null
+  try { a.onended = null; a.onerror = null; a.pause() } catch { /* 忽略播放器差异 */ }
+}
+function playClip(url, { onend, onerror } = {}) {
+  stopClip()
+  let settled = false
+  try {
+    const a = new Audio(url)
+    a.preload = 'auto'
+    activeAudio = a
+    const finish = (ok) => {
+      if (settled) return
+      settled = true
+      if (activeAudio === a) activeAudio = null
+      if (ok) onend?.()
+      else onerror?.()
+    }
+    a.onended = () => finish(true)
+    a.onerror = () => finish(false)
+    const p = a.play()
+    if (p && p.then) p.catch(() => finish(false))
+    return a
+  } catch { onerror?.(); return null }
+}
 function pickVoice() {
   try {
     const voices = window.speechSynthesis?.getVoices?.() || []
     const zh = voices.filter((v) => /zh|cmn/i.test(v.lang))
-    // 小墨童用清亮童声：优先挑少年/女声，再抬高音调
+    // 兜底朗读用清亮女声
     const child = zh.find((v) => /xiaoyi|xiaoxiao|huihui|tongtong|tingting|童|少女|女|female/i.test(v.name))
     return child || zh[0] || voices[0] || null
   } catch { return null }
 }
 function safeCancelSpeech() {
+  stopClip()
   try { window.speechSynthesis?.cancel?.() } catch { /* 忽略浏览器语音接口差异 */ }
+}
+function speakTts(text, { rate = 1.02, pitch = 1.35 } = {}, onDone) {
+  try {
+    if (!('speechSynthesis' in window)) return false
+    const u = new SpeechSynthesisUtterance(text)
+    u.lang = 'zh-CN'
+    u.rate = rate
+    u.pitch = pitch
+    u.volume = 1
+    const v = pickVoice()
+    if (v) u.voice = v
+    let done = false
+    const end = () => { if (done) return; done = true; onDone?.() }
+    u.onend = end
+    u.onerror = end
+    window.speechSynthesis.speak(u)
+    return true
+  } catch { return false }
 }
 function clearGuard() {
   if (guardTimer) { clearTimeout(guardTimer); guardTimer = null }
 }
-/** 每句的防卡死安全阀：有语音时 onstart/onend 驱动，没有语音时按字数兜底推进 */
+/** 每句的防卡死安全阀：音频结束时驱动下一讲，音频加载/播放卡住时按字数兜底推进 */
 function guardMs(text) {
   return Math.max(3600, text.length * 250 + 1500)
 }
-function setNarrLine(i, token) {
+function fallbackNarr(i, token) {
+  if (token !== narrToken || !narrating.value) return false
+  const lines = narrationFor(props.profile?.id)
+  clearGuard()
+  guardTimer = setTimeout(() => {
+    if (token === narrToken && narrating.value) playNarr(i + 1, token)
+  }, guardMs(lines[i]))
+  speakTts(lines[i], { rate: 1.02, pitch: 1.35 }, () => {
+    if (token === narrToken && narrating.value) playNarr(i + 1, token)
+  })
+  return true
+}
+function playNarr(i, token) {
   if (token !== narrToken || !narrating.value) return
   const lines = narrationFor(props.profile?.id)
   if (i >= lines.length) { finishNarration(token); return }
   lineIndex.value = i
   clearGuard()
-  guardTimer = setTimeout(() => {
-    if (token === narrToken && narrating.value && lineIndex.value === i) setNarrLine(i + 1, token)
-  }, guardMs(lines[i]))
+  const next = () => { if (token === narrToken && narrating.value) playNarr(i + 1, token) }
+  const url = narrationClipUrl(props.profile?.id, i)
+  if (url) {
+    const a = playClip(url, { onend: next, onerror: () => { if (token === narrToken && narrating.value) fallbackNarr(i, token) } })
+    if (a) return
+  }
+  if (!fallbackNarr(i, token)) {
+    guardTimer = setTimeout(next, guardMs(lines[i]))
+  }
 }
 function startNarration(startIdx = 0) {
   const lines = narrationFor(props.profile?.id)
@@ -138,29 +205,8 @@ function startNarration(startIdx = 0) {
   resetCoach()
   const token = ++narrToken
   narrating.value = true
-  setNarrLine(from, token)
   restart() // 只重起一次动画，之后画面连续铺画，不再逐句硬跳
-  if (!speechSupported.value) return
-  try {
-    // 从所选讲次起一次性排队连读，中途不 cancel、不等 onend 再开口，听起来顺滑不卡
-    for (let i = from; i < lines.length; i++) {
-      const tx = lines[i]
-      const u = new SpeechSynthesisUtterance(tx)
-      u.lang = 'zh-CN'
-      u.rate = 1.02
-      u.pitch = 1.35
-      u.volume = 1
-      const v = pickVoice()
-      if (v) u.voice = v
-      u.onstart = () => {
-        if (token === narrToken && narrating.value && i > lineIndex.value) setNarrLine(i, token)
-      }
-      u.onend = () => {
-        if (token === narrToken && narrating.value && lineIndex.value <= i) setNarrLine(i + 1, token)
-      }
-      window.speechSynthesis.speak(u)
-    }
-  } catch { /* 已由安全阀兜底推进 */ }
+  playNarr(from, token)
 }
 /** 直接跳到某一讲（0=来历 … 4=落印）：从这一讲开始往后讲，不用一步步等 */
 function jumpToStage(i) {
@@ -173,32 +219,31 @@ function finishNarration(token) {
   narrating.value = false
   enterPractice(true)
 }
-/** 小墨童说一句点评/邀请（短句童声，读完自动收起说话动作） */
+/** 小墨童说一句点评/邀请（克隆音色短句，读完自动收起说话动作） */
 function speakCoach(text, cancel = true) {
   if (coachTimer) { clearTimeout(coachTimer); coachTimer = null }
-  if (cancel && speechSupported.value) safeCancelSpeech()
+  if (cancel) safeCancelSpeech()
   coachSpeaking.value = true
-  try {
-    if (speechSupported.value) {
-      const u = new SpeechSynthesisUtterance(text)
-      u.lang = 'zh-CN'
-      u.rate = 1.06
-      u.pitch = 1.42
-      u.volume = 1
-      const v = pickVoice()
-      if (v) u.voice = v
-      const done = () => {
-        if (coachTimer) { clearTimeout(coachTimer); coachTimer = null }
-        coachSpeaking.value = false
+  const done = () => {
+    if (coachTimer) { clearTimeout(coachTimer); coachTimer = null }
+    coachSpeaking.value = false
+  }
+  // 安全阀：音频或朗读卡住时也能自动收起说话动作
+  coachTimer = setTimeout(done, Math.max(3500, text.length * 300 + 2500))
+  const url = coachClipUrl(text)
+  if (url) {
+    const a = playClip(url, {
+      onend: done,
+      onerror: () => {
+        if (!speakTts(text, { rate: 1.06, pitch: 1.42 }, done) && !coachTimer) coachTimer = setTimeout(done, 2200)
       }
-      u.onend = done
-      u.onerror = done
-      window.speechSynthesis.speak(u)
-      coachTimer = setTimeout(done, Math.max(3200, text.length * 270 + 1500))
-      return
-    }
-  } catch { /* 无语音时用定时模拟说话 */ }
-  coachTimer = setTimeout(() => { coachSpeaking.value = false; coachTimer = null }, 2200)
+    })
+    if (a) return
+  }
+  if (!speakTts(text, { rate: 1.06, pitch: 1.42 }, done)) {
+    if (coachTimer) { clearTimeout(coachTimer); coachTimer = null }
+    coachTimer = setTimeout(done, 2200)
+  }
 }
 /** 讲完自动把画笔交给用户：亮出引导虚线 + 小墨童发出邀请 */
 function enterPractice(sayInvite = true) {
@@ -1573,6 +1618,7 @@ function onDown(e) {
     narrToken += 1
     clearGuard()
     narrating.value = false
+    safeCancelSpeech()
     practice.value = true
     guideOn.value = true
     coachStage.value = '试笔中'
@@ -1658,7 +1704,9 @@ function finishDotTap(stroke) {
       showRes('good', '妙', line, start.x, start.y)
     } else {
       guideOn.value = true
-      const line = `咚！第 ${litCount} 个点亮啦～还有 ${dots.length - litCount} 个亮圈等着你点！`
+      const line = litCount === 1
+        ? '咚！第一个点亮啦～还有两个亮圈等着你点！'
+        : '咚！第二个点亮啦～还有一个亮圈等着你点！'
       showRes('ok', '咚', line, start.x, start.y)
     }
     return
