@@ -104,12 +104,18 @@ function toggleMusic() {
 const transition = ref(null) // { label, icon }
 let transTimer = null
 let transTimer2 = null
+let transiting = false
 function playTransition(label, icon, done) {
+  if (transiting) return
+  transiting = true
   transition.value = { label, icon }
   clearTimeout(transTimer); clearTimeout(transTimer2)
   transTimer = setTimeout(() => {
     if (done) done()
-    transTimer2 = setTimeout(() => { transition.value = null }, 420)
+    transTimer2 = setTimeout(() => {
+      transition.value = null
+      transiting = false
+    }, 420)
   }, 780)
 }
 function goScene(path, label, icon) {
@@ -197,6 +203,7 @@ onBeforeUnmount(() => {
   if (revealObserver) revealObserver.disconnect()
   window.removeEventListener('pointerdown', firstTry)
   clearTimeout(transTimer); clearTimeout(transTimer2)
+  transiting = false
   if (bgm) { bgm.pause(); bgm = null }
 })
 

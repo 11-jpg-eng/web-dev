@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 
 /**
  * 图式拼画 · 简单上手版
@@ -163,6 +163,8 @@ function clear() {
 let dragging = null
 function startDrag(s, e) {
   e.stopPropagation()
+  // 先清理上一次拖拽可能残留的监听，避免重复叠加
+  endDrag()
   dragging = { id: s.id, sx: e.clientX, sy: e.clientY, ox: s.x, oy: s.y }
   window.addEventListener('pointermove', onDrag)
   window.addEventListener('pointerup', endDrag, { once: true })
@@ -177,7 +179,9 @@ function onDrag(e) {
 function endDrag() {
   dragging = null
   window.removeEventListener('pointermove', onDrag)
+  window.removeEventListener('pointerup', endDrag)
 }
+onUnmounted(endDrag)
 
 function exportSvg() {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${VB.w}" height="${VB.h}" viewBox="0 0 ${VB.w} ${VB.h}"><rect width="100%" height="100%" fill="#faf6ee"/>${strokeSvg.value}</svg>`

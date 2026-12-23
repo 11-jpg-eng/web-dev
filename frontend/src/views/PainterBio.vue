@@ -46,12 +46,18 @@ const fallingLiterati = Array.from({ length: 12 }, (_, i) => ({
 const transition = ref(null)
 let transTimer = null
 let transTimer2 = null
+let transiting = false
 function playTransition(label, icon, done) {
+  if (transiting) return
+  transiting = true
   transition.value = { label, icon }
   clearTimeout(transTimer); clearTimeout(transTimer2)
   transTimer = setTimeout(() => {
     if (done) done()
-    transTimer2 = setTimeout(() => { transition.value = null }, 420)
+    transTimer2 = setTimeout(() => {
+      transition.value = null
+      transiting = false
+    }, 420)
   }, 780)
 }
 function goScene(path, label, icon) {
@@ -106,6 +112,7 @@ watch(
 )
 onBeforeUnmount(() => {
   clearTimeout(transTimer); clearTimeout(transTimer2)
+  transiting = false
 })
 </script>
 
