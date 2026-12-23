@@ -1146,15 +1146,4 @@ loadList()
   .real-link { flex-direction: column; align-items: flex-start; }
   .play-inner { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .soft-glow, .paper-sheen, .bg-wave, .petal-wrap, .petal, .wave-line, .water-drop, .drop-ring, .boat, .boat-bob, .boat-wake,
-  .cloud, .bird, .wing-flap, .mt-1, .mt-2,
-  .ripple, .ink-drop, .sway-boat, .tc-live, .story-ico,
-  .title-ch, .title-stroke-path, .hero-card, .hero-char, .analogy-bar, .analogy,
-  .action-chip, .hero-seal, .hero-seal-wrap, .dice, .draw-line, .pop-dot, .chop-sweep {
-    animation: none !important;
-  }
-  .analogy-bar { clip-path: none !important; }
-  .title-stroke-path { stroke-dashoffset: 0 !important; }
-}
 </style>
